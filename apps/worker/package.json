@@ -1,0 +1,19 @@
+{
+  "name": "@dwelldesk/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint src",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@dwelldesk/core": "workspace:*",
+    "@dwelldesk/db": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2",
+    "@types/node": "^24.0.0"
+  }
+}

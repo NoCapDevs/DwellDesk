@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+  - packages/*
+
+fetchTimeout: 300000
+fetchRetries: 5

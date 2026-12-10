@@ -1,0 +1,6 @@
+pnpm-lock.yaml
+.next/
+coverage/
+supabase/.temp/
+docs/
+next-env.d.ts

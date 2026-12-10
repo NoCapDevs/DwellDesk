@@ -1,0 +1,5 @@
+@import 'tailwindcss';
+@import '@dwelldesk/ui/tokens.css';
+
+/* Tailwind must scan the shared component package too. */
+@source '../../../packages/ui/src';

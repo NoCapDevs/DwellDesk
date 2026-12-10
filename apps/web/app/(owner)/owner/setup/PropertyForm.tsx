@@ -1,0 +1,216 @@
+'use client';
+
+import { useActionState, useEffect, useState } from 'react';
+import { ActionBar, Card, PrimaryButton, useToast } from '@dwelldesk/ui';
+import { ChoiceGroup, FormError, TextField } from '@/components/fields';
+import type { ActionResult } from '@/lib/action';
+import { ActionForm } from '@/components/ActionForm';
+import { saveProperty } from './actions';
+
+export interface PropertyFormValues {
+  propertyId: string | null;
+  name: string;
+  city: string;
+  address: string;
+  upiId: string;
+  payeeName: string;
+  billingMode: 'calendar' | 'anniversary' | null;
+  dueDay: number;
+  noticeDays: number;
+  lockInMonths: number;
+  lateFeeKind: 'none' | 'flat' | 'per_day';
+  lateFeeRupees: number;
+  lateFeeGraceDays: number;
+  lateFeeCapRupees: number | null;
+}
+
+export function PropertyForm({ initial }: { initial: PropertyFormValues }) {
+  const [state, action, pending] = useActionState<ActionResult | null, FormData>(
+    saveProperty,
+    null,
+  );
+  const [lateFeeKind, setLateFeeKind] = useState(initial.lateFeeKind);
+  const toast = useToast();
+  const e = state && !state.ok ? state.fieldErrors : undefined;
+
+  useEffect(() => {
+    if (state?.ok) toast('Building saved');
+  }, [state, toast]);
+
+  return (
+    <ActionForm action={action} className="space-y-4" noValidate>
+      {initial.propertyId && <input type="hidden" name="propertyId" value={initial.propertyId} />}
+
+      <Card className="space-y-4">
+        <h2 className="text-lg font-bold">Building</h2>
+        <TextField
+          name="name"
+          label="Building name"
+          defaultValue={initial.name}
+          placeholder="Sunrise Koramangala"
+          error={e?.name}
+          required
+        />
+        <TextField
+          name="city"
+          label="City"
+          defaultValue={initial.city}
+          placeholder="Bengaluru"
+          autoComplete="address-level2"
+          error={e?.city}
+          required
+        />
+        <TextField
+          name="address"
+          label="Address"
+          hint="Optional"
+          defaultValue={initial.address}
+          autoComplete="street-address"
+          error={e?.address}
+        />
+      </Card>
+
+      <Card className="space-y-4">
+        <h2 className="text-lg font-bold">Rent collection</h2>
+        <TextField
+          name="upiId"
+          label="Your UPI ID"
+          hint="Tenants pay rent straight to this UPI ID. DwellDesk never holds the money."
+          placeholder="yourname@okhdfc"
+          defaultValue={initial.upiId}
+          autoCapitalize="none"
+          spellCheck={false}
+          error={e?.upiId}
+        />
+        <TextField
+          name="payeeName"
+          label="Name shown in the UPI app"
+          hint="Optional"
+          defaultValue={initial.payeeName}
+          error={e?.payeeName}
+        />
+        <ChoiceGroup
+          name="billingMode"
+          legend="How do rent months work?"
+          defaultValue={initial.billingMode}
+          error={e?.billingMode}
+          choices={[
+            {
+              value: 'calendar',
+              label: 'Calendar month',
+              hint: 'Everyone pays for 1st to end of month. First month is part-paid.',
+            },
+            {
+              value: 'anniversary',
+              label: 'From joining date',
+              hint: 'Each tenant’s month starts on the day they joined.',
+            },
+          ]}
+        />
+        <TextField
+          name="dueDay"
+          label="Rent due by (day of month)"
+          hint="For calendar months. In short months we use the last day."
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={31}
+          defaultValue={initial.dueDay}
+          error={e?.dueDay}
+        />
+      </Card>
+
+      <Card className="space-y-4">
+        <h2 className="text-lg font-bold">Rules</h2>
+        <TextField
+          name="noticeDays"
+          label="Notice period (days)"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={180}
+          defaultValue={initial.noticeDays}
+          error={e?.noticeDays}
+        />
+        <TextField
+          name="lockInMonths"
+          label="Lock-in (months)"
+          hint="Minimum stay. 0 for none."
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={24}
+          defaultValue={initial.lockInMonths}
+          error={e?.lockInMonths}
+        />
+      </Card>
+
+      <Card className="space-y-4">
+        <h2 className="text-lg font-bold">Late fee</h2>
+        <div
+          onChange={(ev) => {
+            const t = ev.target as HTMLInputElement;
+            if (t.name === 'lateFeeKind')
+              setLateFeeKind(t.value as PropertyFormValues['lateFeeKind']);
+          }}
+        >
+          <ChoiceGroup
+            name="lateFeeKind"
+            legend="If rent is late"
+            defaultValue={initial.lateFeeKind}
+            error={e?.lateFeeKind}
+            choices={[
+              { value: 'none', label: 'No late fee' },
+              { value: 'flat', label: 'One fixed amount' },
+              { value: 'per_day', label: 'An amount for every late day' },
+            ]}
+          />
+        </div>
+        {lateFeeKind !== 'none' && (
+          <>
+            <TextField
+              name="lateFeeRupees"
+              label={lateFeeKind === 'flat' ? 'Late fee (₹)' : 'Late fee per day (₹)'}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              leading="₹"
+              defaultValue={initial.lateFeeRupees || ''}
+              error={e?.lateFeeRupees}
+            />
+            <TextField
+              name="lateFeeGraceDays"
+              label="Days after the due date before it applies"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={31}
+              defaultValue={initial.lateFeeGraceDays}
+              error={e?.lateFeeGraceDays}
+            />
+            {lateFeeKind === 'per_day' && (
+              <TextField
+                name="lateFeeCapRupees"
+                label="Maximum late fee (₹)"
+                hint="Optional"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                leading="₹"
+                defaultValue={initial.lateFeeCapRupees ?? ''}
+                error={e?.lateFeeCapRupees}
+              />
+            )}
+          </>
+        )}
+      </Card>
+
+      <FormError message={state && !state.ok && !e ? state.error.message : null} />
+      <ActionBar>
+        <PrimaryButton type="submit" disabled={pending}>
+          {pending ? 'Saving…' : initial.propertyId ? 'Save changes' : 'Save and add rooms'}
+        </PrimaryButton>
+      </ActionBar>
+    </ActionForm>
+  );
+}

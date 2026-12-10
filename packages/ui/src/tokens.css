@@ -1,0 +1,50 @@
+/*
+ * DwellDesk design tokens (Tailwind v4 theme). Import after `@import "tailwindcss";`.
+ * Colour is always paired with a word on screen — never rely on colour alone.
+ */
+@theme {
+  --color-brand-900: #0b3d34; /* deep green — headers, primary text on light */
+  --color-brand-700: #0e5e4e; /* deep green — primary buttons, active nav */
+  --color-brand-100: #dcebe6;
+  --color-saffron-500: #f2a93b; /* accent — attention, highlights */
+  --color-saffron-100: #fdf0db;
+  --color-ground: #f4f2ec; /* warm page background */
+  --color-surface: #ffffff;
+  --color-ink: #1c2422;
+  --color-ink-muted: #5a6662;
+  --color-line: #e3dfd4;
+
+  --color-status-vacant: #5a6662;
+  --color-status-reserved: #8a5a00;
+  --color-status-occupied: #0e5e4e;
+  --color-status-notice: #b4540a;
+  --color-status-blocked: #7a2e2e;
+  --color-danger: #b3261e;
+
+  --font-heading: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 1rem;
+  --spacing-tap: 2.75rem; /* 44px minimum tap target */
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+  }
+  body {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3,
+  .num {
+    font-family: var(--font-heading);
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -1,0 +1,19 @@
+import type { ReactNode } from 'react';
+import { AreaShell } from '@/components/AreaShell';
+import { ownerNav } from '@/lib/navigation';
+import { headerLocation, requireOwner } from '@/lib/session';
+
+export default async function OwnerLayout({ children }: { children: ReactNode }) {
+  const ctx = await requireOwner();
+  return (
+    <AreaShell
+      pgName={ctx.orgName}
+      location={headerLocation(ctx)}
+      nav={ownerNav}
+      properties={ctx.properties}
+      currentPropertyId={ctx.current?.id ?? null}
+    >
+      {children}
+    </AreaShell>
+  );
+}

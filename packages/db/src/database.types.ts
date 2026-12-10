@@ -1,0 +1,1113 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      audit_log: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: NonNullable<Json>;
+          entity: string;
+          entity_id: string | null;
+          id: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity?: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id?: string;
+        };
+        Relationships: [];
+      };
+      audit_log_2026_12: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: NonNullable<Json>;
+          entity: string;
+          entity_id: string | null;
+          id: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity?: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id?: string;
+        };
+        Relationships: [];
+      };
+      audit_log_2027_01: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: NonNullable<Json>;
+          entity: string;
+          entity_id: string | null;
+          id: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity?: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id?: string;
+        };
+        Relationships: [];
+      };
+      audit_log_2027_02: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: NonNullable<Json>;
+          entity: string;
+          entity_id: string | null;
+          id: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity?: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id?: string;
+        };
+        Relationships: [];
+      };
+      audit_log_2027_03: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: NonNullable<Json>;
+          entity: string;
+          entity_id: string | null;
+          id: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity?: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id?: string;
+        };
+        Relationships: [];
+      };
+      audit_log_2027_04: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: NonNullable<Json>;
+          entity: string;
+          entity_id: string | null;
+          id: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity?: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id?: string;
+        };
+        Relationships: [];
+      };
+      audit_log_2027_05: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: NonNullable<Json>;
+          entity: string;
+          entity_id: string | null;
+          id: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity?: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id?: string;
+        };
+        Relationships: [];
+      };
+      audit_log_2027_06: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: NonNullable<Json>;
+          entity: string;
+          entity_id: string | null;
+          id: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity?: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id?: string;
+        };
+        Relationships: [];
+      };
+      audit_log_2027_07: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: NonNullable<Json>;
+          entity: string;
+          entity_id: string | null;
+          id: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity?: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id?: string;
+        };
+        Relationships: [];
+      };
+      audit_log_2027_08: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: NonNullable<Json>;
+          entity: string;
+          entity_id: string | null;
+          id: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity?: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id?: string;
+        };
+        Relationships: [];
+      };
+      audit_log_2027_09: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: NonNullable<Json>;
+          entity: string;
+          entity_id: string | null;
+          id: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity?: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id?: string;
+        };
+        Relationships: [];
+      };
+      audit_log_2027_10: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: NonNullable<Json>;
+          entity: string;
+          entity_id: string | null;
+          id: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity?: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id?: string;
+        };
+        Relationships: [];
+      };
+      audit_log_2027_11: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: NonNullable<Json>;
+          entity: string;
+          entity_id: string | null;
+          id: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity?: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id?: string;
+        };
+        Relationships: [];
+      };
+      audit_log_2027_12: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: NonNullable<Json>;
+          entity: string;
+          entity_id: string | null;
+          id: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity?: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id?: string;
+        };
+        Relationships: [];
+      };
+      audit_log_default: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: NonNullable<Json>;
+          entity: string;
+          entity_id: string | null;
+          id: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id: string;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          entity?: string;
+          entity_id?: string | null;
+          id?: string;
+          org_id?: string;
+        };
+        Relationships: [];
+      };
+      beds: {
+        Row: {
+          blocked: boolean;
+          blocked_reason: string | null;
+          created_at: string;
+          id: string;
+          label: string;
+          org_id: string;
+          property_id: string;
+          room_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          blocked?: boolean;
+          blocked_reason?: string | null;
+          created_at?: string;
+          id?: string;
+          label: string;
+          org_id: string;
+          property_id: string;
+          room_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          blocked?: boolean;
+          blocked_reason?: string | null;
+          created_at?: string;
+          id?: string;
+          label?: string;
+          org_id?: string;
+          property_id?: string;
+          room_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'beds_org_id_property_id_room_id_fkey';
+            columns: ['org_id', 'property_id', 'room_id'];
+            isOneToOne: false;
+            referencedRelation: 'rooms';
+            referencedColumns: ['org_id', 'property_id', 'id'];
+          },
+        ];
+      };
+      floors: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          org_id: string;
+          property_id: string;
+          sort: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          org_id: string;
+          property_id: string;
+          sort?: number;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          org_id?: string;
+          property_id?: string;
+          sort?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'floors_org_id_property_id_fkey';
+            columns: ['org_id', 'property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
+      membership_properties: {
+        Row: {
+          created_at: string;
+          membership_id: string;
+          org_id: string;
+          property_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          membership_id: string;
+          org_id: string;
+          property_id: string;
+        };
+        Update: {
+          created_at?: string;
+          membership_id?: string;
+          org_id?: string;
+          property_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'membership_properties_membership_id_fkey';
+            columns: ['membership_id'];
+            isOneToOne: false;
+            referencedRelation: 'memberships';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'membership_properties_membership_id_fkey';
+            columns: ['membership_id'];
+            isOneToOne: false;
+            referencedRelation: 'staff_list';
+            referencedColumns: ['membership_id'];
+          },
+          {
+            foreignKeyName: 'membership_properties_org_id_property_id_fkey';
+            columns: ['org_id', 'property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
+      memberships: {
+        Row: {
+          created_at: string;
+          id: string;
+          org_id: string;
+          role: Database['public']['Enums']['membership_role'];
+          status: Database['public']['Enums']['membership_status'];
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          org_id: string;
+          role: Database['public']['Enums']['membership_role'];
+          status?: Database['public']['Enums']['membership_status'];
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          org_id?: string;
+          role?: Database['public']['Enums']['membership_role'];
+          status?: Database['public']['Enums']['membership_status'];
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'memberships_org_id_fkey';
+            columns: ['org_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      organizations: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          id: string;
+          name: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          name: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          name?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      profiles: {
+        Row: {
+          created_at: string;
+          full_name: string | null;
+          id: string;
+          phone: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          full_name?: string | null;
+          id: string;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          full_name?: string | null;
+          id?: string;
+          phone?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      properties: {
+        Row: {
+          address: string | null;
+          city: string;
+          created_at: string;
+          id: string;
+          name: string;
+          org_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          city: string;
+          created_at?: string;
+          id?: string;
+          name: string;
+          org_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          address?: string | null;
+          city?: string;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          org_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'properties_org_id_fkey';
+            columns: ['org_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      property_settings: {
+        Row: {
+          billing_mode: Database['public']['Enums']['billing_mode'] | null;
+          created_at: string;
+          due_day: number;
+          late_fee_amount: number;
+          late_fee_cap: number | null;
+          late_fee_grace_days: number;
+          late_fee_kind: Database['public']['Enums']['late_fee_kind'];
+          lock_in_months: number;
+          notice_days: number;
+          org_id: string;
+          payee_name: string | null;
+          property_id: string;
+          updated_at: string;
+          upi_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          billing_mode?: Database['public']['Enums']['billing_mode'] | null;
+          created_at?: string;
+          due_day?: number;
+          late_fee_amount?: number;
+          late_fee_cap?: number | null;
+          late_fee_grace_days?: number;
+          late_fee_kind?: Database['public']['Enums']['late_fee_kind'];
+          lock_in_months?: number;
+          notice_days?: number;
+          org_id: string;
+          payee_name?: string | null;
+          property_id: string;
+          updated_at?: string;
+          upi_id?: string | null;
+        };
+        Update: {
+          billing_mode?: Database['public']['Enums']['billing_mode'] | null;
+          created_at?: string;
+          due_day?: number;
+          late_fee_amount?: number;
+          late_fee_cap?: number | null;
+          late_fee_grace_days?: number;
+          late_fee_kind?: Database['public']['Enums']['late_fee_kind'];
+          lock_in_months?: number;
+          notice_days?: number;
+          org_id?: string;
+          payee_name?: string | null;
+          property_id?: string;
+          updated_at?: string;
+          upi_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'property_settings_org_id_property_id_fkey';
+            columns: ['org_id', 'property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
+      rooms: {
+        Row: {
+          created_at: string;
+          floor_id: string;
+          id: string;
+          name: string;
+          org_id: string;
+          property_id: string;
+          sort: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          floor_id: string;
+          id?: string;
+          name: string;
+          org_id: string;
+          property_id: string;
+          sort?: number;
+        };
+        Update: {
+          created_at?: string;
+          floor_id?: string;
+          id?: string;
+          name?: string;
+          org_id?: string;
+          property_id?: string;
+          sort?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'rooms_org_id_property_id_floor_id_fkey';
+            columns: ['org_id', 'property_id', 'floor_id'];
+            isOneToOne: false;
+            referencedRelation: 'floors';
+            referencedColumns: ['org_id', 'property_id', 'id'];
+          },
+        ];
+      };
+      staff_invites: {
+        Row: {
+          accepted_at: string | null;
+          accepted_by: string | null;
+          created_at: string;
+          expires_at: string;
+          id: string;
+          invited_by: string;
+          org_id: string;
+          phone: string;
+          property_ids: string[];
+          role: Database['public']['Enums']['membership_role'];
+          status: Database['public']['Enums']['invite_status'];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string | null;
+          accepted_by?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          id?: string;
+          invited_by: string;
+          org_id: string;
+          phone: string;
+          property_ids?: string[];
+          role?: Database['public']['Enums']['membership_role'];
+          status?: Database['public']['Enums']['invite_status'];
+          updated_at?: string;
+        };
+        Update: {
+          accepted_at?: string | null;
+          accepted_by?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          id?: string;
+          invited_by?: string;
+          org_id?: string;
+          phone?: string;
+          property_ids?: string[];
+          role?: Database['public']['Enums']['membership_role'];
+          status?: Database['public']['Enums']['invite_status'];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'staff_invites_org_id_fkey';
+            columns: ['org_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+    };
+    Views: {
+      staff_list: {
+        Row: {
+          created_at: string;
+          full_name: string | null;
+          membership_id: string;
+          org_id: string;
+          phone: string | null;
+          property_ids: string[] | null;
+          role: Database['public']['Enums']['membership_role'];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'memberships_org_id_fkey';
+            columns: ['org_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+    };
+    Functions: {
+      accept_staff_invites: { Args: Record<PropertyKey, never>; Returns: number };
+      add_rooms_bulk: {
+        Args: { p_floor_name: string; p_property_id: string; p_rooms: Json };
+        Returns: Json;
+      };
+      assert_properties_in_org: {
+        Args: { p_org_id: string; p_property_ids: string[] };
+        Returns: undefined;
+      };
+      auth_is_owner: { Args: { p_org_id: string }; Returns: boolean };
+      auth_org_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
+      auth_property_ids: { Args: { p_org_id: string }; Returns: string[] };
+      create_organization: { Args: { p_name: string }; Returns: string };
+      create_property: {
+        Args: { p_address: string; p_city: string; p_name: string; p_org_id: string };
+        Returns: string;
+      };
+      ensure_audit_partition: { Args: { p_month: string }; Returns: undefined };
+      invite_staff: {
+        Args: { p_org_id: string; p_phone: string; p_property_ids: string[] };
+        Returns: string;
+      };
+      remove_staff: { Args: { p_membership_id: string }; Returns: undefined };
+      require_owner: { Args: { p_org_id: string }; Returns: undefined };
+      revoke_staff_invite: { Args: { p_invite_id: string }; Returns: undefined };
+      set_staff_properties: {
+        Args: { p_membership_id: string; p_property_ids: string[] };
+        Returns: undefined;
+      };
+      uuid_v7: { Args: Record<PropertyKey, never>; Returns: string };
+      write_audit: {
+        Args: {
+          p_action: string;
+          p_details?: Json;
+          p_entity: string;
+          p_entity_id: string;
+          p_org_id: string;
+        };
+        Returns: undefined;
+      };
+    };
+    Enums: {
+      billing_mode: 'calendar' | 'anniversary';
+      invite_status: 'pending' | 'accepted' | 'revoked';
+      late_fee_kind: 'none' | 'flat' | 'per_day';
+      membership_role: 'owner' | 'warden';
+      membership_status: 'active' | 'revoked';
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema['Enums'] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
+    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    keyof DefaultSchema['CompositeTypes'] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
+    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {
+      billing_mode: ['calendar', 'anniversary'],
+      invite_status: ['pending', 'accepted', 'revoked'],
+      late_fee_kind: ['none', 'flat', 'per_day'],
+      membership_role: ['owner', 'warden'],
+      membership_status: ['active', 'revoked'],
+    },
+  },
+} as const;

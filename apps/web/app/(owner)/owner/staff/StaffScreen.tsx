@@ -1,0 +1,272 @@
+'use client';
+
+import { useActionState, useEffect, useState, useTransition } from 'react';
+import { formatPhone } from '@dwelldesk/core';
+import {
+  ActionBar,
+  Card,
+  PrimaryButton,
+  SecondaryButton,
+  Sheet,
+  StatusPill,
+  useToast,
+} from '@dwelldesk/ui';
+import { ChoiceGroup, FormError, TextField } from '@/components/fields';
+import type { ActionResult } from '@/lib/action';
+import { ActionForm } from '@/components/ActionForm';
+import { cancelInvite, inviteWarden, removeWarden, updateWardenBuildings } from './actions';
+
+export interface Building {
+  id: string;
+  name: string;
+}
+export interface Warden {
+  membershipId: string;
+  name: string | null;
+  phone: string | null;
+  propertyIds: string[];
+}
+export interface PendingInvite {
+  id: string;
+  phone: string;
+  propertyIds: string[];
+}
+
+type State = ActionResult | null;
+
+function buildingNames(ids: readonly string[], all: readonly Building[]): string {
+  return (
+    all
+      .filter((b) => ids.includes(b.id))
+      .map((b) => b.name)
+      .join(', ') || 'No building'
+  );
+}
+
+const safePhone = (p: string | null) => {
+  if (!p) return '';
+  try {
+    return formatPhone(p);
+  } catch {
+    return p;
+  }
+};
+
+export function StaffScreen({
+  wardens,
+  invites,
+  buildings,
+}: {
+  wardens: Warden[];
+  invites: PendingInvite[];
+  buildings: Building[];
+}) {
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Warden | null>(null);
+  const [pending, startTransition] = useTransition();
+  const toast = useToast();
+  const choices = buildings.map((b) => ({ value: b.id, label: b.name }));
+
+  return (
+    <>
+      <div className="space-y-4">
+        <h1 className="text-2xl font-extrabold text-brand-900">Staff</h1>
+        {wardens.length === 0 && invites.length === 0 && (
+          <Card>
+            <p className="text-base">
+              Add your warden&apos;s mobile number. They sign in with it and see only the buildings
+              you pick.
+            </p>
+          </Card>
+        )}
+        <ul className="space-y-2">
+          {wardens.map((w) => (
+            <li key={w.membershipId}>
+              <button type="button" onClick={() => setEditing(w)} className="w-full text-left">
+                <Card className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-base font-bold">{w.name ?? safePhone(w.phone)}</p>
+                    {w.name && <p className="text-sm text-ink-muted">{safePhone(w.phone)}</p>}
+                    <p className="text-sm text-ink-muted">
+                      {buildingNames(w.propertyIds, buildings)}
+                    </p>
+                  </div>
+                  <StatusPill tone="good">Warden</StatusPill>
+                </Card>
+              </button>
+            </li>
+          ))}
+          {invites.map((i) => (
+            <li key={i.id}>
+              <Card className="space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-base font-bold">{safePhone(i.phone)}</p>
+                    <p className="text-sm text-ink-muted">
+                      {buildingNames(i.propertyIds, buildings)}
+                    </p>
+                  </div>
+                  <StatusPill tone="warn">Waiting to sign in</StatusPill>
+                </div>
+                <button
+                  type="button"
+                  disabled={pending}
+                  className="min-h-tap text-base font-semibold text-danger"
+                  onClick={() =>
+                    startTransition(async () => {
+                      const r = await cancelInvite(i.id);
+                      toast(r.ok ? 'Invite cancelled' : r.error.message, r.ok ? 'good' : 'bad');
+                    })
+                  }
+                >
+                  Cancel invite
+                </button>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <ActionBar>
+        <PrimaryButton onClick={() => setAdding(true)} disabled={buildings.length === 0}>
+          Add warden
+        </PrimaryButton>
+      </ActionBar>
+
+      <Sheet open={adding} onClose={() => setAdding(false)} title="Add warden">
+        {adding && <InviteForm choices={choices} onDone={() => setAdding(false)} />}
+      </Sheet>
+
+      <Sheet open={editing !== null} onClose={() => setEditing(null)} title="Warden">
+        {editing && (
+          <EditForm
+            key={editing.membershipId}
+            warden={editing}
+            choices={choices}
+            onDone={() => setEditing(null)}
+          />
+        )}
+      </Sheet>
+    </>
+  );
+}
+
+function InviteForm({
+  choices,
+  onDone,
+}: {
+  choices: { value: string; label: string }[];
+  onDone: () => void;
+}) {
+  const [state, action, pending] = useActionState<State, FormData>(inviteWarden, null);
+  const toast = useToast();
+  const e = state && !state.ok ? state.fieldErrors : undefined;
+
+  useEffect(() => {
+    if (state?.ok) {
+      toast('Warden added. Ask them to sign in with their number.');
+      onDone();
+    }
+  }, [state, toast, onDone]);
+
+  return (
+    <ActionForm action={action} className="space-y-4" noValidate>
+      <TextField
+        name="phone"
+        label="Warden's mobile number"
+        type="tel"
+        inputMode="numeric"
+        leading="+91"
+        placeholder="98765 43210"
+        error={e?.phone}
+      />
+      <ChoiceGroup
+        name="propertyIds"
+        legend="Buildings they look after"
+        multiple
+        choices={choices}
+        defaultValues={choices.length === 1 ? [choices[0]!.value] : []}
+        error={e?.propertyIds}
+      />
+      <FormError message={state && !state.ok && !e ? state.error.message : null} />
+      <PrimaryButton type="submit" disabled={pending}>
+        {pending ? 'Adding…' : 'Add warden'}
+      </PrimaryButton>
+    </ActionForm>
+  );
+}
+
+function EditForm({
+  warden,
+  choices,
+  onDone,
+}: {
+  warden: Warden;
+  choices: { value: string; label: string }[];
+  onDone: () => void;
+}) {
+  const [state, action, pending] = useActionState<State, FormData>(updateWardenBuildings, null);
+  const [removing, startRemove] = useTransition();
+  const [confirm, setConfirm] = useState(false);
+  const toast = useToast();
+  const e = state && !state.ok ? state.fieldErrors : undefined;
+
+  useEffect(() => {
+    if (state?.ok) {
+      toast('Buildings updated');
+      onDone();
+    }
+  }, [state, toast, onDone]);
+
+  return (
+    <div className="space-y-4">
+      <p className="text-base">
+        <span className="font-bold">{warden.name ?? safePhone(warden.phone)}</span>
+        {warden.name && <span className="text-ink-muted"> · {safePhone(warden.phone)}</span>}
+      </p>
+      <ActionForm action={action} className="space-y-4" noValidate>
+        <input type="hidden" name="membershipId" value={warden.membershipId} />
+        <ChoiceGroup
+          name="propertyIds"
+          legend="Buildings they look after"
+          multiple
+          choices={choices}
+          defaultValues={warden.propertyIds}
+          error={e?.propertyIds}
+        />
+        <FormError message={state && !state.ok && !e ? state.error.message : null} />
+        <PrimaryButton type="submit" disabled={pending}>
+          {pending ? 'Saving…' : 'Save'}
+        </PrimaryButton>
+      </ActionForm>
+      {confirm ? (
+        <div className="space-y-2 rounded-xl bg-red-50 p-3">
+          <p className="text-base">
+            They will be signed out of your PG and lose access right away.
+          </p>
+          <SecondaryButton
+            className="w-full border-danger text-danger"
+            disabled={removing}
+            onClick={() =>
+              startRemove(async () => {
+                const r = await removeWarden(warden.membershipId);
+                toast(r.ok ? 'Warden removed' : r.error.message, r.ok ? 'good' : 'bad');
+                if (r.ok) onDone();
+              })
+            }
+          >
+            {removing ? 'Removing…' : 'Yes, remove'}
+          </SecondaryButton>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setConfirm(true)}
+          className="min-h-tap text-base font-semibold text-danger"
+        >
+          Remove warden
+        </button>
+      )}
+    </div>
+  );
+}
