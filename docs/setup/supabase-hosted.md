@@ -3,7 +3,23 @@
 How to connect a hosted Supabase project (staging or prod) to this repo and apply the
 migrations. Local development keeps using `pnpm db:start`.
 
-Treat the first hosted project as **staging**. Create prod separately before the pilot.
+## The three projects
+
+| Project | Used for | Demo seed | Test phone numbers | SMS provider |
+|---|---|---|---|---|
+| `dwelldesk-dev` | shared dev and trying things out | yes | yes | placeholder is fine |
+| `dwelldesk-staging` | deployed from `main`, demos, pilot rehearsal | yes (demo org) | yes | placeholder until DLT is done |
+| `dwelldesk-prod` | real owners and tenants | **never** | **never** | real DLT-registered provider before the pilot |
+
+All three must be in **Mumbai (`ap-south-1`)**. Migrations always go in the same order:
+dev → staging → prod, and prod only after staging has been checked.
+
+The CLI links this folder to **one project at a time**. Switching is just linking again
+(step 3 with a different ref). Before any `db push`, check which project is linked:
+
+```powershell
+Get-Content supabase/.temp/project-ref
+```
 
 ## 1. Check the region
 
@@ -46,8 +62,9 @@ Then apply:
 pnpm exec supabase db push
 ```
 
+- On **dev and staging**, apply with `pnpm exec supabase db push --include-seed` the first
+  time, to create the demo org (2 buildings, 60 beds, demo owner and warden).
 - **Never** add `--include-seed` on prod. The seed creates demo users and a demo PG.
-  It's acceptable on staging only if you want the demo org there.
 - **Never run `supabase config push`.** `supabase/config.jsonc` holds local-only
   settings (a placeholder SMS provider and test codes) that must not reach a hosted project.
   Hosted auth settings are set in the dashboard (step 5).
@@ -59,7 +76,8 @@ should produce the same tables as `packages/db/src/database.types.ts`.
 
 Authentication → Sign In / Providers:
 - **Phone: enabled.** Supabase requires an SMS provider before it sends any code, even to
-  test numbers. Until the DLT-registered provider exists, test numbers only:
+  test numbers. On **dev and staging**, until the DLT-registered provider exists, use test
+  numbers only (prod gets no test numbers, ever):
   - add **Test phone numbers and OTPs**, e.g. `919999900001=123456` (numbers without `+`),
   - fill in a provider so the setting saves (real SMS won't work until a real provider is set up).
 - **Email: disabled.** Staff sign in with phone only.
