@@ -7,6 +7,7 @@ collect rent, fix complaints, settle move-outs.
 - Engineering rules: [docs/product/techstack.md](docs/product/techstack.md)
 - Build order: [docs/product/roadmap.md](docs/product/roadmap.md)
 - Feature specs: [docs/specs/](docs/specs/)
+- Hosted Supabase setup: [docs/setup/supabase-hosted.md](docs/setup/supabase-hosted.md)
 
 ## Getting started
 
