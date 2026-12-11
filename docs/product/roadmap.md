@@ -99,6 +99,7 @@ Record decisions that change this roadmap here, newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-11 | Dev runs on local Supabase only; hosted projects are staging + prod in one org; org moves to Supabase Pro before the pilot | Free plan allows 2 projects, pauses idle projects and has no backups (needed for 1.20) |
 | 2026-12-10 | SMS DLT registration deferred; staff sign-in uses Supabase test phone numbers until a provider is set up | Unblock build; real SMS needed before pilot launch (1.21) |
 | 2026-12-09 | Gateway, WhatsApp API and AI assistant moved out of Phase 1 | Pilot date; merchant onboarding time; not enough data for AI |
 | 2026-12-09 | No ID numbers stored, masked or full | Aadhaar Data Vault rules cover masked numbers |

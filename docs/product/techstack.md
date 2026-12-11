@@ -94,7 +94,7 @@ Bed status is a SQL view over `beds` + `bed_assignments` + `tenancies`.
 
 ## Environments and CI
 
-- `dev`, `staging`, `prod`: separate Supabase projects and Vercel environments. A seeded demo org (2 properties, 60 beds) in dev and staging; never copy prod data.
+- `dev` = local Supabase (Docker); `staging` and `prod` = separate hosted Supabase projects in one org (Pro plan for prod) and Vercel environments. A seeded demo org (2 properties, 60 beds) in dev and staging; never copy prod data.
 - PR checks: typecheck, lint, unit + property tests, pgTAP, migration dry-run, preview deploy.
 - Merge to `main` → migrate and deploy staging → smoke test → manual promote to prod.
 
