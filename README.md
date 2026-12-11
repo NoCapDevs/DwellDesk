@@ -8,6 +8,7 @@ collect rent, fix complaints, settle move-outs.
 - Build order: [docs/product/roadmap.md](docs/product/roadmap.md)
 - Feature specs: [docs/specs/](docs/specs/)
 - Hosted Supabase setup: [docs/setup/supabase-hosted.md](docs/setup/supabase-hosted.md)
+- Vercel deployment: [docs/setup/vercel.md](docs/setup/vercel.md)
 
 ## Getting started
 
