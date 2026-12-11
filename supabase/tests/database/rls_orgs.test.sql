@@ -1,7 +1,11 @@
 -- RLS baseline: org isolation, warden scope, no direct writes to protected tables.
 -- Spec: docs/specs/2026-12-09-staff-auth-orgs/spec.md
 begin;
+-- Hosted runs log in as a temporary CLI role: act as postgres (as local runs do) and make
+-- pgTAP visible. Both are no-ops locally.
+set local role postgres;
 create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
 select plan(24);
 
 -- ---------- fixtures (as superuser) ----------
@@ -20,13 +24,13 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select set_config('test.org_a', public.create_organization('Sunrise PG')::text, true);
 select public.create_property(current_setting('test.org_a')::uuid, 'Sunrise Koramangala', 'Bengaluru', null);
 select public.create_property(current_setting('test.org_a')::uuid, 'Sunrise HSR', 'Bengaluru', null);
-reset role;
+set local role postgres;
 
 -- Owner B creates org B with one property.
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
 select set_config('test.org_b', public.create_organization('Lotus Hostel')::text, true);
 select public.create_property(current_setting('test.org_b')::uuid, 'Lotus Andheri', 'Mumbai', null);
-reset role;
+set local role postgres;
 
 -- Warden A: member of org A, assigned only to Koramangala (set up as superuser; invites are 1.2).
 insert into public.memberships (org_id, user_id, role)
@@ -85,14 +89,14 @@ select throws_ok(
   $$ select count(*) from public.audit_log_2027_01 $$,
   '42501', null, 'audit partitions are not directly readable');
 
-reset role;
+set local role postgres;
 
 -- ---------- owner B ----------
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
 select is((select count(*)::int from public.properties), 1, 'owner B sees only own property');
 select is((select count(*)::int from public.audit_log where org_id = current_setting('test.org_a')::uuid), 0,
   'owner B sees zero audit rows of org A');
-reset role;
+set local role postgres;
 
 -- ---------- warden A ----------
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
@@ -104,7 +108,7 @@ select throws_ok(
   $$ insert into public.properties (org_id, name, city)
      values (current_setting('test.org_a')::uuid, 'Warden added', 'Bengaluru') $$,
   '42501', null, 'warden cannot add a property');
-reset role;
+set local role postgres;
 
 select * from finish();
 rollback;

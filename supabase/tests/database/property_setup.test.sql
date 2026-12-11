@@ -1,6 +1,10 @@
 -- Property setup (roadmap 1.3): settings are owner-only; floors/rooms/beds scoped; bulk add.
 begin;
+-- Hosted runs log in as a temporary CLI role: act as postgres (as local runs do) and make
+-- pgTAP visible. Both are no-ops locally.
+set local role postgres;
 create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
 select plan(19);
 
 insert into auth.users (id, phone, aud, role) values
@@ -18,16 +22,16 @@ select set_config('t.org_a', public.create_organization('Sunrise PG')::text, tru
 select set_config('t.p1', public.create_property(current_setting('t.org_a')::uuid, 'Koramangala', 'Bengaluru', '5th Block')::text, true);
 select set_config('t.p2', public.create_property(current_setting('t.org_a')::uuid, 'HSR', 'Bengaluru', null)::text, true);
 select public.invite_staff(current_setting('t.org_a')::uuid, '+919800000003', array[current_setting('t.p1')::uuid]);
-reset role;
+set local role postgres;
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
 select set_config('t.org_b', public.create_organization('Lotus Hostel')::text, true);
 select set_config('t.pb', public.create_property(current_setting('t.org_b')::uuid, 'Andheri', 'Mumbai', null)::text, true);
-reset role;
+set local role postgres;
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select public.accept_staff_invites();
-reset role;
+set local role postgres;
 
 -- ---------- owner A ----------
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
@@ -69,7 +73,7 @@ select throws_ok(
 select is((select count(*)::int from public.beds where org_id = current_setting('t.org_b')::uuid), 0,
   'owner A sees no beds of org B');
 select is((select count(*)::int from public.audit_log where action = 'property.rooms_added'), 2, 'bulk adds are audited');
-reset role;
+set local role postgres;
 
 -- ---------- warden (assigned to Koramangala only) ----------
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
@@ -85,12 +89,12 @@ select throws_ok(
 select throws_ok(
   format($$ select public.create_property(%L, 'Warden PG', 'Pune', null) $$, current_setting('t.org_a')),
   '42501', null, 'warden cannot create a property');
-reset role;
+set local role postgres;
 
 -- ---------- owner B ----------
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
 select is((select count(*)::int from public.property_settings), 1, 'owner B sees only own settings');
-reset role;
+set local role postgres;
 
 select * from finish();
 rollback;

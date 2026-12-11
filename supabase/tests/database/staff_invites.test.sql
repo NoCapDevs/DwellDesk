@@ -1,6 +1,10 @@
 -- Staff invites (roadmap 1.2): invite → accept → scoped access; cross-org; owner-only actions.
 begin;
+-- Hosted runs log in as a temporary CLI role: act as postgres (as local runs do) and make
+-- pgTAP visible. Both are no-ops locally.
+set local role postgres;
 create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
 select plan(20);
 
 insert into auth.users (id, phone, aud, role) values
@@ -18,12 +22,12 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select set_config('t.org_a', public.create_organization('Sunrise PG')::text, true);
 select set_config('t.p1', public.create_property(current_setting('t.org_a')::uuid, 'Koramangala', 'Bengaluru', null)::text, true);
 select set_config('t.p2', public.create_property(current_setting('t.org_a')::uuid, 'HSR', 'Bengaluru', null)::text, true);
-reset role;
+set local role postgres;
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
 select set_config('t.org_b', public.create_organization('Lotus Hostel')::text, true);
 select set_config('t.pb', public.create_property(current_setting('t.org_b')::uuid, 'Andheri', 'Mumbai', null)::text, true);
-reset role;
+set local role postgres;
 
 -- ---------- owner A invites ----------
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
@@ -51,17 +55,17 @@ select throws_ok(
     current_setting('t.org_a'), current_setting('t.p1')),
   '23505', null, 'cannot invite someone already on staff');
 select is((select count(*)::int from public.staff_invites where status = 'pending'), 1, 'owner A sees the pending invite');
-reset role;
+set local role postgres;
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
 select is((select count(*)::int from public.staff_invites), 0, 'owner B sees no invites of org A');
-reset role;
+set local role postgres;
 
 -- ---------- a stranger signing in accepts nothing ----------
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a2');
 select is(public.accept_staff_invites(), 0, 'a stranger accepts no invites');
 select is((select count(*)::int from public.properties), 0, 'a stranger sees no properties');
-reset role;
+set local role postgres;
 
 -- ---------- the warden signs in ----------
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
@@ -74,7 +78,7 @@ select throws_ok(
   format($$ select public.invite_staff(%L, '+919800000004', array[%L]::uuid[]) $$,
     current_setting('t.org_a'), current_setting('t.p1')),
   '42501', null, 'a warden cannot invite staff');
-reset role;
+set local role postgres;
 
 -- ---------- owner changes buildings, then removes the warden ----------
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
@@ -82,19 +86,19 @@ select set_config('t.wm', (select membership_id::text from public.staff_list whe
 select lives_ok(
   format($$ select public.set_staff_properties(%L, array[%L]::uuid[]) $$, current_setting('t.wm'), current_setting('t.p2')),
   'owner moves the warden to HSR');
-reset role;
+set local role postgres;
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select is((select name from public.properties), 'HSR', 'warden now sees only HSR');
-reset role;
+set local role postgres;
 
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select lives_ok(format($$ select public.remove_staff(%L) $$, current_setting('t.wm')), 'owner removes the warden');
-reset role;
+set local role postgres;
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select is((select count(*)::int from public.properties), 0, 'a removed warden sees nothing');
-reset role;
+set local role postgres;
 
 select * from finish();
 rollback;
