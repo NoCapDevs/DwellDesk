@@ -320,15 +320,15 @@
         "919999900002": "123456",
       },
 
-      // Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
-      // LOCAL ONLY: Auth refuses phone sign-in without a provider, so a placeholder is enabled.
-      // test_otp numbers above never send an SMS; any other number fails to send (by design).
-      // Hosted projects use a real DLT-registered provider (roadmap decision 2026-12-10).
+      // Codes go to our Send SMS hook (auth.hook.send_sms below), which overrides any provider.
+      // Spec: docs/specs/2026-12-12-sms-hook/spec.md
+      // LOCAL ONLY: the CLI turns phone sign-in off unless a built-in provider is listed, so a
+      // placeholder stays enabled. It never sends anything while the hook is on.
       "twilio": {
         "enabled": true,
         "account_sid": "ACLOCALDEVPLACEHOLDER",
         "message_service_sid": "MGLOCALDEVPLACEHOLDER",
-        // DO NOT commit a real Twilio auth token. Use environment variable substitution instead.
+        // DO NOT commit a real Twilio auth token.
         "auth_token": "local-dev-placeholder",
       },
     },
@@ -340,6 +340,18 @@
     //   // Force log out if the user has been inactive longer than the specified duration.
     //   "inactivity_timeout": "8h"
     // },
+
+    "hook": {
+      // Sign-in codes are sent by apps/web (POST /api/hooks/send-sms). Locally the web app's
+      // `log` provider prints the code in the web server's terminal.
+      "send_sms": {
+        "enabled": true,
+        "uri": "http://host.docker.internal:3000/api/hooks/send-sms",
+        // LOCAL ONLY secret (same value in apps/web/.env.local). Hosted projects generate
+        // their own in the dashboard; never reuse this one.
+        "secrets": "v1,whsec_tMUOmnhWVsxF+k0EfMfNLLd3r50CIQS2KqFhM9+C6Q0=",
+      },
+    },
 
     // This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
     // "hook": {

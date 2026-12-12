@@ -80,17 +80,35 @@ should produce the same tables as `packages/db/src/database.types.ts`.
 ## 5. Auth settings (dashboard)
 
 Authentication → Sign In / Providers:
-- **Phone: enabled.** Supabase requires an SMS provider before it sends any code, even to
-  test numbers. On **staging**, until the DLT-registered provider exists, use test
-  numbers only (prod gets no test numbers, ever):
-  - add **Test phone numbers and OTPs**, e.g. `919999900001=123456` (numbers without `+`),
-  - fill in a provider so the setting saves (real SMS won't work until a real provider is set up).
+- **Phone: enabled.** Codes are sent by our Send SMS hook (step 5b), not by a built-in
+  provider. If the dashboard insists on a provider before saving, fill in any; the hook
+  overrides it.
+- **Test phone numbers and OTPs** (staging only, never prod): e.g. `919999900001=123456`
+  (numbers without `+`). These never reach the hook.
 - **Email: disabled.** Staff sign in with phone only.
 - Rate limits (Authentication → Rate Limits): token verifications 15 per 5 minutes,
   sign-ups/sign-ins 20 per 5 minutes, SMS 30 per hour.
 
 Authentication → URL Configuration: set **Site URL** to the staging web address once
 Vercel is set up.
+
+## 5b. Send SMS hook (dashboard)
+
+Spec: [docs/specs/2026-12-12-sms-hook/spec.md](../specs/2026-12-12-sms-hook/spec.md).
+Do this after the web app is deployed ([vercel.md](vercel.md)).
+
+Authentication → **Hooks** → **Send SMS** → Add hook → **HTTPS**:
+- URL: `https://<web address>/api/hooks/send-sms`
+  - staging behind Vercel Deployment Protection: add
+    `?x-vercel-protection-bypass=<bypass secret>` (Vercel → Settings → Deployment
+    Protection → Protection Bypass for Automation).
+- Click **Generate secret**, copy it (`v1,whsec_…`), save the hook.
+- Put that secret in Vercel as `SEND_SMS_HOOK_SECRET` for the matching environment and
+  redeploy. Staging and prod each get their own secret.
+
+Staging uses `SMS_PROVIDER=log`: the code appears in Vercel → Logs as
+`[sms:log] code for +91•••••43210: 123456`, so anyone with log access can sign in to
+staging with any number. Prod refuses `log`; it needs the real provider.
 
 ## 6. Point the app at it
 

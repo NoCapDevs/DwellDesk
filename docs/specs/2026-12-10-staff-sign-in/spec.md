@@ -7,7 +7,7 @@ Owners and wardens sign in with their phone number and a one-time code. A new ow
 their PG on first login; a warden lands in the org that invited them.
 
 ## SMS provider
-DLT registration is deferred (decision 2026-12-10). Until a DLT-registered provider is set up:
+Codes are sent through our Send SMS hook (docs/specs/2026-12-12-sms-hook). DLT registration is deferred (decision 2026-12-10). Until a real provider is set up:
 - **Local:** Supabase `test_otp` codes for the seeded staff numbers (`supabase/config.jsonc`).
 - **Hosted staging/pilot:** test phone numbers + fixed codes configured in the Supabase
   dashboard (Auth → Providers → Phone). Real SMS needs a provider before pilot launch.

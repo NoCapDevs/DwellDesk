@@ -10,8 +10,15 @@ One Vercel project serves both environments:
 Merging to `main` updates staging. Prod only changes when `main` is pushed to the `production`
 branch, after staging has been checked.
 
-Only two variables are needed, both public:
-`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+Variables:
+
+| Name | Kind | Staging (Preview) | Prod (Production) |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | public | staging URL | prod URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | public | staging anon key | prod anon key |
+| `SEND_SMS_HOOK_SECRET` | **secret**, server only | staging hook secret | prod hook secret |
+| `SMS_PROVIDER` | server only | `log` | real provider (before the pilot) |
+
 **The service_role / secret key never goes into Vercel's web project.**
 
 ## 0. Before you start
@@ -93,10 +100,15 @@ Supabase → DwellDesk-staging → Authentication → **URL Configuration**:
 - Site URL: `https://dwelldesk-staging.vercel.app` (your staging address)
 - Redirect URLs: add the same address.
 
+Then set up the **Send SMS hook** on staging: [supabase-hosted.md](supabase-hosted.md)
+step 5b. Add `SEND_SMS_HOOK_SECRET` (mark it **Sensitive**) and `SMS_PROVIDER=log` for
+Preview, and redeploy.
+
 Then check staging works:
 - Open the staging address on a phone: it shows the sign-in screen.
 - Sign in with `+91 99999 00001`, code `123456` (needs staging's test numbers, see
   [supabase-hosted.md](supabase-hosted.md) step 5): you land on Sunrise PG's home.
+- Sign in with any other number: the code shows up in Vercel → Logs (`[sms:log]`).
 - Project → Settings → Functions shows the region **Mumbai (bom1)** (set by
   `apps/web/vercel.json`, so server code runs next to the database).
 
