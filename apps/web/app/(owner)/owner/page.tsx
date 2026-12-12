@@ -1,11 +1,31 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { addDays, formatINR, toParts, type Paise } from '@dwelldesk/core';
 import { Card, StatusPill } from '@dwelldesk/ui';
 import { countBeds, loadFloors } from '@/components/RoomList';
+import { allBeds, countBoard } from '@/lib/bed-board-model';
+import { businessToday, loadBoard } from '@/lib/bed-board';
+import { findDueBills } from '@/lib/rent';
+import { loadRentView } from '@/lib/rent-view';
 import { requireOwner } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: 'Home' };
+
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 interface Step {
   done: boolean;
@@ -13,91 +33,272 @@ interface Step {
   hint: string;
   href: string;
 }
+interface Todo {
+  title: string;
+  hint: string;
+  href: string;
+  tone: 'bad' | 'warn' | 'attention' | 'neutral';
+  pill: string;
+}
 
-/**
- * Owner home. Until tenants and rent exist (1.5+), it is a setup checklist.
- * The to-do cards and collection ring of roadmap 1.18 replace it as features land.
- */
+/** Collected this month as a share of collected + still owed. Colour is paired with words. */
+function CollectionRing({
+  collected,
+  due,
+  month,
+}: {
+  collected: Paise;
+  due: Paise;
+  month: string;
+}) {
+  const total = collected + due;
+  const share = total === 0 ? 1 : collected / total;
+  const r = 42;
+  const c = 2 * Math.PI * r;
+  return (
+    <Card className="flex items-center gap-4">
+      <svg viewBox="0 0 100 100" className="h-24 w-24 shrink-0 -rotate-90" aria-hidden>
+        <circle
+          cx="50"
+          cy="50"
+          r={r}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="12"
+          className="text-line"
+        />
+        <circle
+          cx="50"
+          cy="50"
+          r={r}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="12"
+          strokeLinecap="round"
+          strokeDasharray={`${c * share} ${c}`}
+          className="text-brand-700"
+        />
+      </svg>
+      <div>
+        <p className="text-base text-ink-muted">Collected in {month}</p>
+        <p className="num text-2xl font-extrabold text-brand-900">{formatINR(collected)}</p>
+        <p className="text-base">
+          {due > 0 ? (
+            <>
+              <span className="num font-semibold">{formatINR(due)}</span> still to collect
+            </>
+          ) : (
+            'Nothing left to collect'
+          )}
+        </p>
+      </div>
+    </Card>
+  );
+}
+
+/** Owner home (roadmap 1.18): what needs them today, and the month's collection. */
 export default async function OwnerHome() {
   const ctx = await requireOwner();
   const supabase = await createClient();
 
-  let steps: Step[];
-  let bedsLine: string | null = null;
   if (!ctx.current) {
-    steps = [
-      {
-        done: false,
-        title: 'Add your building',
-        hint: 'Name, city and your UPI ID',
-        href: '/owner/setup',
-      },
-    ];
-  } else {
-    const [{ data: settings }, floors, { count: staffCount }] = await Promise.all([
-      supabase
-        .from('property_settings')
-        .select('upi_id, billing_mode')
-        .eq('property_id', ctx.current.id)
-        .single(),
-      loadFloors(supabase, ctx.current.id),
-      supabase
-        .from('memberships')
-        .select('id', { count: 'exact', head: true })
-        .eq('org_id', ctx.orgId)
-        .eq('role', 'warden')
-        .eq('status', 'active'),
-    ]);
-    const { rooms, beds } = countBeds(floors);
-    bedsLine = `${rooms} rooms · ${beds} beds`;
-    steps = [
-      { done: true, title: 'Add your building', hint: ctx.current.name, href: '/owner/setup' },
-      {
-        done: Boolean(settings?.upi_id && settings.billing_mode),
-        title: 'Set up rent collection',
-        hint: 'Your UPI ID and how rent months work',
-        href: '/owner/setup',
-      },
-      {
-        done: beds > 0,
-        title: 'Add rooms and beds',
-        hint: 'A whole floor at once',
-        href: '/owner/beds',
-      },
-      {
-        done: (staffCount ?? 0) > 0,
-        title: 'Add your warden',
-        hint: 'Optional',
-        href: '/owner/staff',
-      },
-    ];
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-extrabold text-brand-900">Get started</h1>
+        <Link href="/owner/setup" className="block">
+          <Card className="flex items-center justify-between gap-3">
+            <div>
+              <p className="font-heading text-base font-bold">Add your building</p>
+              <p className="text-base text-ink-muted">Name, city and your UPI ID</p>
+            </div>
+            <StatusPill tone="warn">To do</StatusPill>
+          </Card>
+        </Link>
+      </div>
+    );
+  }
+
+  const today = businessToday();
+  const [{ data: settings }, floors, board, { count: staffCount }, rent, due] = await Promise.all([
+    supabase
+      .from('property_settings')
+      .select('upi_id, billing_mode')
+      .eq('property_id', ctx.current.id)
+      .single(),
+    loadFloors(supabase, ctx.current.id),
+    loadBoard(supabase, ctx.current.id),
+    supabase
+      .from('memberships')
+      .select('id', { count: 'exact', head: true })
+      .eq('org_id', ctx.orgId)
+      .eq('role', 'warden')
+      .eq('status', 'active'),
+    loadRentView(supabase, ctx.current.id, today),
+    findDueBills(supabase, ctx.current.id, today),
+  ]);
+  const { rooms, beds } = countBeds(floors);
+  const counts = countBoard(board);
+  const soon = addDays(today, 30);
+  const leavingSoon = allBeds(board).filter(
+    (b) => b.status === 'on_notice' && b.leavingOn && b.leavingOn <= soon,
+  ).length;
+  const joiningSoon = allBeds(board).filter(
+    (b) => b.status === 'reserved' && b.joiningOn && b.joiningOn <= addDays(today, 7),
+  ).length;
+
+  const steps: Step[] = [
+    {
+      done: Boolean(settings?.upi_id && settings.billing_mode),
+      title: 'Set up rent collection',
+      hint: 'Your UPI ID and how rent months work',
+      href: '/owner/setup',
+    },
+    {
+      done: beds > 0,
+      title: 'Add rooms and beds',
+      hint: 'A whole floor at once',
+      href: '/owner/beds',
+    },
+    {
+      done: counts.occupied + counts.joining > 0,
+      title: 'Add your tenants',
+      hint: 'Tap a bed, or import your list',
+      href: '/owner/beds/import',
+    },
+    {
+      done: (staffCount ?? 0) > 0,
+      title: 'Add your warden',
+      hint: 'Optional',
+      href: '/owner/staff',
+    },
+  ];
+  const setupLeft = steps.filter((s, i) => !s.done && i < 3);
+
+  const todos: Todo[] = [];
+  if (rent.pending.length > 0) {
+    todos.push({
+      title: `${rent.pending.length} ${rent.pending.length === 1 ? 'payment' : 'payments'} to check`,
+      hint: 'Waiting for your OK',
+      href: '/owner/rent',
+      tone: 'attention',
+      pill: 'Check',
+    });
+  }
+  const late = rent.tenants.filter((t) => t.due > 0 && t.oldestDue && t.oldestDue < today);
+  if (late.length > 0) {
+    todos.push({
+      title: `${late.length} ${late.length === 1 ? 'tenant is' : 'tenants are'} late`,
+      hint: `${formatINR(rent.overdue)} overdue · remind them on WhatsApp`,
+      href: '/owner/rent',
+      tone: 'bad',
+      pill: 'Late',
+    });
+  }
+  if (due.ready && due.bills.length > 0) {
+    todos.push({
+      title: `${due.bills.length} ${due.bills.length === 1 ? 'bill' : 'bills'} ready to create`,
+      hint: 'Next month’s rent',
+      href: '/owner/rent',
+      tone: 'warn',
+      pill: 'Bills',
+    });
+  }
+  if (leavingSoon > 0) {
+    todos.push({
+      title: `${leavingSoon} leaving in the next 30 days`,
+      hint: 'Find new tenants for these beds',
+      href: '/owner/beds',
+      tone: 'attention',
+      pill: 'Leaving',
+    });
+  }
+  if (joiningSoon > 0) {
+    todos.push({
+      title: `${joiningSoon} joining this week`,
+      hint: 'Get the beds ready',
+      href: '/owner/beds',
+      tone: 'neutral',
+      pill: 'Joining',
+    });
+  }
+  if (counts.empty > 0 && beds > 0) {
+    todos.push({
+      title: `${counts.empty} empty ${counts.empty === 1 ? 'bed' : 'beds'}`,
+      hint: `${counts.occupied} of ${beds} beds filled`,
+      href: '/owner/beds',
+      tone: 'warn',
+      pill: 'Empty',
+    });
   }
 
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-extrabold text-brand-900">Get started</h1>
-        {bedsLine && <p className="text-base text-ink-muted">{bedsLine}</p>}
+        <h1 className="text-2xl font-extrabold text-brand-900">Today</h1>
+        <p className="text-base text-ink-muted">
+          {rooms} rooms · {beds} beds
+        </p>
       </div>
-      <ul className="space-y-3">
-        {steps.map((s) => (
-          <li key={s.title}>
-            <Link href={s.href} className="block">
-              <Card className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-heading text-base font-bold">{s.title}</p>
-                  <p className="truncate text-base text-ink-muted">{s.hint}</p>
-                </div>
-                {s.done ? (
-                  <StatusPill tone="good">Done</StatusPill>
-                ) : (
-                  <StatusPill tone="warn">To do</StatusPill>
-                )}
-              </Card>
-            </Link>
-          </li>
-        ))}
-      </ul>
+
+      {setupLeft.length > 0 && (
+        <section aria-labelledby="setup-h" className="space-y-2">
+          <h2 id="setup-h" className="text-lg font-bold text-brand-900">
+            Finish setting up
+          </h2>
+          <ul className="space-y-2">
+            {steps.map((s) => (
+              <li key={s.title}>
+                <Link href={s.href} className="block">
+                  <Card className="flex items-center justify-between gap-3 p-3">
+                    <div className="min-w-0">
+                      <p className="font-heading text-base font-bold">{s.title}</p>
+                      <p className="truncate text-base text-ink-muted">{s.hint}</p>
+                    </div>
+                    <StatusPill tone={s.done ? 'good' : 'warn'}>
+                      {s.done ? 'Done' : 'To do'}
+                    </StatusPill>
+                  </Card>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {counts.occupied > 0 && (
+        <CollectionRing
+          collected={rent.collectedThisMonth}
+          due={rent.totalDue}
+          month={MONTHS[toParts(today).month - 1]!}
+        />
+      )}
+
+      <section aria-labelledby="todo-h" className="space-y-2">
+        <h2 id="todo-h" className="text-lg font-bold text-brand-900">
+          To do
+        </h2>
+        {todos.length === 0 ? (
+          <Card>
+            <p className="text-base">All done for today.</p>
+          </Card>
+        ) : (
+          <ul className="space-y-2">
+            {todos.map((t) => (
+              <li key={t.title}>
+                <Link href={t.href} className="block">
+                  <Card className="flex items-center justify-between gap-3 p-3">
+                    <div className="min-w-0">
+                      <p className="font-heading text-base font-bold">{t.title}</p>
+                      <p className="text-base text-ink-muted">{t.hint}</p>
+                    </div>
+                    <StatusPill tone={t.tone}>{t.pill}</StatusPill>
+                  </Card>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

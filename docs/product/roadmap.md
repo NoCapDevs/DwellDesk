@@ -67,7 +67,7 @@
 - [ ] **1.16 Complaints.** Tenant raises (category, note, photo); warden updates (open → in progress → fixed); tenant can reopen within 3 days; owner sees ones over 48 hours.
 - [ ] **1.17 Notice and move-out.** Notice with planned date and lock-in/notice check; deposit ledger; settlement (deposit − dues − itemized deductions); refund record; bed freed.
   *Done when:* e2e "notice → settlement" passes and the tenant sees the same breakdown.
-- [ ] **1.18 Owner home.** To-do cards (approvals, payments to check, overdue, old complaints, empty/leaving beds) and month collection ring; property switcher.
+- [x] **1.18 Owner home.** To-do cards (approvals, payments to check, overdue, old complaints, empty/leaving beds) and month collection ring; property switcher. _Approvals (1.9) and old complaints (1.16) join the to-do list when built._
 
 ### Readiness
 - [ ] **1.19 Privacy operations.** Retention job (ID images deleted 180 days after move-out, configurable), consent withdrawal handling, data export for owner.
