@@ -630,6 +630,109 @@ export type Database = {
           },
         ];
       };
+      complaint_updates: {
+        Row: {
+          actor_id: string | null;
+          actor_role: string;
+          complaint_id: string;
+          created_at: string;
+          id: string;
+          note: string | null;
+          org_id: string;
+          status: Database['public']['Enums']['complaint_status'];
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id?: string | null;
+          actor_role: string;
+          complaint_id: string;
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+          org_id: string;
+          status: Database['public']['Enums']['complaint_status'];
+        };
+        Update: {
+          actor_id?: string | null;
+          actor_role?: string;
+          complaint_id?: string;
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+          org_id?: string;
+          status?: Database['public']['Enums']['complaint_status'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'complaint_updates_org_id_complaint_id_fkey';
+            columns: ['org_id', 'complaint_id'];
+            isOneToOne: false;
+            referencedRelation: 'complaints';
+            referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
+      complaints: {
+        Row: {
+          category: Database['public']['Enums']['complaint_category'];
+          created_at: string;
+          fixed_at: string | null;
+          id: string;
+          note: string;
+          org_id: string;
+          property_id: string;
+          raised_by_role: string;
+          reopened: number;
+          status: Database['public']['Enums']['complaint_status'];
+          tenancy_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category: Database['public']['Enums']['complaint_category'];
+          created_at?: string;
+          fixed_at?: string | null;
+          id?: string;
+          note: string;
+          org_id: string;
+          property_id: string;
+          raised_by_role: string;
+          reopened?: number;
+          status?: Database['public']['Enums']['complaint_status'];
+          tenancy_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          category?: Database['public']['Enums']['complaint_category'];
+          created_at?: string;
+          fixed_at?: string | null;
+          id?: string;
+          note?: string;
+          org_id?: string;
+          property_id?: string;
+          raised_by_role?: string;
+          reopened?: number;
+          status?: Database['public']['Enums']['complaint_status'];
+          tenancy_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'complaints_org_id_property_id_tenancy_id_fkey';
+            columns: ['org_id', 'property_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancies';
+            referencedColumns: ['org_id', 'property_id', 'id'];
+          },
+          {
+            foreignKeyName: 'complaints_org_id_property_id_tenancy_id_fkey';
+            columns: ['org_id', 'property_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancy_balances';
+            referencedColumns: ['org_id', 'property_id', 'tenancy_id'];
+          },
+        ];
+      };
       deposit_ledger: {
         Row: {
           amount: number;
@@ -1627,6 +1730,7 @@ export type Database = {
         };
         Returns: string;
       };
+      clean_complaint_note: { Args: { p_max: number; p_note: string }; Returns: string };
       create_organization: { Args: { p_name: string }; Returns: string };
       create_property: {
         Args: { p_address: string; p_city: string; p_name: string; p_org_id: string };
@@ -1686,6 +1790,14 @@ export type Database = {
         Args: { p_membership_id: string; p_property_ids: string[] };
         Returns: undefined;
       };
+      staff_raise_complaint: {
+        Args: {
+          p_category: Database['public']['Enums']['complaint_category'];
+          p_note: string;
+          p_tenancy_id: string;
+        };
+        Returns: string;
+      };
       tenancy_for_owner: {
         Args: { p_tenancy_id: string };
         Returns: {
@@ -1730,13 +1842,34 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      tenant_complaints: { Args: { p_token: string }; Returns: Json };
       tenant_link_token: { Args: { p_tenancy_id: string }; Returns: string };
+      tenant_raise_complaint: {
+        Args: {
+          p_category: Database['public']['Enums']['complaint_category'];
+          p_note: string;
+          p_token: string;
+        };
+        Returns: string;
+      };
+      tenant_reopen_complaint: {
+        Args: { p_complaint_id: string; p_note: string; p_token: string };
+        Returns: undefined;
+      };
       tenant_submit_payment: {
         Args: { p_amount: number; p_paid_on: string; p_token: string; p_upi_ref: string };
         Returns: string;
       };
       tenant_view: { Args: { p_token: string }; Returns: Json };
       today_ist: { Args: Record<PropertyKey, never>; Returns: string };
+      update_complaint: {
+        Args: {
+          p_complaint_id: string;
+          p_note?: string;
+          p_status: Database['public']['Enums']['complaint_status'];
+        };
+        Returns: undefined;
+      };
       uuid_v7: { Args: Record<PropertyKey, never>; Returns: string };
       write_audit: {
         Args: {
@@ -1752,6 +1885,9 @@ export type Database = {
     Enums: {
       assignment_status: 'reserved' | 'active' | 'cancelled';
       billing_mode: 'calendar' | 'anniversary';
+      complaint_category:
+        'electrical' | 'plumbing' | 'cleaning' | 'furniture' | 'wifi' | 'food' | 'other';
+      complaint_status: 'open' | 'in_progress' | 'fixed';
       deposit_kind: 'received' | 'deduction' | 'refund' | 'forfeit';
       invite_status: 'pending' | 'accepted' | 'revoked';
       invoice_kind: 'rent' | 'one_off' | 'opening';
@@ -1875,6 +2011,16 @@ export const Constants = {
     Enums: {
       assignment_status: ['reserved', 'active', 'cancelled'],
       billing_mode: ['calendar', 'anniversary'],
+      complaint_category: [
+        'electrical',
+        'plumbing',
+        'cleaning',
+        'furniture',
+        'wifi',
+        'food',
+        'other',
+      ],
+      complaint_status: ['open', 'in_progress', 'fixed'],
       deposit_kind: ['received', 'deduction', 'refund', 'forfeit'],
       invite_status: ['pending', 'accepted', 'revoked'],
       invoice_kind: ['rent', 'one_off', 'opening'],

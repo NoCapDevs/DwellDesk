@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import { diffDays, formatDate, formatINR, todayInKolkata, upiPayLink } from '@dwelldesk/core';
 import { ActionBar, AppHeader, Card, StatusPill } from '@dwelldesk/ui';
+import { TenantComplaints } from '@/components/Complaints';
 import { TenantPayForm } from '@/components/TenantPayForm';
+import { raiseComplaint, reopenComplaint } from '@/lib/complaint-actions';
+import { loadTenantComplaints } from '@/lib/complaints';
 import { loadTenantView, type TenantView } from '@/lib/tenant-view';
 import { submitPayment } from './actions';
 
@@ -26,7 +29,7 @@ const STATUS: Record<string, { text: string; tone: 'good' | 'warn' | 'bad' }> = 
 /** Tenant page (roadmap 1.15): a personal link, no app, no login. */
 export default async function TenantPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const v = await loadTenantView(token);
+  const [v, complaints] = await Promise.all([loadTenantView(token), loadTenantComplaints(token)]);
 
   if (!v) {
     return (
@@ -162,6 +165,12 @@ export default async function TenantPage({ params }: { params: Promise<{ token: 
             </Card>
           </section>
         )}
+        <TenantComplaints
+          token={token}
+          complaints={complaints}
+          raise={raiseComplaint}
+          reopen={reopenComplaint}
+        />
       </main>
       {payLink && (
         <ActionBar aboveNav={false}>

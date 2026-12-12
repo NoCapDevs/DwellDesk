@@ -1,0 +1,116 @@
+import { z } from 'zod';
+import { loadBoard } from '@/lib/bed-board';
+import { createAnonClient } from '@/lib/supabase/anon';
+import type { Supabase } from '@/lib/supabase/server';
+
+/** Complaints (spec docs/specs/2026-12-13-complaints). */
+export const CATEGORIES = [
+  ['electrical', 'Electrical'],
+  ['plumbing', 'Water / plumbing'],
+  ['cleaning', 'Cleaning'],
+  ['furniture', 'Furniture'],
+  ['wifi', 'Wi-Fi'],
+  ['food', 'Food'],
+  ['other', 'Other'],
+] as const;
+export type Category = (typeof CATEGORIES)[number][0];
+export const CATEGORY_KEYS = [
+  'electrical',
+  'plumbing',
+  'cleaning',
+  'furniture',
+  'wifi',
+  'food',
+  'other',
+] as const satisfies readonly Category[];
+export const categoryLabel = (c: string) => CATEGORIES.find(([k]) => k === c)?.[1] ?? 'Other';
+export const STATUS_LABEL = { open: 'Open', in_progress: 'Being fixed', fixed: 'Fixed' } as const;
+export type ComplaintStatus = keyof typeof STATUS_LABEL;
+
+export interface StaffComplaint {
+  id: string;
+  tenancyId: string;
+  tenantName: string;
+  place: string;
+  category: string;
+  note: string;
+  status: ComplaintStatus;
+  createdAt: string;
+  hoursOpen: number;
+  reopened: number;
+  lastNote: string | null;
+}
+
+export async function loadStaffComplaints(supabase: Supabase, propertyId: string) {
+  const [floors, { data, error }] = await Promise.all([
+    loadBoard(supabase, propertyId),
+    supabase
+      .from('complaints')
+      .select(
+        'id, tenancy_id, category, note, status, created_at, reopened, complaint_updates(note, created_at)',
+      )
+      .eq('property_id', propertyId)
+      .order('created_at', { ascending: false })
+      .limit(100),
+  ]);
+  if (error) throw error;
+  const who = new Map<string, { name: string; place: string }>();
+  const tenants: { tenancyId: string; label: string }[] = [];
+  for (const f of floors)
+    for (const r of f.rooms)
+      for (const b of r.beds)
+        if (b.tenancyId && b.tenantName) {
+          who.set(b.tenancyId, { name: b.tenantName, place: `Room ${r.name} · ${b.label}` });
+          tenants.push({
+            tenancyId: b.tenancyId,
+            label: `${b.tenantName} · Room ${r.name} ${b.label}`,
+          });
+        }
+  const now = Date.now();
+  const complaints: StaffComplaint[] = data.map((c) => {
+    const notes = (c.complaint_updates ?? [])
+      .filter((u) => u.note)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    return {
+      id: c.id,
+      tenancyId: c.tenancy_id,
+      tenantName: who.get(c.tenancy_id)?.name ?? 'Former tenant',
+      place: who.get(c.tenancy_id)?.place ?? '',
+      category: c.category,
+      note: c.note,
+      status: c.status,
+      createdAt: c.created_at,
+      hoursOpen: Math.floor((now - Date.parse(c.created_at)) / 3_600_000),
+      reopened: c.reopened,
+      lastNote: notes[0]?.note ?? null,
+    };
+  });
+  const rank = { open: 0, in_progress: 1, fixed: 2 } as const;
+  complaints.sort(
+    (a, b) =>
+      rank[a.status] - rank[b.status] ||
+      (a.status === 'fixed'
+        ? b.createdAt.localeCompare(a.createdAt)
+        : a.createdAt.localeCompare(b.createdAt)),
+  );
+  return { complaints, tenants };
+}
+
+const tenantSchema = z.array(
+  z.object({
+    id: z.string(),
+    category: z.string(),
+    note: z.string(),
+    status: z.enum(['open', 'in_progress', 'fixed']),
+    created_at: z.string(),
+    can_reopen: z.boolean(),
+    staff_note: z.string().nullable(),
+  }),
+);
+export type TenantComplaint = z.infer<typeof tenantSchema>[number];
+
+export async function loadTenantComplaints(token: string): Promise<TenantComplaint[]> {
+  const { data, error } = await createAnonClient().rpc('tenant_complaints', { p_token: token });
+  if (error) throw error;
+  return data === null ? [] : tenantSchema.parse(data);
+}

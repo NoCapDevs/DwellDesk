@@ -119,7 +119,15 @@ export default async function OwnerHome() {
   }
 
   const today = businessToday();
-  const [{ data: settings }, floors, board, { count: staffCount }, rent, due] = await Promise.all([
+  const [
+    { data: settings },
+    floors,
+    board,
+    { count: staffCount },
+    rent,
+    due,
+    { data: openComplaints },
+  ] = await Promise.all([
     supabase
       .from('property_settings')
       .select('upi_id, billing_mode')
@@ -135,6 +143,11 @@ export default async function OwnerHome() {
       .eq('status', 'active'),
     loadRentView(supabase, ctx.current.id, today),
     findDueBills(supabase, ctx.current.id, today),
+    supabase
+      .from('complaints')
+      .select('created_at')
+      .eq('property_id', ctx.current.id)
+      .neq('status', 'fixed'),
   ]);
   const { rooms, beds } = countBeds(floors);
   const counts = countBoard(board);
@@ -190,6 +203,19 @@ export default async function OwnerHome() {
       title: `${late.length} ${late.length === 1 ? 'tenant is' : 'tenants are'} late`,
       hint: `${formatINR(rent.overdue)} overdue · remind them on WhatsApp`,
       href: '/owner/rent',
+      tone: 'bad',
+      pill: 'Late',
+    });
+  }
+  const twoDaysAgo = Date.now() - 48 * 3_600_000;
+  const oldComplaints = (openComplaints ?? []).filter(
+    (c) => Date.parse(c.created_at) < twoDaysAgo,
+  ).length;
+  if (oldComplaints > 0) {
+    todos.push({
+      title: `${oldComplaints} ${oldComplaints === 1 ? 'complaint' : 'complaints'} open over 2 days`,
+      hint: 'Check with your warden',
+      href: '/owner/complaints',
       tone: 'bad',
       pill: 'Late',
     });
@@ -299,6 +325,12 @@ export default async function OwnerHome() {
           </ul>
         )}
       </section>
+      <Link
+        href="/owner/complaints"
+        className="block min-h-tap text-center text-base font-semibold text-brand-700"
+      >
+        Complaints ({(openComplaints ?? []).length} open) →
+      </Link>
     </div>
   );
 }
