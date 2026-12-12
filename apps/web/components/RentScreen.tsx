@@ -13,6 +13,7 @@ import {
   type Reminder,
 } from '@/components/Reminders';
 import type { RentBill, RentPayment, RentTenant, RentView } from '@/lib/rent-view';
+import { methodLabel } from '@/lib/payment-label';
 
 type State = ActionResult<string | undefined> | null;
 type Action = (prev: State, form: FormData) => Promise<State>;
@@ -240,7 +241,7 @@ function PendingCard({ payment: p, action }: { payment: RentPayment; action: Act
         <div>
           <p className="text-base font-semibold">{p.tenantName}</p>
           <p className="text-sm text-ink-muted">
-            {p.place} · {p.method === 'cash' ? 'Cash' : `UPI ${p.upiRef}`} · {formatDate(p.paidOn)}
+            {p.place} · {methodLabel(p.method, p.upiRef)} · {formatDate(p.paidOn)}
           </p>
           <p className="text-sm text-ink-muted">
             {p.recordedRole === 'warden' ? 'Entered by your warden' : 'Sent by the tenant'}
@@ -383,7 +384,7 @@ function TenantMoney({
           {t.payments.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-2 text-base">
               <span>
-                {formatDate(p.paidOn)} · {p.method === 'cash' ? 'Cash' : `UPI ${p.upiRef}`}
+                {formatDate(p.paidOn)} · {methodLabel(p.method, p.upiRef)}
                 {p.status === 'rejected' && p.rejectReason ? (
                   <span className="block text-sm text-ink-muted">{p.rejectReason}</span>
                 ) : null}

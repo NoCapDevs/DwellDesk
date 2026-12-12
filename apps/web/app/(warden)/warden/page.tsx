@@ -1,13 +1,23 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Card } from '@dwelldesk/ui';
-import { countBeds, loadFloors } from '@/components/RoomList';
+import { addDays } from '@dwelldesk/core';
+import { Card, StatusPill } from '@dwelldesk/ui';
+import { allBeds, countBoard } from '@/lib/bed-board-model';
+import { businessToday, loadBoard } from '@/lib/bed-board';
 import { requireWarden } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: 'Today' };
 
-// Warden home — few screens, big buttons. No money totals here, ever.
+interface Todo {
+  title: string;
+  hint: string;
+  href: string;
+  tone: 'bad' | 'warn' | 'attention' | 'neutral';
+  pill: string;
+}
+
+// Warden home: few screens, big buttons. Counts only. No money totals here, ever.
 export default async function WardenHome() {
   const ctx = await requireWarden();
   if (!ctx.current) {
@@ -18,25 +28,100 @@ export default async function WardenHome() {
     );
   }
   const supabase = await createClient();
-  const { rooms, beds } = countBeds(await loadFloors(supabase, ctx.current.id));
+  const today = businessToday();
+  const [board, { data: complaints }, { count: waitingCash }] = await Promise.all([
+    loadBoard(supabase, ctx.current.id),
+    supabase
+      .from('complaints')
+      .select('status, created_at')
+      .eq('property_id', ctx.current.id)
+      .neq('status', 'fixed'),
+    supabase
+      .from('payments')
+      .select('id', { count: 'exact', head: true })
+      .eq('property_id', ctx.current.id)
+      .eq('recorded_by', ctx.userId)
+      .eq('status', 'pending'),
+  ]);
+  const counts = countBoard(board);
+  const beds = allBeds(board);
+  const week = addDays(today, 7);
+  const joining = beds.filter(
+    (b) => b.status === 'reserved' && b.joiningOn && b.joiningOn <= week,
+  ).length;
+  const leaving = beds.filter(
+    (b) => b.status === 'on_notice' && b.leavingOn && b.leavingOn <= week,
+  ).length;
+  const open = complaints ?? [];
+  const old = open.filter((c) => Date.parse(c.created_at) < Date.now() - 48 * 3_600_000).length;
+
+  const todos: Todo[] = [];
+  if (open.length > 0) {
+    todos.push({
+      title: `${open.length} open ${open.length === 1 ? 'complaint' : 'complaints'}`,
+      hint: old > 0 ? `${old} open over 2 days` : 'Oldest first',
+      href: '/warden/complaints',
+      tone: old > 0 ? 'bad' : 'warn',
+      pill: old > 0 ? 'Late' : 'Open',
+    });
+  }
+  if (joining > 0) {
+    todos.push({
+      title: `${joining} joining this week`,
+      hint: 'Get the beds ready',
+      href: '/warden/beds',
+      tone: 'neutral',
+      pill: 'Joining',
+    });
+  }
+  if (leaving > 0) {
+    todos.push({
+      title: `${leaving} leaving this week`,
+      hint: 'Check the room on their last day',
+      href: '/warden/beds',
+      tone: 'attention',
+      pill: 'Leaving',
+    });
+  }
+  if ((waitingCash ?? 0) > 0) {
+    todos.push({
+      title: `${waitingCash} cash ${waitingCash === 1 ? 'entry' : 'entries'} waiting`,
+      hint: 'For the owner’s OK',
+      href: '/warden/cash',
+      tone: 'attention',
+      pill: 'Waiting',
+    });
+  }
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-extrabold text-brand-900">Today</h1>
-      <Link href="/warden/beds" className="block">
-        <Card>
-          <p className="font-heading text-base font-bold">{ctx.current.name}</p>
-          <p className="text-base text-ink-muted">
-            {rooms} rooms · {beds} beds
-          </p>
-        </Card>
-      </Link>
-      <Card>
-        <p className="font-heading text-base font-bold">Coming next</p>
+      <div>
+        <h1 className="text-2xl font-extrabold text-brand-900">Today</h1>
         <p className="text-base text-ink-muted">
-          Joining links, cash entries and complaints will show here.
+          {ctx.current.name} · {counts.occupied} of {beds.length} beds filled
         </p>
-      </Card>
+      </div>
+      {todos.length === 0 ? (
+        <Card>
+          <p className="text-base">All done for today.</p>
+        </Card>
+      ) : (
+        <ul className="space-y-2">
+          {todos.map((t) => (
+            <li key={t.title}>
+              <Link href={t.href} className="block">
+                <Card className="flex items-center justify-between gap-3 p-3">
+                  <div className="min-w-0">
+                    <p className="font-heading text-base font-bold">{t.title}</p>
+                    <p className="text-base text-ink-muted">{t.hint}</p>
+                  </div>
+                  <StatusPill tone={t.tone}>{t.pill}</StatusPill>
+                </Card>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

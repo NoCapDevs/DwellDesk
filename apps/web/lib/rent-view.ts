@@ -1,6 +1,7 @@
 import { endOfMonth, localDate, startOfMonth, type LocalDate, type Paise } from '@dwelldesk/core';
 import { loadBoard } from '@/lib/bed-board';
 import type { Supabase } from '@/lib/supabase/server';
+import type { PaymentMethod } from '@/lib/payment-label';
 
 /** Everything the owner's Rent screen shows for one building. Owner-only by RLS. */
 export interface RentLine {
@@ -27,7 +28,7 @@ export interface RentPayment {
   tenantName: string;
   place: string;
   amount: Paise;
-  method: 'upi' | 'cash';
+  method: PaymentMethod;
   upiRef: string | null;
   paidOn: LocalDate;
   note: string | null;
@@ -130,7 +131,9 @@ export async function loadRentView(
   const to = endOfMonth(today);
   let collected = 0;
   for (const p of allPayments)
-    if (p.status === 'confirmed' && p.paidOn >= from && p.paidOn <= to) collected += p.amount;
+    // Money taken from a deposit at move-out was collected when the deposit was paid.
+    if (p.status === 'confirmed' && p.method !== 'deposit' && p.paidOn >= from && p.paidOn <= to)
+      collected += p.amount;
 
   let totalDue = 0;
   let overdue = 0;

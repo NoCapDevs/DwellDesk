@@ -6,6 +6,7 @@ import { businessToday, loadBoard } from '@/lib/bed-board';
 import { requireWarden } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 import { recordCash } from './actions';
+import { methodLabel } from '@/lib/payment-label';
 
 export const metadata: Metadata = { title: 'Cash' };
 
@@ -76,8 +77,7 @@ export default async function WardenCashPage() {
                       {names.get(e.tenancy_id) ?? 'Tenant'}
                     </span>
                     <span className="block text-sm text-ink-muted">
-                      {formatINR(e.amount as Paise)} ·{' '}
-                      {e.method === 'cash' ? 'Cash' : `UPI ${e.upi_ref}`} ·{' '}
+                      {formatINR(e.amount as Paise)} · {methodLabel(e.method, e.upi_ref)} ·{' '}
                       {formatDate(localDate(e.paid_on))}
                     </span>
                     {e.status === 'rejected' && e.reject_reason && (

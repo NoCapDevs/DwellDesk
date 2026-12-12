@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { localDate, type LocalDate, type Paise } from '@dwelldesk/core';
 import { createAnonClient } from './supabase/anon';
+import type { PaymentMethod } from '@/lib/payment-label';
 
 /** Shape of `tenant_view(token)` (spec docs/specs/2026-12-13-tenant-page). */
 const schema = z.object({
@@ -31,7 +32,7 @@ const schema = z.object({
   payments: z.array(
     z.object({
       amount: z.number().int(),
-      method: z.enum(['upi', 'cash']),
+      method: z.enum(['upi', 'cash', 'deposit']),
       upi_ref: z.string().nullable(),
       paid_on: z.string(),
       status: z.enum(['pending', 'confirmed', 'rejected']),
@@ -61,7 +62,7 @@ export type TenantView = {
   }[];
   payments: {
     amount: Paise;
-    method: 'upi' | 'cash';
+    method: PaymentMethod;
     upiRef: string | null;
     paidOn: LocalDate;
     status: string;

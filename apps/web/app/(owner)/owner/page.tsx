@@ -127,6 +127,7 @@ export default async function OwnerHome() {
     rent,
     due,
     { data: openComplaints },
+    { data: notices },
   ] = await Promise.all([
     supabase
       .from('property_settings')
@@ -148,6 +149,12 @@ export default async function OwnerHome() {
       .select('created_at')
       .eq('property_id', ctx.current.id)
       .neq('status', 'fixed'),
+    supabase
+      .from('tenancies')
+      .select('id')
+      .eq('property_id', ctx.current.id)
+      .not('notice_request_on', 'is', null)
+      .is('move_out_date', null),
   ]);
   const { rooms, beds } = countBeds(floors);
   const counts = countBoard(board);
@@ -205,6 +212,15 @@ export default async function OwnerHome() {
       href: '/owner/rent',
       tone: 'bad',
       pill: 'Late',
+    });
+  }
+  if (notices && notices.length > 0) {
+    todos.push({
+      title: `${notices.length} ${notices.length === 1 ? 'notice' : 'notices'} to confirm`,
+      hint: 'A tenant wants to leave',
+      href: `/owner/beds/move-out/${notices[0]!.id}`,
+      tone: 'attention',
+      pill: 'Notice',
     });
   }
   const twoDaysAgo = Date.now() - 48 * 3_600_000;

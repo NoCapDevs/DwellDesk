@@ -2,11 +2,15 @@ import type { Metadata } from 'next';
 import { diffDays, formatDate, formatINR, todayInKolkata, upiPayLink } from '@dwelldesk/core';
 import { ActionBar, AppHeader, Card, StatusPill } from '@dwelldesk/ui';
 import { TenantComplaints } from '@/components/Complaints';
+import { TenantLeaving } from '@/components/TenantLeaving';
 import { TenantPayForm } from '@/components/TenantPayForm';
+import { loadTenantMoveOut } from '@/lib/move-out';
+import { giveNotice, withdrawNotice } from '@/lib/notice-actions';
 import { raiseComplaint, reopenComplaint } from '@/lib/complaint-actions';
 import { loadTenantComplaints } from '@/lib/complaints';
 import { loadTenantView, type TenantView } from '@/lib/tenant-view';
 import { submitPayment } from './actions';
+import { methodLabel } from '@/lib/payment-label';
 
 export const metadata: Metadata = {
   title: 'Your rent',
@@ -29,7 +33,11 @@ const STATUS: Record<string, { text: string; tone: 'good' | 'warn' | 'bad' }> = 
 /** Tenant page (roadmap 1.15): a personal link, no app, no login. */
 export default async function TenantPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const [v, complaints] = await Promise.all([loadTenantView(token), loadTenantComplaints(token)]);
+  const [v, complaints, moveOut] = await Promise.all([
+    loadTenantView(token),
+    loadTenantComplaints(token),
+    loadTenantMoveOut(token),
+  ]);
 
   if (!v) {
     return (
@@ -156,7 +164,7 @@ export default async function TenantPage({ params }: { params: Promise<{ token: 
                   <li key={i} className="flex items-center justify-between gap-2 text-base">
                     <span>
                       <span className="num font-semibold">{formatINR(p.amount)}</span> ·{' '}
-                      {formatDate(p.paidOn)} · {p.method === 'cash' ? 'Cash' : 'UPI'}
+                      {formatDate(p.paidOn)} · {methodLabel(p.method)}
                     </span>
                     <StatusPill tone={STATUS[p.status]!.tone}>{STATUS[p.status]!.text}</StatusPill>
                   </li>
@@ -164,6 +172,15 @@ export default async function TenantPage({ params }: { params: Promise<{ token: 
               </ul>
             </Card>
           </section>
+        )}
+        {moveOut && (
+          <TenantLeaving
+            token={token}
+            today={today}
+            m={moveOut}
+            give={giveNotice}
+            withdraw={withdrawNotice}
+          />
         )}
         <TenantComplaints
           token={token}

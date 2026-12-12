@@ -63,9 +63,9 @@
 - [x] **1.14 Reminders.** Unpaid list; "Remind" and "Remind all" open prefilled WhatsApp messages with the tenant link (via outbox for logging). _Logged in the audit log until the outbox/worker exists._
 
 ### Operations
-- [ ] **1.15 Tenant page.** Rent due, Pay by UPI, submit reference, past payments and receipts, raise complaint, give notice (OTP step-up). _Built: dues, Pay by UPI, send reference, bills, payments, complaints. Notice arrives with 1.17; receipts with 1.13._
+- [ ] **1.15 Tenant page.** Rent due, Pay by UPI, submit reference, past payments and receipts, raise complaint, give notice (OTP step-up). _Built: dues, Pay by UPI, send reference, bills, payments, complaints, notice (owner confirms instead of OTP). Receipts arrive with 1.13._
 - [x] **1.16 Complaints.** Tenant raises (category, note, photo); warden updates (open → in progress → fixed); tenant can reopen within 3 days; owner sees ones over 48 hours. _Photos arrive with the 1.8 upload pipeline._
-- [ ] **1.17 Notice and move-out.** Notice with planned date and lock-in/notice check; deposit ledger; settlement (deposit − dues − itemized deductions); refund record; bed freed.
+- [x] **1.17 Notice and move-out.** Notice with planned date and lock-in/notice check; deposit ledger; settlement (deposit − dues − itemized deductions); refund record; bed freed. _A tenant's notice from their link waits for the owner's OK (instead of phone OTP, which is off for now)._
   *Done when:* e2e "notice → settlement" passes and the tenant sees the same breakdown.
 - [x] **1.18 Owner home.** To-do cards (approvals, payments to check, overdue, old complaints, empty/leaving beds) and month collection ring; property switcher. _Old complaints are on the list; approvals (1.9) join when built._
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { formatDate, formatINR, formatPhone, type LocalDate } from '@dwelldesk/core';
 import { Card, PrimaryButton, SecondaryButton, Sheet, StatusPill, useToast } from '@dwelldesk/ui';
 import { ActionForm } from '@/components/ActionForm';
@@ -365,6 +366,12 @@ function TenantPanel({
           <SecondaryButton className="w-full" onClick={() => setMode('leave')}>
             {bed.leavingOn ? 'Change leaving date' : 'Set leaving date'}
           </SecondaryButton>
+          <Link
+            href={`/owner/beds/move-out/${bed.tenancyId}`}
+            className="flex min-h-12 items-center justify-center text-base font-semibold text-brand-700"
+          >
+            Move-out and deposit →
+          </Link>
         </div>
       )}
     </div>

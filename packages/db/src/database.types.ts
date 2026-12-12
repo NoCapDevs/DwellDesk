@@ -1321,6 +1321,93 @@ export type Database = {
           },
         ];
       };
+      settlements: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          deductions: number;
+          deductions_invoice_id: string | null;
+          dues: number;
+          from_deposit: number;
+          held: number;
+          id: string;
+          org_id: string;
+          property_id: string;
+          refund: number;
+          refund_method: string;
+          refund_ref: string | null;
+          settled_on: string;
+          still_owed: number;
+          tenancy_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          deductions: number;
+          deductions_invoice_id?: string | null;
+          dues: number;
+          from_deposit: number;
+          held: number;
+          id?: string;
+          org_id: string;
+          property_id: string;
+          refund: number;
+          refund_method: string;
+          refund_ref?: string | null;
+          settled_on: string;
+          still_owed: number;
+          tenancy_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          deductions?: number;
+          deductions_invoice_id?: string | null;
+          dues?: number;
+          from_deposit?: number;
+          held?: number;
+          id?: string;
+          org_id?: string;
+          property_id?: string;
+          refund?: number;
+          refund_method?: string;
+          refund_ref?: string | null;
+          settled_on?: string;
+          still_owed?: number;
+          tenancy_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'settlements_org_id_deductions_invoice_id_fkey';
+            columns: ['org_id', 'deductions_invoice_id'];
+            isOneToOne: false;
+            referencedRelation: 'invoice_balances';
+            referencedColumns: ['org_id', 'id'];
+          },
+          {
+            foreignKeyName: 'settlements_org_id_deductions_invoice_id_fkey';
+            columns: ['org_id', 'deductions_invoice_id'];
+            isOneToOne: false;
+            referencedRelation: 'invoices';
+            referencedColumns: ['org_id', 'id'];
+          },
+          {
+            foreignKeyName: 'settlements_org_id_property_id_tenancy_id_fkey';
+            columns: ['org_id', 'property_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancies';
+            referencedColumns: ['org_id', 'property_id', 'id'];
+          },
+          {
+            foreignKeyName: 'settlements_org_id_property_id_tenancy_id_fkey';
+            columns: ['org_id', 'property_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancy_balances';
+            referencedColumns: ['org_id', 'property_id', 'tenancy_id'];
+          },
+        ];
+      };
       staff_invites: {
         Row: {
           accepted_at: string | null;
@@ -1386,6 +1473,9 @@ export type Database = {
           id: string;
           join_date: string;
           move_out_date: string | null;
+          notice_given_on: string | null;
+          notice_request_on: string | null;
+          notice_requested_at: string | null;
           org_id: string;
           property_id: string;
           status: Database['public']['Enums']['tenancy_status'];
@@ -1400,6 +1490,9 @@ export type Database = {
           id?: string;
           join_date: string;
           move_out_date?: string | null;
+          notice_given_on?: string | null;
+          notice_request_on?: string | null;
+          notice_requested_at?: string | null;
           org_id: string;
           property_id: string;
           status?: Database['public']['Enums']['tenancy_status'];
@@ -1413,6 +1506,9 @@ export type Database = {
           id?: string;
           join_date?: string;
           move_out_date?: string | null;
+          notice_given_on?: string | null;
+          notice_request_on?: string | null;
+          notice_requested_at?: string | null;
           org_id?: string;
           property_id?: string;
           status?: Database['public']['Enums']['tenancy_status'];
@@ -1750,6 +1846,8 @@ export type Database = {
         Args: { p_confirm: boolean; p_payment_id: string; p_reason?: string };
         Returns: undefined;
       };
+      deposit_held: { Args: { p_tenancy_id: string }; Returns: number };
+      dismiss_notice_request: { Args: { p_tenancy_id: string }; Returns: undefined };
       ensure_audit_partition: { Args: { p_month: string }; Returns: undefined };
       import_tenants: { Args: { p_property_id: string; p_rows: Json }; Returns: number };
       invite_staff: {
@@ -1790,6 +1888,15 @@ export type Database = {
         Args: { p_membership_id: string; p_property_ids: string[] };
         Returns: undefined;
       };
+      settle_move_out: {
+        Args: {
+          p_deductions: Json;
+          p_refund_method: string;
+          p_refund_ref?: string;
+          p_tenancy_id: string;
+        };
+        Returns: string;
+      };
       staff_raise_complaint: {
         Args: {
           p_category: Database['public']['Enums']['complaint_category'];
@@ -1807,6 +1914,9 @@ export type Database = {
           id: string;
           join_date: string;
           move_out_date: string | null;
+          notice_given_on: string | null;
+          notice_request_on: string | null;
+          notice_requested_at: string | null;
           org_id: string;
           property_id: string;
           status: Database['public']['Enums']['tenancy_status'];
@@ -1829,6 +1939,9 @@ export type Database = {
           id: string;
           join_date: string;
           move_out_date: string | null;
+          notice_given_on: string | null;
+          notice_request_on: string | null;
+          notice_requested_at: string | null;
           org_id: string;
           property_id: string;
           status: Database['public']['Enums']['tenancy_status'];
@@ -1843,7 +1956,9 @@ export type Database = {
         };
       };
       tenant_complaints: { Args: { p_token: string }; Returns: Json };
+      tenant_give_notice: { Args: { p_leaving_on: string; p_token: string }; Returns: undefined };
       tenant_link_token: { Args: { p_tenancy_id: string }; Returns: string };
+      tenant_move_out: { Args: { p_token: string }; Returns: Json };
       tenant_raise_complaint: {
         Args: {
           p_category: Database['public']['Enums']['complaint_category'];
@@ -1861,6 +1976,7 @@ export type Database = {
         Returns: string;
       };
       tenant_view: { Args: { p_token: string }; Returns: Json };
+      tenant_withdraw_notice: { Args: { p_token: string }; Returns: undefined };
       today_ist: { Args: Record<PropertyKey, never>; Returns: string };
       update_complaint: {
         Args: {
@@ -1895,7 +2011,7 @@ export type Database = {
       late_fee_kind: 'none' | 'flat' | 'per_day';
       membership_role: 'owner' | 'warden';
       membership_status: 'active' | 'revoked';
-      payment_method: 'upi' | 'cash';
+      payment_method: 'upi' | 'cash' | 'deposit';
       payment_status: 'pending' | 'confirmed' | 'rejected';
       tenancy_status: 'pending' | 'active' | 'cancelled';
     };
@@ -2028,7 +2144,7 @@ export const Constants = {
       late_fee_kind: ['none', 'flat', 'per_day'],
       membership_role: ['owner', 'warden'],
       membership_status: ['active', 'revoked'],
-      payment_method: ['upi', 'cash'],
+      payment_method: ['upi', 'cash', 'deposit'],
       payment_status: ['pending', 'confirmed', 'rejected'],
       tenancy_status: ['pending', 'active', 'cancelled'],
     },
