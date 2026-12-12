@@ -1647,6 +1647,7 @@ export type Database = {
         Returns: undefined;
       };
       ensure_audit_partition: { Args: { p_month: string }; Returns: undefined };
+      import_tenants: { Args: { p_property_id: string; p_rows: Json }; Returns: number };
       invite_staff: {
         Args: { p_org_id: string; p_phone: string; p_property_ids: string[] };
         Returns: string;

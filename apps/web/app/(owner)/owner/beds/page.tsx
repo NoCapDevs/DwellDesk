@@ -57,6 +57,14 @@ export default async function OwnerBedsPage() {
           actions={{ addTenant, changeRent, moveTenant, setLeaving }}
         />
       )}
+      {floors.length > 0 && (
+        <Link
+          href="/owner/beds/import"
+          className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-surface text-base font-semibold text-brand-900"
+        >
+          Import tenants already staying
+        </Link>
+      )}
       <AddRooms floorNames={floors.map((f) => f.name)} openInitially={floors.length === 0} />
     </div>
   );

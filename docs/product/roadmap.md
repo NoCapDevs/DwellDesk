@@ -43,7 +43,7 @@
 ### Tenants
 - [x] **1.5 Tenancy model.** `tenants`, `tenancies`, `bed_assignments` with exclusion constraint, `tenancy_terms`.
   *Done when:* double-booking a bed fails at the DB; rent changes create new terms.
-- [ ] **1.6 Import existing tenants.** Add one by one or paste from a sheet: name, phone, bed, join date, rent, deposit held, current dues.
+- [x] **1.6 Import existing tenants.** Add one by one or paste from a sheet: name, phone, bed, join date, rent, deposit held, current dues.
   *Done when:* 25 existing tenants import with correct opening balances and deposits.
 - [ ] **1.7 Joining link and tenant onboarding.** Invite for a vacant bed (7-day expiry, one use), WhatsApp share link, 3-step tenant form (details, one ID image, consent + rules), versioned notice.
   *Done when:* a tenant finishes in under 3 minutes on a slow phone; the bed shows Reserved.
