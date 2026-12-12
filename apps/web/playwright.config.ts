@@ -1,16 +1,16 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig } from '@playwright/test';
+import { phone } from './e2e/helpers';
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 30_000,
-  use: {
-    baseURL: 'http://localhost:3000',
-    timezoneId: 'Asia/Kolkata',
-    locale: 'en-IN',
-  },
+  timeout: 60_000,
+  // One shared local database: one test at a time.
+  workers: 1,
+  use: { ...phone },
   projects: [
+    { name: 'setup', testMatch: /auth\.setup\.ts$/ },
     // Primary target: a 390px-wide budget Android phone.
-    { name: 'phone', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },
+    { name: 'phone', dependencies: ['setup'], testIgnore: /auth\.setup\.ts$/ },
   ],
   webServer: {
     command: 'pnpm build && pnpm start',
