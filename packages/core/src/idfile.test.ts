@@ -123,6 +123,23 @@ describe('sanitizeIdFile', () => {
     });
   });
 
+  it('keeps fill bytes and standalone markers out of the way', () => {
+    // 0xFF fill before a marker, and a TEM (FF01) standalone marker between segments.
+    const r = sanitizeIdFile(jpeg([[0xff, 0xff], [0xff, 0x01], seg(0xe1, ascii('Exif\0GPS'))]));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(has(r.bytes, 'GPS')).toBe(false);
+    expect(Buffer.from(r.bytes).includes(Buffer.from([0xff, 0x01]))).toBe(true);
+    expect([...r.bytes.slice(-2)]).toEqual([0xff, 0xd9]);
+  });
+
+  it('refuses a JPEG with no end-of-image marker', () => {
+    const noEnd = new Uint8Array([0xff, 0xd8, ...seg(0xe0, ascii('JFIF\0'))]);
+    expect(sanitizeIdFile(noEnd)).toEqual({ ok: false, reason: 'damaged' });
+    const cutMarker = new Uint8Array([0xff, 0xd8, ...seg(0xe0, ascii('JFIF\0')), 0xff]);
+    expect(sanitizeIdFile(cutMarker)).toEqual({ ok: false, reason: 'damaged' });
+  });
+
   it('refuses a JPEG segment that claims to run past the end', () => {
     const bad = new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff, 1, 2]);
     expect(sanitizeIdFile(bad)).toEqual({ ok: false, reason: 'damaged' });

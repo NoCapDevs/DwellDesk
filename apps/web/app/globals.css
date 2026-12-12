@@ -3,3 +3,14 @@
 
 /* Tailwind must scan the shared component package too. */
 @source '../../../packages/ui/src';
+
+/* Receipts print without the app's header and bottom bar. */
+@media print {
+  header,
+  nav {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}

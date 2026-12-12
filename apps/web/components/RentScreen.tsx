@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState, useEffect, useState } from 'react';
 import { diffDays, formatDate, formatINR, type LocalDate, type Paise } from '@dwelldesk/core';
 import { Card, PrimaryButton, SecondaryButton, Sheet, StatusPill, useToast } from '@dwelldesk/ui';
@@ -389,6 +390,14 @@ function TenantMoney({
                 {p.status === 'rejected' && p.rejectReason ? (
                   <span className="block text-sm text-ink-muted">{p.rejectReason}</span>
                 ) : null}
+                {p.receiptNo && (
+                  <Link
+                    href={`/owner/rent/receipt/${p.id}`}
+                    className="block text-sm font-semibold text-brand-700"
+                  >
+                    Receipt {p.receiptNo}
+                  </Link>
+                )}
               </span>
               <span className="flex items-center gap-2">
                 <span

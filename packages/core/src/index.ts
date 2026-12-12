@@ -12,3 +12,4 @@ export * from './import';
 export * from './moveout';
 export * from './idfile';
 export * from './csv';
+export * from './words';

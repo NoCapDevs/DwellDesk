@@ -1,4 +1,5 @@
 import { endOfMonth, localDate, startOfMonth, type LocalDate, type Paise } from '@dwelldesk/core';
+import { receiptNumber } from '@/lib/receipt';
 import { loadBoard } from '@/lib/bed-board';
 import type { Supabase } from '@/lib/supabase/server';
 import type { PaymentMethod } from '@/lib/payment-label';
@@ -35,6 +36,8 @@ export interface RentPayment {
   status: 'pending' | 'confirmed' | 'rejected';
   recordedRole: string;
   rejectReason: string | null;
+  /** "R-0007" once confirmed (1.13). */
+  receiptNo: string | null;
 }
 export interface RentTenant {
   tenancyId: string;
@@ -81,7 +84,7 @@ export async function loadRentView(
     supabase
       .from('payments')
       .select(
-        'id, tenancy_id, amount, method, upi_ref, paid_on, note, status, recorded_role, reject_reason',
+        'id, tenancy_id, amount, method, upi_ref, paid_on, note, status, recorded_role, reject_reason, receipts(number)',
       )
       .eq('property_id', propertyId)
       .order('created_at', { ascending: false }),
@@ -124,6 +127,7 @@ export async function loadRentView(
     status: p.status,
     recordedRole: p.recorded_role,
     rejectReason: p.reject_reason,
+    receiptNo: p.receipts ? receiptNumber(p.receipts.number) : null,
   });
   const allPayments = payments.data!.map(toPayment);
 

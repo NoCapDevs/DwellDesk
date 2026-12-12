@@ -137,6 +137,18 @@ test.describe.serial('one tenant, joining to leaving', () => {
 
     await tenant.reload();
     await expect(tenant.getByText('All paid')).toBeVisible();
+
+    // Both payments have receipts; the newest is the UPI one.
+    const receipts = tenant.getByRole('region', { name: 'Receipts' }).getByRole('link');
+    await expect(receipts).toHaveCount(2);
+    await receipts.first().click();
+    await expect(tenant).toHaveURL(/\/receipt\/[0-9a-f-]{36}$/);
+    await expect(tenant.getByText(/^R-\d{4}$/)).toBeVisible();
+    await expect(tenant.getByText(fullName)).toBeVisible();
+    await expect(tenant.getByText(ref)).toBeVisible();
+    await expect(tenant.getByText(/^Rupees .+ only$/)).toBeVisible();
+    await expect(tenant.getByRole('button', { name: 'Print or save as PDF' })).toBeVisible();
+    await noHorizontalScroll(tenant);
   });
 
   test('notice → settlement', async () => {

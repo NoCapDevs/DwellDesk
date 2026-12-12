@@ -1472,6 +1472,42 @@ export type Database = {
           },
         ];
       };
+      receipts: {
+        Row: {
+          id: string;
+          issued_at: string;
+          number: number;
+          org_id: string;
+          payment_id: string;
+          property_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          issued_at?: string;
+          number: number;
+          org_id: string;
+          payment_id: string;
+          property_id: string;
+        };
+        Update: {
+          id?: string;
+          issued_at?: string;
+          number?: number;
+          org_id?: string;
+          payment_id?: string;
+          property_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'receipts_payment_id_fkey';
+            columns: ['payment_id'];
+            isOneToOne: true;
+            referencedRelation: 'payments';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       rooms: {
         Row: {
           created_at: string;
@@ -2169,6 +2205,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      receipt_view: { Args: { p_payment_id: string; p_token?: string }; Returns: Json };
       record_payment: {
         Args: {
           p_amount: number;
@@ -2281,6 +2318,16 @@ export type Database = {
           p_token: string;
         };
         Returns: string;
+      };
+      tenant_receipt_numbers: {
+        Args: { p_token: string };
+        Returns: {
+          amount: number;
+          cancelled: boolean;
+          number: number;
+          paid_on: string;
+          payment_id: string;
+        }[];
       };
       tenant_reopen_complaint: {
         Args: { p_complaint_id: string; p_note: string; p_token: string };

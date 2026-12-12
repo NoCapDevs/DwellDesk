@@ -11,6 +11,8 @@ import { loadTenantComplaints } from '@/lib/complaints';
 import { loadTenantView, type TenantView } from '@/lib/tenant-view';
 import { submitPayment } from './actions';
 import { methodLabel } from '@/lib/payment-label';
+import { loadTenantReceipts } from '@/lib/receipt';
+import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Your rent',
@@ -34,10 +36,11 @@ const STATUS: Record<string, { text: string; tone: 'good' | 'warn' | 'bad' }> = 
 /** Tenant page (roadmap 1.15): a personal link, no app, no login. */
 export default async function TenantPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const [v, complaints, moveOut] = await Promise.all([
+  const [v, complaints, moveOut, receipts] = await Promise.all([
     loadTenantView(token),
     loadTenantComplaints(token),
     loadTenantMoveOut(token),
+    loadTenantReceipts(token),
   ]);
 
   if (!v) {
@@ -168,6 +171,34 @@ export default async function TenantPage({ params }: { params: Promise<{ token: 
                       {formatDate(p.paidOn)} · {methodLabel(p.method)}
                     </span>
                     <StatusPill tone={STATUS[p.status]!.tone}>{STATUS[p.status]!.text}</StatusPill>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          </section>
+        )}
+        {receipts.length > 0 && (
+          <section aria-labelledby="receipts-h" className="space-y-2">
+            <h2 id="receipts-h" className="text-lg font-bold text-brand-900">
+              Receipts
+            </h2>
+            <Card className="p-2">
+              <ul>
+                {receipts.map((r) => (
+                  <li key={r.paymentId}>
+                    <Link
+                      href={`/t/${token}/receipt/${r.paymentId}`}
+                      className="flex min-h-12 items-center justify-between gap-2 rounded-xl px-2 text-base hover:bg-ground"
+                    >
+                      <span>
+                        <span className="num font-semibold">{r.number}</span> ·{' '}
+                        {formatDate(r.paidOn)}
+                        {r.cancelled && <span className="text-ink-muted"> · cancelled</span>}
+                      </span>
+                      <span className="num font-semibold text-brand-700">
+                        {formatINR(r.amount)} →
+                      </span>
+                    </Link>
                   </li>
                 ))}
               </ul>
