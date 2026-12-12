@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { normalizeIndianPhone, PhoneError } from '@dwelldesk/core';
 import { fail, ok, type ActionResult } from '@/lib/action';
 import { PHONE_SIGN_IN_ENABLED } from '@/lib/auth-config';
+import { rateLimitMessage, type AuthErrorLike } from '@/lib/auth-errors';
 import { createClient } from '@/lib/supabase/server';
 
 /** Where the code was sent: an Indian mobile (+91…) or an email (spec 2026-12-12-email-sign-in). */
@@ -14,9 +15,16 @@ export type LoginState = ActionResult<CodeTarget> | null;
 const EMAIL_ERROR = 'Enter a valid email address';
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email(EMAIL_ERROR).max(254));
 
-function authError(status: number | undefined, fallback: string): ActionResult<never> {
-  if (status === 429)
-    return fail('rate_limited', 'Too many tries. Wait a few minutes and try again.');
+function authError(
+  error: AuthErrorLike,
+  step: 'send' | 'verify',
+  fallback: string,
+): ActionResult<never> {
+  if (error.status === 429) {
+    // Which limit, never who: no email or phone in logs.
+    console.warn(JSON.stringify({ msg: 'auth.rate_limited', step, code: error.code ?? null }));
+    return fail('rate_limited', rateLimitMessage(error));
+  }
   return fail('auth_failed', fallback);
 }
 
@@ -31,7 +39,7 @@ export async function sendCode(_prev: LoginState, form: FormData): Promise<Login
       email,
       options: { shouldCreateUser: true },
     });
-    if (error) return authError(error.status, "We couldn't send the code. Please try again.");
+    if (error) return authError(error, 'send', "We couldn't send the code. Please try again.");
     return ok({ channel: 'email', email });
   }
 
@@ -44,7 +52,7 @@ export async function sendCode(_prev: LoginState, form: FormData): Promise<Login
     throw e;
   }
   const { error } = await supabase.auth.signInWithOtp({ phone, options: { channel: 'sms' } });
-  if (error) return authError(error.status, "We couldn't send the code. Please try again.");
+  if (error) return authError(error, 'send', "We couldn't send the code. Please try again.");
   return ok({ channel: 'phone', phone });
 }
 
@@ -58,7 +66,7 @@ export async function verifyCode(_prev: LoginState, form: FormData): Promise<Log
   }
 
   const supabase = await createClient();
-  let error: { status?: number | undefined } | null;
+  let error: AuthErrorLike | null;
   if (form.get('channel') === 'email') {
     const email = emailSchema.safeParse(String(form.get('email') ?? ''));
     if (!email.success) return fail('invalid_email', EMAIL_ERROR);
@@ -78,7 +86,7 @@ export async function verifyCode(_prev: LoginState, form: FormData): Promise<Log
     }));
   }
   if (error) {
-    if (error.status === 429) return authError(429, '');
+    if (error.status === 429) return authError(error, 'verify', '');
     const message = "That code didn't match or has expired.";
     return fail('invalid_code', message, { code: message });
   }
