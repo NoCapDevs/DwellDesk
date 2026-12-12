@@ -129,6 +129,7 @@ export default async function OwnerHome() {
     { data: openComplaints },
     { data: notices },
     { data: applications },
+    { data: dueIds },
   ] = await Promise.all([
     supabase
       .from('property_settings')
@@ -161,6 +162,7 @@ export default async function OwnerHome() {
       .select('id, id_documents(status)')
       .eq('property_id', ctx.current.id)
       .eq('status', 'pending'),
+    supabase.rpc('id_deletion_due', { p_property_id: ctx.current.id }),
   ]);
   const { rooms, beds } = countBeds(floors);
   const counts = countBoard(board);
@@ -288,6 +290,17 @@ export default async function OwnerHome() {
       href: '/owner/beds',
       tone: 'warn',
       pill: 'Empty',
+    });
+  }
+
+  const oldIds = dueIds?.length ?? 0;
+  if (oldIds > 0) {
+    todos.push({
+      title: `${oldIds} old ID ${oldIds === 1 ? 'photo' : 'photos'} to delete`,
+      hint: 'Tenants who left or never joined',
+      href: '/owner/privacy',
+      tone: 'neutral',
+      pill: 'Privacy',
     });
   }
 

@@ -70,7 +70,7 @@
 - [x] **1.18 Owner home.** To-do cards (approvals, payments to check, overdue, old complaints, empty/leaving beds) and month collection ring; property switcher. _Old complaints are on the list; approvals (1.9) join when built._
 
 ### Readiness
-- [ ] **1.19 Privacy operations.** Retention job (ID images deleted 180 days after move-out, configurable), consent withdrawal handling, data export for owner.
+- [ ] **1.19 Privacy operations.** Retention job (ID images deleted 180 days after move-out, configurable), consent withdrawal handling, data export for owner. _Part 1 built 2026-12-15: retention period in Building settings; due ID photos (left past the period, cancelled bookings, replaced photos) deleted by the owner from Privacy, audited; owner CSV downloads (tenants, bills, payments), audited. Still to do: the scheduled deletion (needs `apps/worker`) and consent withdrawal (needs the legal opinion)._
 - [ ] **1.20 Observability and backups.** Sentry, uptime checks, job and outbox alerts, restore drill on staging.
 - [ ] **1.21 Pilot launch.** Import pilot owners' data, train wardens, support channel.
   *Done when:* pilot owners live by 25 Jan 2027.
@@ -104,6 +104,7 @@ Record decisions that change this roadmap here, newest first.
 | 2026-12-14 | The server uploads ID files with the anon key into a one-time slot the database issues; the owner can sign a 5-minute link only after logging the view | The service key never reaches the web app; every ID view is audited by construction |
 | 2026-12-14 | A deposit agreed at approval is a "Security deposit" bill paid like rent; deposit held = ledger + paid deposit bills; an unpaid deposit is cancelled at move-out | Tenants pay it by UPI with the same flow; settlement stays correct |
 | 2026-12-14 | A first, part-month bill is never due before the stay starts | A mid-month joiner was due on the 5th before joining and would get a late fee at once |
+| 2026-12-15 | Until the worker exists, the owner deletes due ID photos with one button on Privacy (home shows a to-do); the database decides what is due and only lets Storage remove a file while it is stamped for deletion | Same pattern as "Create bills"; Supabase blocks deleting storage rows in SQL, so the Storage API does it with the owner's session |
 | 2026-12-12 | Zero cost until the first PG is live: no domain; sign-in emails via a dedicated Gmail (app password) over SMTP; Vercel Hobby on `*.vercel.app`; Supabase free plan | Make the product work for one PG before spending; revisit Supabase Pro (backups), domain and India-hosted email before more owners join |
 | 2026-12-12 | Email only for now: phone sign-in switched off (kept behind `PHONE_SIGN_IN_ENABLED`) until a real SMS provider is live | Owner wants everyone to sign up by email for now |
 | 2026-12-12 | Staff can also sign in with an emailed 6-digit code, and owners can invite wardens by email, until a real SMS provider is set up; phone stays | No SMS provider yet; email codes need no DLT |

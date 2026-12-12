@@ -33,6 +33,7 @@ export const propertySchema = z
     noticeDays: wholeNumber('notice days', 0, 180),
     lockInMonths: wholeNumber('lock-in months', 0, 24),
     houseRules: optionalText(3000).optional().default(''),
+    idRetentionDays: wholeNumber('the days to keep ID photos', 30, 3650).default(180),
     lateFeeKind: z.enum(['none', 'flat', 'per_day'], { error: 'Choose a late fee option' }),
     lateFeeRupees: z.coerce.number().int('Whole rupees only').min(0).max(100_000).default(0),
     lateFeeGraceDays: z.coerce.number().int().min(0).max(31).default(0),
@@ -60,6 +61,7 @@ export interface SettingsUpdate {
   notice_days: number;
   lock_in_months: number;
   house_rules: string | null;
+  id_retention_days: number;
   late_fee_kind: 'none' | 'flat' | 'per_day';
   late_fee_amount: Paise;
   late_fee_grace_days: number;
@@ -77,6 +79,7 @@ export function toSettingsRow(v: PropertyInput): SettingsUpdate {
     notice_days: v.noticeDays,
     lock_in_months: v.lockInMonths,
     house_rules: v.houseRules ?? null,
+    id_retention_days: v.idRetentionDays,
     late_fee_kind: v.lateFeeKind,
     late_fee_amount: none ? rupees(0) : rupees(v.lateFeeRupees),
     late_fee_grace_days: none ? 0 : v.lateFeeGraceDays,

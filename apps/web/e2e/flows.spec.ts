@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { digits, letters, newPhone, noHorizontalScroll, todayInKolkata } from './helpers';
+import { digits, idPhoto, letters, newPhone, noHorizontalScroll, todayInKolkata } from './helpers';
 
 // The four critical flows (techstack.md), told as one tenant's stay: joins by link, pays
 // cash to the warden and the rest by UPI, then gives notice and is settled.
@@ -60,23 +60,7 @@ test.describe.serial('one tenant, joining to leaving', () => {
     await tenant.getByRole('button', { name: 'Next' }).click();
 
     await tenant.getByText('Aadhaar', { exact: true }).click();
-    const jpeg = await tenant.evaluate(() => {
-      const c = document.createElement('canvas');
-      c.width = 1200;
-      c.height = 800;
-      const g = c.getContext('2d')!;
-      g.fillStyle = '#e8f0ff';
-      g.fillRect(0, 0, 1200, 800);
-      g.fillStyle = '#123';
-      g.font = 'bold 90px sans-serif';
-      g.fillText('TEST ID CARD', 120, 420);
-      return c.toDataURL('image/jpeg', 0.9).split(',')[1]!;
-    });
-    await tenant.locator('input[name=idFile]').setInputFiles({
-      name: 'id.jpg',
-      mimeType: 'image/jpeg',
-      buffer: Buffer.from(jpeg, 'base64'),
-    });
+    await tenant.locator('input[name=idFile]').setInputFiles(await idPhoto(tenant));
     await tenant.getByRole('button', { name: 'Next' }).click();
 
     await expect(tenant.getByText('How your details are used')).toBeVisible();

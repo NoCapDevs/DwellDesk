@@ -19,6 +19,7 @@ export interface PropertyFormValues {
   noticeDays: number;
   lockInMonths: number;
   houseRules: string;
+  idRetentionDays: number;
   lateFeeKind: 'none' | 'flat' | 'per_day';
   lateFeeRupees: number;
   lateFeeGraceDays: number;
@@ -161,6 +162,21 @@ export function PropertyForm({ initial }: { initial: PropertyFormValues }) {
             <span className="mt-1 block text-base text-danger">{e.houseRules}</span>
           )}
         </label>
+      </Card>
+
+      <Card className="space-y-4">
+        <h2 className="text-lg font-bold">ID photos</h2>
+        <TextField
+          name="idRetentionDays"
+          label="Delete ID photos this many days after a tenant leaves"
+          hint="Between 30 and 3650. Your tenants were told 180 days or less."
+          type="number"
+          inputMode="numeric"
+          min={30}
+          max={3650}
+          defaultValue={initial.idRetentionDays}
+          error={e?.idRetentionDays}
+        />
       </Card>
 
       <Card className="space-y-4">

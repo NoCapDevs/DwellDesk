@@ -13,6 +13,8 @@ for (const [role, email, home] of roles) {
     setup.skip(hasFreshSession(role), 'Reusing a session from the last 45 minutes');
     await signIn(page, email);
     await expect(page).toHaveURL(home);
+    // The flows use the seeded building the warden is assigned to.
+    await expect(page.getByRole('banner')).toContainText('Sunrise Koramangala');
     await page.context().storageState({ path: authFile(role) });
   });
 }

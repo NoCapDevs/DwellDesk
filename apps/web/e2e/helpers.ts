@@ -93,3 +93,20 @@ export function letters(n: number): string {
 export function digits(n: number): string {
   return Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');
 }
+
+/** A JPEG drawn in the page, standing in for a photo of an ID card. */
+export async function idPhoto(page: Page) {
+  const base64 = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 1200;
+    c.height = 800;
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#e8f0ff';
+    g.fillRect(0, 0, 1200, 800);
+    g.fillStyle = '#123';
+    g.font = 'bold 90px sans-serif';
+    g.fillText('TEST ID CARD', 120, 420);
+    return c.toDataURL('image/jpeg', 0.9).split(',')[1]!;
+  });
+  return { name: 'id.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(base64, 'base64') };
+}

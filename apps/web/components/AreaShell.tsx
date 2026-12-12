@@ -21,7 +21,9 @@ export function AreaShell({
   currentPropertyId: string | null;
   children: ReactNode;
 }) {
-  const pathname = usePathname();
+  // Pages that live under another tab than their URL suggests.
+  const raw = usePathname();
+  const pathname = raw.startsWith('/owner/privacy') ? '/owner/setup' : raw;
   // Longest matching prefix wins, so /owner/beds/12 highlights "Beds", not "Home".
   const active =
     [...nav].sort((a, b) => b.href.length - a.href.length).find((i) => pathname.startsWith(i.href))

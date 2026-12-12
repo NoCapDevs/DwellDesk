@@ -871,6 +871,8 @@ export type Database = {
         Row: {
           content_type: string | null;
           created_at: string;
+          deleted_at: string | null;
+          deleting_at: string | null;
           doc_type: Database['public']['Enums']['id_doc_type'];
           id: string;
           org_id: string;
@@ -885,6 +887,8 @@ export type Database = {
         Insert: {
           content_type?: string | null;
           created_at?: string;
+          deleted_at?: string | null;
+          deleting_at?: string | null;
           doc_type: Database['public']['Enums']['id_doc_type'];
           id?: string;
           org_id: string;
@@ -898,6 +902,8 @@ export type Database = {
         Update: {
           content_type?: string | null;
           created_at?: string;
+          deleted_at?: string | null;
+          deleting_at?: string | null;
           doc_type?: Database['public']['Enums']['id_doc_type'];
           id?: string;
           org_id?: string;
@@ -1406,6 +1412,7 @@ export type Database = {
           created_at: string;
           due_day: number;
           house_rules: string | null;
+          id_retention_days: number;
           late_fee_amount: number;
           late_fee_cap: number | null;
           late_fee_grace_days: number;
@@ -1424,6 +1431,7 @@ export type Database = {
           created_at?: string;
           due_day?: number;
           house_rules?: string | null;
+          id_retention_days?: number;
           late_fee_amount?: number;
           late_fee_cap?: number | null;
           late_fee_grace_days?: number;
@@ -1441,6 +1449,7 @@ export type Database = {
           created_at?: string;
           due_day?: number;
           house_rules?: string | null;
+          id_retention_days?: number;
           late_fee_amount?: number;
           late_fee_cap?: number | null;
           late_fee_grace_days?: number;
@@ -2001,6 +2010,30 @@ export type Database = {
       auth_is_owner: { Args: { p_org_id: string }; Returns: boolean };
       auth_org_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
       auth_property_ids: { Args: { p_org_id: string }; Returns: string[] };
+      begin_id_deletion: {
+        Args: { p_property_id: string };
+        Returns: {
+          content_type: string | null;
+          created_at: string;
+          deleted_at: string | null;
+          deleting_at: string | null;
+          doc_type: Database['public']['Enums']['id_doc_type'];
+          id: string;
+          org_id: string;
+          reject_reason: string | null;
+          size_bytes: number | null;
+          status: Database['public']['Enums']['id_doc_status'];
+          storage_path: string;
+          tenancy_id: string;
+          uploaded_at: string | null;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'id_documents';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       cancel_application: { Args: { p_tenancy_id: string }; Returns: undefined };
       cancel_line: { Args: { p_line_id: string; p_reason: string }; Returns: string };
       change_rent: {
@@ -2044,6 +2077,18 @@ export type Database = {
       deposit_held: { Args: { p_tenancy_id: string }; Returns: number };
       dismiss_notice_request: { Args: { p_tenancy_id: string }; Returns: undefined };
       ensure_audit_partition: { Args: { p_month: string }; Returns: undefined };
+      finish_id_deletion: { Args: { p_doc_ids: string[] }; Returns: number };
+      id_delete_allowed: { Args: { p_name: string }; Returns: boolean };
+      id_deletion_due: {
+        Args: { p_property_id: string };
+        Returns: {
+          doc_id: string;
+          left_on: string;
+          reason: string;
+          tenancy_id: string;
+          tenant_name: string;
+        }[];
+      };
       id_upload_allowed: { Args: { p_name: string }; Returns: boolean };
       id_upload_slot: {
         Args: { p_doc_type: Database['public']['Enums']['id_doc_type']; p_token: string };
@@ -2091,6 +2136,7 @@ export type Database = {
         Args: { p_org_id: string; p_tenancy_id: string; p_version: number };
         Returns: string;
       };
+      log_export: { Args: { p_kind: string; p_property_id: string }; Returns: undefined };
       log_id_view: { Args: { p_doc_id: string }; Returns: string };
       mark_id_uploaded: { Args: { p_doc_id: string; p_token: string }; Returns: undefined };
       move_tenant: {
@@ -2274,7 +2320,8 @@ export type Database = {
         'electrical' | 'plumbing' | 'cleaning' | 'furniture' | 'wifi' | 'food' | 'other';
       complaint_status: 'open' | 'in_progress' | 'fixed';
       deposit_kind: 'received' | 'deduction' | 'refund' | 'forfeit';
-      id_doc_status: 'awaiting_file' | 'uploaded' | 'accepted' | 'rejected' | 'replaced';
+      id_doc_status:
+        'awaiting_file' | 'uploaded' | 'accepted' | 'rejected' | 'replaced' | 'deleted';
       id_doc_type: 'aadhaar' | 'pan' | 'driving_licence' | 'passport' | 'voter_id' | 'other';
       invite_status: 'pending' | 'accepted' | 'revoked';
       invoice_kind: 'rent' | 'one_off' | 'opening' | 'deposit';
@@ -2410,7 +2457,7 @@ export const Constants = {
       ],
       complaint_status: ['open', 'in_progress', 'fixed'],
       deposit_kind: ['received', 'deduction', 'refund', 'forfeit'],
-      id_doc_status: ['awaiting_file', 'uploaded', 'accepted', 'rejected', 'replaced'],
+      id_doc_status: ['awaiting_file', 'uploaded', 'accepted', 'rejected', 'replaced', 'deleted'],
       id_doc_type: ['aadhaar', 'pan', 'driving_licence', 'passport', 'voter_id', 'other'],
       invite_status: ['pending', 'accepted', 'revoked'],
       invoice_kind: ['rent', 'one_off', 'opening', 'deposit'],

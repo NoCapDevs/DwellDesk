@@ -7,7 +7,7 @@ export interface ApplicationSummary {
   name: string;
   place: string;
   joinDate: LocalDate;
-  idStatus: 'awaiting_file' | 'uploaded' | 'accepted' | 'rejected' | 'replaced' | null;
+  idStatus: 'awaiting_file' | 'uploaded' | 'accepted' | 'rejected' | 'replaced' | 'deleted' | null;
 }
 
 export interface Application extends ApplicationSummary {

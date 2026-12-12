@@ -22,6 +22,7 @@ const ID_STATUS: Record<
   uploaded: { text: 'To check', tone: 'attention' },
   accepted: { text: 'Accepted', tone: 'good' },
   rejected: { text: 'Asked for a new one', tone: 'warn' },
+  deleted: { text: 'Deleted', tone: 'neutral' },
 };
 
 const safePhone = (p: string) => {

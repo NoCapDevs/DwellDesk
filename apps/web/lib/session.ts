@@ -51,7 +51,9 @@ export const getSession = cache(async () => {
     .from('properties')
     .select('id, name, city, address')
     .eq('org_id', m.org_id)
-    .order('created_at');
+    // id breaks ties (buildings added together), so the default building never flips.
+    .order('created_at')
+    .order('id');
   if (pErr) throw pErr;
 
   const chosen = (await cookies()).get(PROPERTY_COOKIE)?.value;

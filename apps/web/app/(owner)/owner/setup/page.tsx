@@ -18,6 +18,7 @@ const blank: PropertyFormValues = {
   noticeDays: 30,
   lockInMonths: 0,
   houseRules: '',
+  idRetentionDays: 180,
   lateFeeKind: 'none',
   lateFeeRupees: 0,
   lateFeeGraceDays: 0,
@@ -53,6 +54,7 @@ export default async function SetupPage({
       noticeDays: s.notice_days,
       lockInMonths: s.lock_in_months,
       houseRules: s.house_rules ?? '',
+      idRetentionDays: s.id_retention_days,
       lateFeeKind: s.late_fee_kind,
       lateFeeRupees: s.late_fee_amount / 100,
       lateFeeGraceDays: s.late_fee_grace_days,
@@ -75,6 +77,11 @@ export default async function SetupPage({
           </Link>
         )}
       </div>
+      {!creating && (
+        <Link href="/owner/privacy" className="block text-base font-semibold text-brand-700">
+          Privacy: old ID photos and downloads →
+        </Link>
+      )}
       {/* key: reset the form when switching buildings */}
       <PropertyForm key={initial.propertyId ?? 'new'} initial={initial} />
     </div>
