@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { normalizeIndianPhone, PhoneError } from '@dwelldesk/core';
 import { fail, formObject, fromDb, ok, type ActionResult } from '@/lib/action';
+import { PHONE_SIGN_IN_ENABLED } from '@/lib/auth-config';
 import { requireOwner } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
@@ -17,7 +18,7 @@ export async function inviteWarden(
 ): Promise<ActionResult | null> {
   const ctx = await requireOwner();
   const raw = formObject(form);
-  const byEmail = raw.contact === 'email';
+  const byEmail = !PHONE_SIGN_IN_ENABLED || raw.contact === 'email';
   let contact: string;
   if (byEmail) {
     const email = emailSchema.safeParse(String(raw.email ?? ''));

@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { normalizeIndianPhone, PhoneError } from '@dwelldesk/core';
 import { fail, ok, type ActionResult } from '@/lib/action';
+import { PHONE_SIGN_IN_ENABLED } from '@/lib/auth-config';
 import { createClient } from '@/lib/supabase/server';
 
 /** Where the code was sent: an Indian mobile (+91…) or an email (spec 2026-12-12-email-sign-in). */
@@ -34,6 +35,7 @@ export async function sendCode(_prev: LoginState, form: FormData): Promise<Login
     return ok({ channel: 'email', email });
   }
 
+  if (!PHONE_SIGN_IN_ENABLED) return fail('phone_disabled', 'Sign in with your email for now.');
   let phone: string;
   try {
     phone = normalizeIndianPhone(String(form.get('phone') ?? ''));
@@ -66,6 +68,7 @@ export async function verifyCode(_prev: LoginState, form: FormData): Promise<Log
       type: 'email',
     }));
   } else {
+    if (!PHONE_SIGN_IN_ENABLED) return fail('phone_disabled', 'Sign in with your email for now.');
     const phone = phoneSchema.safeParse(form.get('phone'));
     if (!phone.success) return fail('invalid_phone', 'Enter a 10-digit Indian mobile number');
     ({ error } = await supabase.auth.verifyOtp({

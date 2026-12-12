@@ -7,6 +7,12 @@ Until a real SMS provider is set up, owners and wardens can sign in with a 6-dig
 to their **email**. Phone sign-in stays as it is (test numbers now, real SMS later); both
 methods live side by side (decision 2026-12-12).
 
+## Update 2026-12-12: email only for now
+Phone sign-in is switched **off**: everyone signs up and signs in with an emailed code, and
+wardens are invited by email. Phone code stays behind `PHONE_SIGN_IN_ENABLED`
+(`apps/web/lib/auth-config.ts`) and Auth's phone provider; both come back on together once
+a real SMS provider is live. Demo staff: `owner@sunrise.test`, `warden@sunrise.test`.
+
 ## Sign-in
 - `/login` shows the phone form with a **"Use email instead"** link (and back:
   "Use mobile number instead").

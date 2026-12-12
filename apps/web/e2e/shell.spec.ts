@@ -1,16 +1,39 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Needs local Supabase with supabase/seed.sql. Test numbers + code come from
-// supabase/config.jsonc (test_otp); they never send an SMS.
-const OWNER = '9999900001';
-const WARDEN = '9999900002';
-const TEST_CODE = '123456';
+// Needs local Supabase with supabase/seed.sql. Sign-in codes are emailed; local Supabase
+// delivers every email to Mailpit, which we read through its API.
+const OWNER = 'owner@sunrise.test';
+const WARDEN = 'warden@sunrise.test';
+const MAILPIT = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324';
 
-async function signIn(page: Page, phone: string) {
+type MailpitSearch = { messages: { ID: string; Created: string }[] };
+
+/** Newest code emailed to `email` after `since`. */
+async function latestCode(email: string, since: number): Promise<string> {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const search = (await (
+      await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)
+    ).json()) as MailpitSearch;
+    const fresh = search.messages.find((m) => Date.parse(m.Created) >= since);
+    if (fresh) {
+      const message = (await (await fetch(`${MAILPIT}/api/v1/message/${fresh.ID}`)).json()) as {
+        Text: string;
+      };
+      const code = /\b(\d{6})\b/.exec(message.Text)?.[1];
+      if (code) return code;
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`No sign-in code emailed to ${email}`);
+}
+
+async function signIn(page: Page, email: string) {
   await page.goto('/login');
-  await page.getByLabel('Your mobile number').fill(phone);
+  await page.getByLabel('Your email').fill(email);
+  const since = Date.now() - 1000;
   await page.getByRole('button', { name: 'Send code' }).click();
-  await page.getByLabel(/Enter the 6-digit code/).fill(TEST_CODE);
+  await expect(page.getByText(`code sent to ${email}`)).toBeVisible();
+  await page.getByLabel(/Enter the 6-digit code/).fill(await latestCode(email, since));
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
@@ -24,6 +47,9 @@ async function noHorizontalScroll(page: Page) {
 test('signed-out visits to staff areas go to sign in', async ({ page }) => {
   await page.goto('/owner');
   await expect(page).toHaveURL(/\/login$/);
+  // Email only for now: no phone field or switch.
+  await expect(page.getByLabel('Your mobile number')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /mobile number/ })).toHaveCount(0);
 });
 
 test('owner signs in and sees their PG at 390px', async ({ page }) => {

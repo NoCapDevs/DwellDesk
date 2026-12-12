@@ -19,14 +19,13 @@ export default async function WelcomePage() {
       <div>
         <h1 className="text-3xl font-extrabold text-brand-900">Welcome to DwellDesk</h1>
         <p className="mt-1 text-lg text-ink-muted">
-          Let&apos;s set up your PG. If you&apos;re a warden, ask your owner to add your number or
-          email first.
+          Let&apos;s set up your PG. If you&apos;re a warden, ask your owner to add you first.
         </p>
       </div>
       <WelcomeForm />
       <form action={signOut}>
         <button type="submit" className="min-h-tap text-base font-semibold text-brand-700">
-          Sign in with a different number or email
+          Sign in as someone else
         </button>
       </form>
     </main>

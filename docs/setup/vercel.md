@@ -100,15 +100,15 @@ Supabase → DwellDesk-staging → Authentication → **URL Configuration**:
 - Site URL: `https://dwelldesk-staging.vercel.app` (your staging address)
 - Redirect URLs: add the same address.
 
-Then set up the **Send SMS hook** on staging: [supabase-hosted.md](supabase-hosted.md)
+Phone sign-in is off for now, so skip the SMS variables. Once it's back, set up the
+**Send SMS hook** on staging: [supabase-hosted.md](supabase-hosted.md)
 step 5b. Add `SEND_SMS_HOOK_SECRET` (mark it **Sensitive**) and `SMS_PROVIDER=log` for
 Preview, and redeploy.
 
 Then check staging works:
 - Open the staging address on a phone: it shows the sign-in screen.
-- Sign in with `+91 99999 00001`, code `123456` (needs staging's test numbers, see
-  [supabase-hosted.md](supabase-hosted.md) step 5): you land on Sunrise PG's home.
-- Sign in with any other number: the code shows up in Vercel → Logs (`[sms:log]`).
+- Sign in with your own email (see [supabase-hosted.md](supabase-hosted.md) step 5 for
+  email settings): the code arrives by email, and you're asked to name your PG.
 - Project → Settings → Functions shows the region **Mumbai (bom1)** (set by
   `apps/web/vercel.json`, so server code runs next to the database).
 

@@ -308,7 +308,9 @@
     "sms": {
       // Allow/disallow the phone provider. When false, users can't sign up or sign in with SMS.
       // To block new signups only, set enable_signup = false under [auth] instead.
-      "enabled": true,
+      // OFF until a real SMS provider is set up: everyone uses email codes (decision 2026-12-12).
+      // Turn on together with PHONE_SIGN_IN_ENABLED in apps/web/lib/auth-config.ts.
+      "enabled": false,
       // If enabled, users need to confirm their phone number before signing in.
       "enable_confirmations": false,
       // Template for sending OTP to users

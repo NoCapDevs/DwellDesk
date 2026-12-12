@@ -14,6 +14,7 @@ import {
 import { ChoiceGroup, FormError, TextField } from '@/components/fields';
 import type { ActionResult } from '@/lib/action';
 import { ActionForm } from '@/components/ActionForm';
+import { PHONE_SIGN_IN_ENABLED } from '@/lib/auth-config';
 import { cancelInvite, inviteWarden, removeWarden, updateWardenBuildings } from './actions';
 
 export interface Building {
@@ -80,8 +81,8 @@ export function StaffScreen({
         {wardens.length === 0 && invites.length === 0 && (
           <Card>
             <p className="text-base">
-              Add your warden&apos;s mobile number or email. They sign in with it and see only the
-              buildings you pick.
+              Add your warden&apos;s {PHONE_SIGN_IN_ENABLED ? 'mobile number or email' : 'email'}.
+              They sign in with it and see only the buildings you pick.
             </p>
           </Card>
         )}
@@ -165,7 +166,9 @@ function InviteForm({
   onDone: () => void;
 }) {
   const [state, action, pending] = useActionState<State, FormData>(inviteWarden, null);
-  const [contact, setContact] = useState<'phone' | 'email'>('phone');
+  const [contact, setContact] = useState<'phone' | 'email'>(
+    PHONE_SIGN_IN_ENABLED ? 'phone' : 'email',
+  );
   const toast = useToast();
   const e = state && !state.ok ? state.fieldErrors : undefined;
 
@@ -178,32 +181,36 @@ function InviteForm({
 
   return (
     <ActionForm action={action} className="space-y-4" noValidate>
-      <fieldset>
-        <legend className="mb-2 text-base font-semibold">How will they sign in?</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {(
-            [
-              ['phone', 'Mobile number'],
-              ['email', 'Email'],
-            ] as const
-          ).map(([value, label]) => (
-            <label
-              key={value}
-              className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface p-2 text-base font-semibold has-[:checked]:border-brand-700 has-[:checked]:bg-brand-100"
-            >
-              <input
-                type="radio"
-                name="contact"
-                value={value}
-                checked={contact === value}
-                onChange={() => setContact(value)}
-                className="sr-only"
-              />
-              {label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {PHONE_SIGN_IN_ENABLED ? (
+        <fieldset>
+          <legend className="mb-2 text-base font-semibold">How will they sign in?</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                ['phone', 'Mobile number'],
+                ['email', 'Email'],
+              ] as const
+            ).map(([value, label]) => (
+              <label
+                key={value}
+                className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface p-2 text-base font-semibold has-[:checked]:border-brand-700 has-[:checked]:bg-brand-100"
+              >
+                <input
+                  type="radio"
+                  name="contact"
+                  value={value}
+                  checked={contact === value}
+                  onChange={() => setContact(value)}
+                  className="sr-only"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : (
+        <input type="hidden" name="contact" value="email" />
+      )}
       {contact === 'phone' ? (
         <TextField
           key="phone"

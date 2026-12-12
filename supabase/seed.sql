@@ -1,24 +1,26 @@
 -- Local/staging demo data. Never copy prod data here.
--- Demo staff sign in locally with code 123456 (test_otp in supabase/config.jsonc):
---   owner  +91 99999 00001
---   warden +91 99999 00002 (Koramangala only)
+-- Demo staff sign in with an emailed code; locally every email lands in Mailpit
+-- (http://127.0.0.1:54324):
+--   owner  owner@sunrise.test   (+91 99999 00001 once phone sign-in is back)
+--   warden warden@sunrise.test  (+91 99999 00002), Koramangala only
 -- Demo org: 2 properties, 60 beds.
 
 -- Supabase Auth expects these token columns to be '' rather than NULL.
 insert into auth.users (
-  id, instance_id, phone, aud, role, phone_confirmed_at, created_at, updated_at,
+  id, instance_id, phone, email, aud, role, phone_confirmed_at, email_confirmed_at,
+  created_at, updated_at,
   raw_app_meta_data, raw_user_meta_data,
   confirmation_token, recovery_token, email_change_token_new, email_change_token_current,
   email_change, phone_change, phone_change_token, reauthentication_token
 )
-select id, '00000000-0000-0000-0000-000000000000', phone, 'authenticated', 'authenticated',
-  now(), now(), now(),
-  '{"provider": "phone", "providers": ["phone"]}'::jsonb, '{}'::jsonb,
+select id, '00000000-0000-0000-0000-000000000000', phone, email, 'authenticated', 'authenticated',
+  now(), now(), now(), now(),
+  '{"provider": "email", "providers": ["email", "phone"]}'::jsonb, '{}'::jsonb,
   '', '', '', '', '', '', '', ''
 from (values
-  ('11111111-1111-7111-8111-111111111111'::uuid, '919999900001'),
-  ('22222222-2222-7222-8222-222222222222'::uuid, '919999900002')
-) as u(id, phone)
+  ('11111111-1111-7111-8111-111111111111'::uuid, '919999900001', 'owner@sunrise.test'),
+  ('22222222-2222-7222-8222-222222222222'::uuid, '919999900002', 'warden@sunrise.test')
+) as u(id, phone, email)
 on conflict (id) do nothing;
 
 update public.profiles set full_name = 'Demo Owner' where id = '11111111-1111-7111-8111-111111111111';

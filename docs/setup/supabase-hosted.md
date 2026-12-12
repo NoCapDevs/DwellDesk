@@ -80,12 +80,10 @@ should produce the same tables as `packages/db/src/database.types.ts`.
 ## 5. Auth settings (dashboard)
 
 Authentication → Sign In / Providers:
-- **Phone: enabled.** Codes are sent by our Send SMS hook (step 5b), not by a built-in
-  provider. If the dashboard insists on a provider before saving, fill in any; the hook
-  overrides it.
-- **Test phone numbers and OTPs** (staging only, never prod): e.g. `919999900001=123456`
-  (numbers without `+`). These never reach the hook.
-- **Email: enabled**, with **Confirm email** on. Staff can sign in with an emailed 6-digit
+- **Phone: disabled for now.** Everyone signs up and signs in by email until a real SMS
+  provider is set up (decision 2026-12-12). When phone comes back: enable it, set up the
+  Send SMS hook (step 5b), and add test numbers on staging only (e.g. `919999900001=123456`).
+- **Email: enabled**, with **Confirm email** on. Everyone signs in with an emailed 6-digit
   code ([spec](../specs/2026-12-12-email-sign-in/spec.md)). Set **Email OTP expiration**
   to 600 seconds and OTP length to 6.
 - Authentication → **Emails → Templates**: for both **Confirm signup** and **Magic link**,
@@ -103,7 +101,7 @@ Authentication → Sign In / Providers:
 Authentication → URL Configuration: set **Site URL** to the staging web address once
 Vercel is set up.
 
-## 5b. Send SMS hook (dashboard)
+## 5b. Send SMS hook (dashboard), only once phone sign-in is back
 
 Spec: [docs/specs/2026-12-12-sms-hook/spec.md](../specs/2026-12-12-sms-hook/spec.md).
 Do this after the web app is deployed ([vercel.md](vercel.md)).
@@ -136,5 +134,7 @@ It's only for the worker (later roadmap items).
 
 ## 7. First owner on staging
 
-Sign in on the staging site with a test number. You'll be asked for your PG's name, which
-creates the org with you as owner.
+Sign in on the staging site with your own email (a project team member's address, unless
+custom SMTP is set up). You'll be asked for your PG's name, which creates the org with you
+as owner. The seeded demo staff (`owner@sunrise.test`, `warden@sunrise.test`) can't receive
+email on hosted projects; they're for local development.

@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from 'react';
 import { formatPhone } from '@dwelldesk/core';
 import { PrimaryButton } from '@dwelldesk/ui';
 import { ActionForm } from '@/components/ActionForm';
+import { PHONE_SIGN_IN_ENABLED } from '@/lib/auth-config';
 import { sendCode, verifyCode, type CodeTarget, type LoginState } from './actions';
 
 const RESEND_SECONDS = 60;
@@ -29,7 +30,7 @@ export function LoginForm() {
     null,
   );
   const [editing, setEditing] = useState(false);
-  const [channel, setChannel] = useState<Channel>('phone');
+  const [channel, setChannel] = useState<Channel>(PHONE_SIGN_IN_ENABLED ? 'phone' : 'email');
   const [wait, setWait] = useState(0);
   // Controlled so React does not clear what was typed after a failed attempt.
   const [phoneInput, setPhoneInput] = useState('');
@@ -107,13 +108,15 @@ export function LoginForm() {
             {sending ? 'Sending…' : 'Send code'}
           </PrimaryButton>
         </ActionForm>
-        <button
-          type="button"
-          className="min-h-tap text-base font-semibold text-brand-700"
-          onClick={() => setChannel(channel === 'phone' ? 'email' : 'phone')}
-        >
-          {channel === 'phone' ? 'Use email instead' : 'Use mobile number instead'}
-        </button>
+        {PHONE_SIGN_IN_ENABLED && (
+          <button
+            type="button"
+            className="min-h-tap text-base font-semibold text-brand-700"
+            onClick={() => setChannel(channel === 'phone' ? 'email' : 'phone')}
+          >
+            {channel === 'phone' ? 'Use email instead' : 'Use mobile number instead'}
+          </button>
+        )}
       </div>
     );
   }
