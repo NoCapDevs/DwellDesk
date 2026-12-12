@@ -26,7 +26,15 @@ export default async function OwnerBedsPage() {
   const supabase = await createClient();
   const today = businessToday();
   const floors = await loadBoard(supabase, ctx.current.id);
-  const details = await loadTenantDetails(supabase, floors, true, today);
+  const [details, { data: owing, error: owingErr }] = await Promise.all([
+    loadTenantDetails(supabase, floors, true, today),
+    supabase
+      .from('tenancy_balances')
+      .select('tenancy_id')
+      .eq('property_id', ctx.current.id)
+      .gt('due', 0),
+  ]);
+  if (owingErr) throw owingErr;
 
   return (
     <div className="space-y-4">
@@ -45,6 +53,7 @@ export default async function OwnerBedsPage() {
           floors={floors}
           today={today}
           details={details}
+          owingTenancyIds={owing.map((o) => o.tenancy_id!)}
           actions={{ addTenant, changeRent, moveTenant, setLeaving }}
         />
       )}

@@ -4,4 +4,6 @@ export * from './format';
 export * from './billing/periods';
 export * from './billing/invoice';
 export * from './billing/lateFee';
+export * from './billing/allocate';
+export * from './billing/plan';
 export * from './property';

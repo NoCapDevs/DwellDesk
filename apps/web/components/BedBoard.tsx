@@ -51,16 +51,26 @@ export function BedBoard({
   today,
   details,
   actions,
+  owingTenancyIds,
 }: {
   floors: BoardFloor[];
   today: LocalDate;
   details: Record<string, TenantDetail>;
   actions?: OwnerActions;
+  /** Owner only: tenancies with rent due, for the "Rent due" filter. */
+  owingTenancyIds?: string[];
 }) {
+  const owing = useMemo(() => new Set(owingTenancyIds ?? []), [owingTenancyIds]);
+  const filters = owingTenancyIds
+    ? [...FILTERS, { value: 'due' as const, label: 'Rent due' }]
+    : FILTERS;
   const [filter, setFilter] = useState<BoardFilter>('all');
   const [selected, setSelected] = useState<BoardBed | null>(null);
   const counts = useMemo(() => countBoard(floors), [floors]);
-  const shown = useMemo(() => filterBoard(floors, filter, today), [floors, filter, today]);
+  const shown = useMemo(
+    () => filterBoard(floors, filter, today, owing),
+    [floors, filter, today, owing],
+  );
   const roomOf = useMemo(() => {
     const m = new Map<string, string>();
     for (const f of floors) for (const r of f.rooms) for (const b of r.beds) m.set(b.id, r.name);
@@ -84,7 +94,7 @@ export function BedBoard({
       </div>
 
       <div role="group" aria-label="Show beds" className="flex gap-2 overflow-x-auto pb-1">
-        {FILTERS.map((f) => (
+        {filters.map((f) => (
           <button
             key={f.value}
             type="button"

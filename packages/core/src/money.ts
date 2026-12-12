@@ -80,3 +80,17 @@ export function mulDivRoundToRupee(amount: Paise, numerator: number, denominator
 export function roundToRupee(amount: Paise): Paise {
   return mulDivRoundToRupee(amount, 1, 1);
 }
+
+/**
+ * Parse an amount typed in rupees ("9,000", "₹ 9000.50") into paise without floats.
+ * Returns null for anything else (letters, more than 2 decimals, over ₹1 crore).
+ */
+export function parseRupeesInput(input: string): Paise | null {
+  const s = input.replace(/[,\s₹]/g, '');
+  const m = /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(s);
+  if (!m) return null;
+  const whole = Number(m[1]);
+  const fraction = Number((m[2] ?? '').padEnd(2, '0'));
+  const value = whole * 100 + fraction;
+  return value > 0 && value <= 1_00_00_000_00 ? (value as Paise) : null;
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
+  parseRupeesInput,
   add,
   isNegative,
   max,
@@ -81,5 +82,18 @@ describe('mulDivRoundToRupee', () => {
         },
       ),
     );
+  });
+});
+
+describe('parseRupeesInput', () => {
+  it('reads rupees typed the Indian way', () => {
+    expect(parseRupeesInput('9,000')).toBe(900000);
+    expect(parseRupeesInput('₹ 1,10,500')).toBe(11050000);
+    expect(parseRupeesInput('9000.5')).toBe(900050);
+    expect(parseRupeesInput('9000.05')).toBe(900005);
+  });
+  it('refuses anything else', () => {
+    for (const bad of ['', '0', 'abc', '9.999', '-5', '1e3', '100000001'])
+      expect(parseRupeesInput(bad)).toBeNull();
   });
 });

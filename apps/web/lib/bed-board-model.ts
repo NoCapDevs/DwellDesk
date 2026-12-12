@@ -10,7 +10,7 @@ import type { Tone } from '@dwelldesk/ui';
 
 /** Bed board model (spec docs/specs/2026-12-12-bed-board). Pure: no data access. */
 export type BedStatus = 'vacant' | 'reserved' | 'occupied' | 'on_notice' | 'blocked';
-export type BoardFilter = 'all' | 'empty' | 'leaving' | 'new';
+export type BoardFilter = 'all' | 'empty' | 'leaving' | 'new' | 'due';
 
 export interface BoardBed {
   id: string;
@@ -64,7 +64,12 @@ function isNew(bed: BoardBed, today: LocalDate): boolean {
   );
 }
 
-export function matchesFilter(bed: BoardBed, filter: BoardFilter, today: LocalDate): boolean {
+export function matchesFilter(
+  bed: BoardBed,
+  filter: BoardFilter,
+  today: LocalDate,
+  owing: ReadonlySet<string> = new Set(),
+): boolean {
   switch (filter) {
     case 'all':
       return true;
@@ -74,6 +79,8 @@ export function matchesFilter(bed: BoardBed, filter: BoardFilter, today: LocalDa
       return bed.status === 'on_notice';
     case 'new':
       return isNew(bed, today);
+    case 'due':
+      return bed.tenancyId !== null && owing.has(bed.tenancyId);
   }
 }
 
@@ -82,12 +89,13 @@ export function filterBoard(
   floors: readonly BoardFloor[],
   filter: BoardFilter,
   today: LocalDate,
+  owing: ReadonlySet<string> = new Set(),
 ): BoardFloor[] {
   return floors
     .map((f) => ({
       ...f,
       rooms: f.rooms
-        .map((r) => ({ ...r, beds: r.beds.filter((b) => matchesFilter(b, filter, today)) }))
+        .map((r) => ({ ...r, beds: r.beds.filter((b) => matchesFilter(b, filter, today, owing)) }))
         .filter((r) => r.beds.length > 0),
     }))
     .filter((f) => f.rooms.length > 0);

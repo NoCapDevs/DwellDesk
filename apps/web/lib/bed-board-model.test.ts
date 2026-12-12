@@ -97,6 +97,30 @@ describe('filterBoard', () => {
   });
 });
 
+describe('rent due filter', () => {
+  it('shows beds whose tenant owes money', () => {
+    const withTenancy: BoardFloor[] = [
+      {
+        id: 'f',
+        name: 'F',
+        rooms: [
+          {
+            id: 'r',
+            name: '1',
+            beds: [
+              bed('X', 'occupied', { tenancyId: 't1' }),
+              bed('Y', 'occupied', { tenancyId: 't2' }),
+            ],
+          },
+        ],
+      },
+    ];
+    const r = filterBoard(withTenancy, 'due', today, new Set(['t2']));
+    expect(r[0]!.rooms[0]!.beds.map((b) => b.id)).toEqual(['Y']);
+    expect(filterBoard(withTenancy, 'due', today)).toEqual([]);
+  });
+});
+
 describe('statusLabel', () => {
   it('uses plain words and dates', () => {
     expect(statusLabel(bed('x', 'vacant')).text).toBe('Empty');

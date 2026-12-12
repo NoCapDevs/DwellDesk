@@ -576,6 +576,13 @@ export type Database = {
             referencedRelation: 'tenancies';
             referencedColumns: ['org_id', 'property_id', 'id'];
           },
+          {
+            foreignKeyName: 'bed_assignments_org_id_property_id_tenancy_id_fkey';
+            columns: ['org_id', 'property_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancy_balances';
+            referencedColumns: ['org_id', 'property_id', 'tenancy_id'];
+          },
         ];
       };
       beds: {
@@ -623,6 +630,61 @@ export type Database = {
           },
         ];
       };
+      deposit_ledger: {
+        Row: {
+          amount: number;
+          created_at: string;
+          created_by: string;
+          id: string;
+          kind: Database['public']['Enums']['deposit_kind'];
+          note: string | null;
+          on_date: string;
+          org_id: string;
+          property_id: string;
+          tenancy_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          kind: Database['public']['Enums']['deposit_kind'];
+          note?: string | null;
+          on_date: string;
+          org_id: string;
+          property_id: string;
+          tenancy_id: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['deposit_kind'];
+          note?: string | null;
+          on_date?: string;
+          org_id?: string;
+          property_id?: string;
+          tenancy_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'deposit_ledger_org_id_property_id_tenancy_id_fkey';
+            columns: ['org_id', 'property_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancies';
+            referencedColumns: ['org_id', 'property_id', 'id'];
+          },
+          {
+            foreignKeyName: 'deposit_ledger_org_id_property_id_tenancy_id_fkey';
+            columns: ['org_id', 'property_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancy_balances';
+            referencedColumns: ['org_id', 'property_id', 'tenancy_id'];
+          },
+        ];
+      };
       floors: {
         Row: {
           created_at: string;
@@ -656,6 +718,129 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'properties';
             referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
+      invoice_lines: {
+        Row: {
+          amount: number;
+          cancels_line_id: string | null;
+          created_at: string;
+          created_by: string;
+          description: string;
+          from_date: string | null;
+          id: string;
+          invoice_id: string;
+          kind: Database['public']['Enums']['invoice_line_kind'];
+          org_id: string;
+          tenancy_id: string;
+          to_date: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          cancels_line_id?: string | null;
+          created_at?: string;
+          created_by: string;
+          description: string;
+          from_date?: string | null;
+          id?: string;
+          invoice_id: string;
+          kind: Database['public']['Enums']['invoice_line_kind'];
+          org_id: string;
+          tenancy_id: string;
+          to_date?: string | null;
+        };
+        Update: {
+          amount?: number;
+          cancels_line_id?: string | null;
+          created_at?: string;
+          created_by?: string;
+          description?: string;
+          from_date?: string | null;
+          id?: string;
+          invoice_id?: string;
+          kind?: Database['public']['Enums']['invoice_line_kind'];
+          org_id?: string;
+          tenancy_id?: string;
+          to_date?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'invoice_lines_cancels_line_id_fkey';
+            columns: ['cancels_line_id'];
+            isOneToOne: true;
+            referencedRelation: 'invoice_lines';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'invoice_lines_org_id_invoice_id_fkey';
+            columns: ['org_id', 'invoice_id'];
+            isOneToOne: false;
+            referencedRelation: 'invoice_balances';
+            referencedColumns: ['org_id', 'id'];
+          },
+          {
+            foreignKeyName: 'invoice_lines_org_id_invoice_id_fkey';
+            columns: ['org_id', 'invoice_id'];
+            isOneToOne: false;
+            referencedRelation: 'invoices';
+            referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
+      invoices: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          due_date: string;
+          id: string;
+          kind: Database['public']['Enums']['invoice_kind'];
+          org_id: string;
+          period_from: string | null;
+          period_to: string | null;
+          property_id: string;
+          tenancy_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          due_date: string;
+          id?: string;
+          kind: Database['public']['Enums']['invoice_kind'];
+          org_id: string;
+          period_from?: string | null;
+          period_to?: string | null;
+          property_id: string;
+          tenancy_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          due_date?: string;
+          id?: string;
+          kind?: Database['public']['Enums']['invoice_kind'];
+          org_id?: string;
+          period_from?: string | null;
+          period_to?: string | null;
+          property_id?: string;
+          tenancy_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'invoices_org_id_property_id_tenancy_id_fkey';
+            columns: ['org_id', 'property_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancies';
+            referencedColumns: ['org_id', 'property_id', 'id'];
+          },
+          {
+            foreignKeyName: 'invoices_org_id_property_id_tenancy_id_fkey';
+            columns: ['org_id', 'property_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancy_balances';
+            referencedColumns: ['org_id', 'property_id', 'tenancy_id'];
           },
         ];
       };
@@ -766,6 +951,79 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      payments: {
+        Row: {
+          amount: number;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          id: string;
+          method: Database['public']['Enums']['payment_method'];
+          note: string | null;
+          org_id: string;
+          paid_on: string;
+          property_id: string;
+          recorded_by: string | null;
+          recorded_role: string;
+          reject_reason: string | null;
+          status: Database['public']['Enums']['payment_status'];
+          tenancy_id: string;
+          upi_ref: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          method: Database['public']['Enums']['payment_method'];
+          note?: string | null;
+          org_id: string;
+          paid_on: string;
+          property_id: string;
+          recorded_by?: string | null;
+          recorded_role: string;
+          reject_reason?: string | null;
+          status?: Database['public']['Enums']['payment_status'];
+          tenancy_id: string;
+          upi_ref?: string | null;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          method?: Database['public']['Enums']['payment_method'];
+          note?: string | null;
+          org_id?: string;
+          paid_on?: string;
+          property_id?: string;
+          recorded_by?: string | null;
+          recorded_role?: string;
+          reject_reason?: string | null;
+          status?: Database['public']['Enums']['payment_status'];
+          tenancy_id?: string;
+          upi_ref?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payments_org_id_property_id_tenancy_id_fkey';
+            columns: ['org_id', 'property_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancies';
+            referencedColumns: ['org_id', 'property_id', 'id'];
+          },
+          {
+            foreignKeyName: 'payments_org_id_property_id_tenancy_id_fkey';
+            columns: ['org_id', 'property_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancy_balances';
+            referencedColumns: ['org_id', 'property_id', 'tenancy_id'];
+          },
+        ];
       };
       profiles: {
         Row: {
@@ -992,6 +1250,7 @@ export type Database = {
       };
       tenancies: {
         Row: {
+          bill_from: string | null;
           created_at: string;
           created_by: string;
           id: string;
@@ -1005,6 +1264,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          bill_from?: string | null;
           created_at?: string;
           created_by: string;
           id?: string;
@@ -1017,6 +1277,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          bill_from?: string | null;
           created_at?: string;
           created_by?: string;
           id?: string;
@@ -1084,6 +1345,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'tenancies';
             referencedColumns: ['org_id', 'id'];
+          },
+          {
+            foreignKeyName: 'tenancy_terms_org_id_tenancy_id_fkey';
+            columns: ['org_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancy_balances';
+            referencedColumns: ['org_id', 'tenancy_id'];
           },
         ];
       };
@@ -1159,6 +1427,39 @@ export type Database = {
           },
         ];
       };
+      invoice_balances: {
+        Row: {
+          created_at: string;
+          due_date: string;
+          id: string;
+          kind: Database['public']['Enums']['invoice_kind'];
+          org_id: string;
+          outstanding: number | null;
+          paid_amount: number | null;
+          period_from: string | null;
+          period_to: string | null;
+          property_id: string;
+          tenancy_id: string;
+          total: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'invoices_org_id_property_id_tenancy_id_fkey';
+            columns: ['org_id', 'property_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancies';
+            referencedColumns: ['org_id', 'property_id', 'id'];
+          },
+          {
+            foreignKeyName: 'invoices_org_id_property_id_tenancy_id_fkey';
+            columns: ['org_id', 'property_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancy_balances';
+            referencedColumns: ['org_id', 'property_id', 'tenancy_id'];
+          },
+        ];
+      };
       staff_list: {
         Row: {
           created_at: string;
@@ -1182,9 +1483,39 @@ export type Database = {
           },
         ];
       };
+      tenancy_balances: {
+        Row: {
+          advance: number | null;
+          billed: number | null;
+          due: number | null;
+          oldest_due: string | null;
+          org_id: string;
+          paid: number | null;
+          property_id: string;
+          tenancy_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'tenancies_org_id_property_id_fkey';
+            columns: ['org_id', 'property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
     };
     Functions: {
       accept_staff_invites: { Args: Record<PropertyKey, never>; Returns: number };
+      add_charge: {
+        Args: { p_amount: number; p_description: string; p_due_date: string; p_tenancy_id: string };
+        Returns: string;
+      };
+      add_late_fee: {
+        Args: { p_amount: number; p_as_of: string; p_invoice_id: string };
+        Returns: string;
+      };
       add_rooms_bulk: {
         Args: { p_floor_name: string; p_property_id: string; p_rooms: Json };
         Returns: Json;
@@ -1206,9 +1537,11 @@ export type Database = {
         Returns: undefined;
       };
       assert_rent: { Args: { p_add_ons: Json; p_monthly_rent: number }; Returns: undefined };
+      assert_whole_rupees: { Args: { p_amount: number; p_label: string }; Returns: undefined };
       auth_is_owner: { Args: { p_org_id: string }; Returns: boolean };
       auth_org_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
       auth_property_ids: { Args: { p_org_id: string }; Returns: string[] };
+      cancel_line: { Args: { p_line_id: string; p_reason: string }; Returns: string };
       change_rent: {
         Args: {
           p_add_ons?: Json;
@@ -1222,6 +1555,20 @@ export type Database = {
       create_property: {
         Args: { p_address: string; p_city: string; p_name: string; p_org_id: string };
         Returns: string;
+      };
+      create_rent_invoice: {
+        Args: {
+          p_due_date: string;
+          p_lines: Json;
+          p_period_from: string;
+          p_period_to: string;
+          p_tenancy_id: string;
+        };
+        Returns: string;
+      };
+      decide_payment: {
+        Args: { p_confirm: boolean; p_payment_id: string; p_reason?: string };
+        Returns: undefined;
       };
       ensure_audit_partition: { Args: { p_month: string }; Returns: undefined };
       invite_staff: {
@@ -1237,6 +1584,17 @@ export type Database = {
         Args: { p_from: string; p_new_bed_id: string; p_tenancy_id: string };
         Returns: string;
       };
+      record_payment: {
+        Args: {
+          p_amount: number;
+          p_method: Database['public']['Enums']['payment_method'];
+          p_note?: string;
+          p_paid_on: string;
+          p_tenancy_id: string;
+          p_upi_ref: string;
+        };
+        Returns: string;
+      };
       remove_staff: { Args: { p_membership_id: string }; Returns: undefined };
       require_owner: { Args: { p_org_id: string }; Returns: undefined };
       revoke_staff_invite: { Args: { p_invite_id: string }; Returns: undefined };
@@ -1248,6 +1606,7 @@ export type Database = {
       tenancy_for_owner: {
         Args: { p_tenancy_id: string };
         Returns: {
+          bill_from: string | null;
           created_at: string;
           created_by: string;
           id: string;
@@ -1282,10 +1641,15 @@ export type Database = {
     Enums: {
       assignment_status: 'reserved' | 'active' | 'cancelled';
       billing_mode: 'calendar' | 'anniversary';
+      deposit_kind: 'received' | 'deduction' | 'refund' | 'forfeit';
       invite_status: 'pending' | 'accepted' | 'revoked';
+      invoice_kind: 'rent' | 'one_off' | 'opening';
+      invoice_line_kind: 'rent' | 'addon' | 'one_off' | 'late_fee' | 'opening' | 'credit';
       late_fee_kind: 'none' | 'flat' | 'per_day';
       membership_role: 'owner' | 'warden';
       membership_status: 'active' | 'revoked';
+      payment_method: 'upi' | 'cash';
+      payment_status: 'pending' | 'confirmed' | 'rejected';
       tenancy_status: 'pending' | 'active' | 'cancelled';
     };
     CompositeTypes: {
@@ -1400,10 +1764,15 @@ export const Constants = {
     Enums: {
       assignment_status: ['reserved', 'active', 'cancelled'],
       billing_mode: ['calendar', 'anniversary'],
+      deposit_kind: ['received', 'deduction', 'refund', 'forfeit'],
       invite_status: ['pending', 'accepted', 'revoked'],
+      invoice_kind: ['rent', 'one_off', 'opening'],
+      invoice_line_kind: ['rent', 'addon', 'one_off', 'late_fee', 'opening', 'credit'],
       late_fee_kind: ['none', 'flat', 'per_day'],
       membership_role: ['owner', 'warden'],
       membership_status: ['active', 'revoked'],
+      payment_method: ['upi', 'cash'],
+      payment_status: ['pending', 'confirmed', 'rejected'],
       tenancy_status: ['pending', 'active', 'cancelled'],
     },
   },
