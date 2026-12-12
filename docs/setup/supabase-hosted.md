@@ -92,7 +92,8 @@ Authentication → Sign In / Providers:
   no link.
 - Authentication → **Emails → SMTP Settings**: Supabase's built-in mailer only sends to
   your project's team members, a few per hour. That's enough for the team on staging.
-  For anyone else (wardens, pilot owners, and always on prod) turn on **custom SMTP**
+  For anyone else (wardens, pilot owners, and always on prod) turn on **custom SMTP**:
+  step-by-step with Brevo's free plan in [brevo-smtp.md](brevo-smtp.md). Other options:
   (e.g. Amazon SES in Mumbai, Brevo, Zoho Mail) with a sender like
   `DwellDesk <no-reply@your-domain>`.
 - Rate limits (Authentication → Rate Limits): token verifications 15 per 5 minutes,
