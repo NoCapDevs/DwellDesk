@@ -12,13 +12,13 @@ export default async function StaffPage() {
   const [{ data: staff, error: sErr }, { data: invites, error: iErr }] = await Promise.all([
     supabase
       .from('staff_list')
-      .select('membership_id, role, full_name, phone, property_ids')
+      .select('membership_id, role, full_name, phone, email, property_ids')
       .eq('org_id', ctx.orgId)
       .eq('role', 'warden')
       .order('created_at'),
     supabase
       .from('staff_invites')
-      .select('id, phone, property_ids')
+      .select('id, phone, email, property_ids')
       .eq('org_id', ctx.orgId)
       .eq('status', 'pending')
       .gt('expires_at', new Date().toISOString())
@@ -34,9 +34,15 @@ export default async function StaffPage() {
         membershipId: s.membership_id!,
         name: s.full_name,
         phone: s.phone,
+        email: s.email,
         propertyIds: s.property_ids ?? [],
       }))}
-      invites={invites.map((i) => ({ id: i.id, phone: i.phone, propertyIds: i.property_ids }))}
+      invites={invites.map((i) => ({
+        id: i.id,
+        phone: i.phone,
+        email: i.email,
+        propertyIds: i.property_ids,
+      }))}
     />
   );
 }

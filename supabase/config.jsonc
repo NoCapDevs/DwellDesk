@@ -228,7 +228,7 @@
 
     "rate_limit": {
       // Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
-      "email_sent": 2,
+      "email_sent": 30,
       // Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
       "sms_sent": 30,
       // Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
@@ -253,8 +253,8 @@
     "email": {
       // Allow/disallow the email provider. When false, users can't sign up or sign in with email.
       // To block new signups only, set enable_signup = false under [auth] instead.
-      // DwellDesk staff sign in with phone only.
-      "enabled": false,
+      // Staff can sign in with an emailed 6-digit code (docs/specs/2026-12-12-email-sign-in).
+      "enabled": true,
       // If enabled, a user will be required to confirm any email change on both the old, and new email
       // addresses. If disabled, only the new email is required to confirm.
       "double_confirm_changes": true,
@@ -266,11 +266,11 @@
       // they signed in with a one-time password, magic link, or recovery link.
       // "require_current_password": true,
       // Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
-      "max_frequency": "1s",
+      "max_frequency": "60s",
       // Number of characters used in the email OTP.
       "otp_length": 6,
       // Number of seconds before the email OTP expires (defaults to 1 hour).
-      "otp_expiry": 3600,
+      "otp_expiry": 600,
 
       // Use a production-ready SMTP server
       // "smtp": {
@@ -283,13 +283,17 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Code only, no link: new users get "confirmation", returning users "magic_link".
+      "template": {
+        "confirmation": {
+          "subject": "Your DwellDesk sign-in code",
+          "content_path": "./supabase/templates/sign-in-code.html",
+        },
+        "magic_link": {
+          "subject": "Your DwellDesk sign-in code",
+          "content_path": "./supabase/templates/sign-in-code.html",
+        },
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

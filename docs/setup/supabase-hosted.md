@@ -85,9 +85,20 @@ Authentication → Sign In / Providers:
   overrides it.
 - **Test phone numbers and OTPs** (staging only, never prod): e.g. `919999900001=123456`
   (numbers without `+`). These never reach the hook.
-- **Email: disabled.** Staff sign in with phone only.
+- **Email: enabled**, with **Confirm email** on. Staff can sign in with an emailed 6-digit
+  code ([spec](../specs/2026-12-12-email-sign-in/spec.md)). Set **Email OTP expiration**
+  to 600 seconds and OTP length to 6.
+- Authentication → **Emails → Templates**: for both **Confirm signup** and **Magic link**,
+  set the subject to `Your DwellDesk sign-in code` and paste the body of
+  `supabase/templates/sign-in-code.html`. It must contain `{{ .Token }}` (the code) and
+  no link.
+- Authentication → **Emails → SMTP Settings**: Supabase's built-in mailer only sends to
+  your project's team members, a few per hour. That's enough for the team on staging.
+  For anyone else (wardens, pilot owners, and always on prod) turn on **custom SMTP**
+  (e.g. Amazon SES in Mumbai, Brevo, Zoho Mail) with a sender like
+  `DwellDesk <no-reply@your-domain>`.
 - Rate limits (Authentication → Rate Limits): token verifications 15 per 5 minutes,
-  sign-ups/sign-ins 20 per 5 minutes, SMS 30 per hour.
+  sign-ups/sign-ins 20 per 5 minutes, SMS 30 per hour, emails 30 per hour (needs custom SMTP).
 
 Authentication → URL Configuration: set **Site URL** to the staging web address once
 Vercel is set up.

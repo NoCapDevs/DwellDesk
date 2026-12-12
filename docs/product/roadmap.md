@@ -99,6 +99,7 @@ Record decisions that change this roadmap here, newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-12 | Staff can also sign in with an emailed 6-digit code, and owners can invite wardens by email, until a real SMS provider is set up; phone stays | No SMS provider yet; email codes need no DLT |
 | 2026-12-12 | Staff sign-in codes go through a Supabase Send SMS hook in `apps/web` (any Indian provider); Firebase Auth rejected | Firebase Auth has no India data residency and would mean rebuilding sign-in and RLS |
 | 2026-12-11 | Dev runs on local Supabase only; hosted projects are staging + prod in one org; org moves to Supabase Pro before the pilot | Free plan allows 2 projects, pauses idle projects and has no backups (needed for 1.20) |
 | 2026-12-10 | SMS DLT registration deferred; staff sign-in uses Supabase test phone numbers until a provider is set up | Unblock build; real SMS needed before pilot launch (1.21) |

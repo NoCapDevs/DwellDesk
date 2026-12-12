@@ -705,6 +705,7 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string;
+          email: string | null;
           full_name: string | null;
           id: string;
           phone: string | null;
@@ -713,6 +714,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          email?: string | null;
           full_name?: string | null;
           id: string;
           phone?: string | null;
@@ -720,6 +722,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          email?: string | null;
           full_name?: string | null;
           id?: string;
           phone?: string | null;
@@ -870,11 +873,12 @@ export type Database = {
           accepted_at: string | null;
           accepted_by: string | null;
           created_at: string;
+          email: string | null;
           expires_at: string;
           id: string;
           invited_by: string;
           org_id: string;
-          phone: string;
+          phone: string | null;
           property_ids: string[];
           role: Database['public']['Enums']['membership_role'];
           status: Database['public']['Enums']['invite_status'];
@@ -885,11 +889,12 @@ export type Database = {
           accepted_at?: string | null;
           accepted_by?: string | null;
           created_at?: string;
+          email?: string | null;
           expires_at?: string;
           id?: string;
           invited_by: string;
           org_id: string;
-          phone: string;
+          phone?: string | null;
           property_ids?: string[];
           role?: Database['public']['Enums']['membership_role'];
           status?: Database['public']['Enums']['invite_status'];
@@ -899,11 +904,12 @@ export type Database = {
           accepted_at?: string | null;
           accepted_by?: string | null;
           created_at?: string;
+          email?: string | null;
           expires_at?: string;
           id?: string;
           invited_by?: string;
           org_id?: string;
-          phone?: string;
+          phone?: string | null;
           property_ids?: string[];
           role?: Database['public']['Enums']['membership_role'];
           status?: Database['public']['Enums']['invite_status'];
@@ -924,6 +930,7 @@ export type Database = {
       staff_list: {
         Row: {
           created_at: string;
+          email: string | null;
           full_name: string | null;
           membership_id: string;
           org_id: string;
@@ -967,6 +974,11 @@ export type Database = {
         Args: { p_org_id: string; p_phone: string; p_property_ids: string[] };
         Returns: string;
       };
+      invite_staff_email: {
+        Args: { p_email: string; p_org_id: string; p_property_ids: string[] };
+        Returns: string;
+      };
+      is_valid_email: { Args: { p_email: string }; Returns: boolean };
       remove_staff: { Args: { p_membership_id: string }; Returns: undefined };
       require_owner: { Args: { p_org_id: string }; Returns: undefined };
       revoke_staff_invite: { Args: { p_invite_id: string }; Returns: undefined };

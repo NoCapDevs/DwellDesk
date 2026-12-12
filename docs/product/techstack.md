@@ -12,7 +12,7 @@
 | UI | Tailwind CSS + a small set of own components (shadcn/ui as a base is fine) | Fonts: Manrope (headings, numbers), Inter (body) |
 | API | Next.js route handlers / server actions calling `packages/core` | Zod validation at every boundary |
 | Database | Supabase Postgres, region `ap-south-1` (Mumbai) | RLS forced on all org tables |
-| Auth | Supabase Auth, phone OTP for staff; custom hashed link tokens for tenants | OTP via an Indian SMS provider (DLT-registered) |
+| Auth | Supabase Auth, phone OTP for staff (email OTP too until SMS is live); custom hashed link tokens for tenants | OTP via an Indian SMS provider (DLT-registered) |
 | File storage | Supabase Storage, private buckets only | Signed URLs issued by the API |
 | Jobs | `pg_cron` → `pgmq` queue → `apps/worker` (Node) | Idempotent jobs with retries and backoff |
 | Messaging | Transactional outbox table → worker. Phase 1: `wa.me` share links. Phase 1.1: WhatsApp BSP | No direct provider calls inside request handlers |

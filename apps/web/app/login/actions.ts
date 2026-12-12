@@ -6,7 +6,12 @@ import { normalizeIndianPhone, PhoneError } from '@dwelldesk/core';
 import { fail, ok, type ActionResult } from '@/lib/action';
 import { createClient } from '@/lib/supabase/server';
 
-export type LoginState = ActionResult<{ phone: string }> | null;
+/** Where the code was sent: an Indian mobile (+91…) or an email (spec 2026-12-12-email-sign-in). */
+export type CodeTarget = { channel: 'phone'; phone: string } | { channel: 'email'; email: string };
+export type LoginState = ActionResult<CodeTarget> | null;
+
+const EMAIL_ERROR = 'Enter a valid email address';
+const emailSchema = z.string().trim().toLowerCase().pipe(z.email(EMAIL_ERROR).max(254));
 
 function authError(status: number | undefined, fallback: string): ActionResult<never> {
   if (status === 429)
@@ -15,6 +20,20 @@ function authError(status: number | undefined, fallback: string): ActionResult<n
 }
 
 export async function sendCode(_prev: LoginState, form: FormData): Promise<LoginState> {
+  const supabase = await createClient();
+
+  if (form.get('channel') === 'email') {
+    const parsed = emailSchema.safeParse(String(form.get('email') ?? ''));
+    if (!parsed.success) return fail('invalid_email', EMAIL_ERROR, { email: EMAIL_ERROR });
+    const email = parsed.data;
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: true },
+    });
+    if (error) return authError(error.status, "We couldn't send the code. Please try again.");
+    return ok({ channel: 'email', email });
+  }
+
   let phone: string;
   try {
     phone = normalizeIndianPhone(String(form.get('phone') ?? ''));
@@ -22,37 +41,46 @@ export async function sendCode(_prev: LoginState, form: FormData): Promise<Login
     if (e instanceof PhoneError) return fail('invalid_phone', e.message, { phone: e.message });
     throw e;
   }
-
-  const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({ phone, options: { channel: 'sms' } });
   if (error) return authError(error.status, "We couldn't send the code. Please try again.");
-  return ok({ phone });
+  return ok({ channel: 'phone', phone });
 }
 
-const verifySchema = z.object({
-  phone: z.string().regex(/^\+91[6-9]\d{9}$/),
-  code: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code'),
-});
+const codeSchema = z.string().regex(/^\d{6}$/);
+const phoneSchema = z.string().regex(/^\+91[6-9]\d{9}$/);
 
 export async function verifyCode(_prev: LoginState, form: FormData): Promise<LoginState> {
-  const parsed = verifySchema.safeParse({
-    phone: form.get('phone'),
-    code: String(form.get('code') ?? '').replace(/\s/g, ''),
-  });
-  if (!parsed.success) {
+  const code = codeSchema.safeParse(String(form.get('code') ?? '').replace(/\s/g, ''));
+  if (!code.success) {
     return fail('invalid_code', 'Enter the 6-digit code', { code: 'Enter the 6-digit code' });
   }
-  const { phone, code } = parsed.data;
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({ phone, token: code, type: 'sms' });
+  let error: { status?: number | undefined } | null;
+  if (form.get('channel') === 'email') {
+    const email = emailSchema.safeParse(String(form.get('email') ?? ''));
+    if (!email.success) return fail('invalid_email', EMAIL_ERROR);
+    ({ error } = await supabase.auth.verifyOtp({
+      email: email.data,
+      token: code.data,
+      type: 'email',
+    }));
+  } else {
+    const phone = phoneSchema.safeParse(form.get('phone'));
+    if (!phone.success) return fail('invalid_phone', 'Enter a 10-digit Indian mobile number');
+    ({ error } = await supabase.auth.verifyOtp({
+      phone: phone.data,
+      token: code.data,
+      type: 'sms',
+    }));
+  }
   if (error) {
     if (error.status === 429) return authError(429, '');
     const message = "That code didn't match or has expired.";
     return fail('invalid_code', message, { code: message });
   }
 
-  // Join any PG that invited this number (roadmap 1.2). Idempotent.
+  // Join any PG that invited this number or email (roadmap 1.2). Idempotent.
   const { error: acceptError } = await supabase.rpc('accept_staff_invites');
   if (acceptError)
     console.error(JSON.stringify({ msg: 'invites.accept_failed', code: acceptError.code }));

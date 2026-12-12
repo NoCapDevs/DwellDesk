@@ -8,6 +8,8 @@ import { requireOwner } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
 const buildings = z.array(z.uuid()).min(1, 'Pick at least one building');
+const EMAIL_ERROR = 'Enter a valid email address';
+const emailSchema = z.string().trim().toLowerCase().pipe(z.email(EMAIL_ERROR).max(254));
 
 export async function inviteWarden(
   _prev: ActionResult | null,
@@ -15,12 +17,19 @@ export async function inviteWarden(
 ): Promise<ActionResult | null> {
   const ctx = await requireOwner();
   const raw = formObject(form);
-  let phone: string;
-  try {
-    phone = normalizeIndianPhone(String(raw.phone ?? ''));
-  } catch (e) {
-    if (e instanceof PhoneError) return fail('invalid_input', e.message, { phone: e.message });
-    throw e;
+  const byEmail = raw.contact === 'email';
+  let contact: string;
+  if (byEmail) {
+    const email = emailSchema.safeParse(String(raw.email ?? ''));
+    if (!email.success) return fail('invalid_input', EMAIL_ERROR, { email: EMAIL_ERROR });
+    contact = email.data;
+  } else {
+    try {
+      contact = normalizeIndianPhone(String(raw.phone ?? ''));
+    } catch (e) {
+      if (e instanceof PhoneError) return fail('invalid_input', e.message, { phone: e.message });
+      throw e;
+    }
   }
   const parsed = buildings.safeParse(raw.propertyIds ?? []);
   if (!parsed.success) {
@@ -30,11 +39,17 @@ export async function inviteWarden(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc('invite_staff', {
-    p_org_id: ctx.orgId,
-    p_phone: phone,
-    p_property_ids: parsed.data,
-  });
+  const { error } = byEmail
+    ? await supabase.rpc('invite_staff_email', {
+        p_org_id: ctx.orgId,
+        p_email: contact,
+        p_property_ids: parsed.data,
+      })
+    : await supabase.rpc('invite_staff', {
+        p_org_id: ctx.orgId,
+        p_phone: contact,
+        p_property_ids: parsed.data,
+      });
   if (error) return fromDb(error);
   revalidatePath('/owner/staff');
   return ok(undefined);

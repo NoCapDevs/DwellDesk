@@ -24,11 +24,13 @@ export interface Warden {
   membershipId: string;
   name: string | null;
   phone: string | null;
+  email: string | null;
   propertyIds: string[];
 }
 export interface PendingInvite {
   id: string;
-  phone: string;
+  phone: string | null;
+  email: string | null;
   propertyIds: string[];
 }
 
@@ -52,6 +54,10 @@ const safePhone = (p: string | null) => {
   }
 };
 
+/** Phone if they have one, else email. */
+const contactOf = (c: { phone: string | null; email: string | null }) =>
+  c.phone ? safePhone(c.phone) : (c.email ?? '');
+
 export function StaffScreen({
   wardens,
   invites,
@@ -74,8 +80,8 @@ export function StaffScreen({
         {wardens.length === 0 && invites.length === 0 && (
           <Card>
             <p className="text-base">
-              Add your warden&apos;s mobile number. They sign in with it and see only the buildings
-              you pick.
+              Add your warden&apos;s mobile number or email. They sign in with it and see only the
+              buildings you pick.
             </p>
           </Card>
         )}
@@ -85,8 +91,8 @@ export function StaffScreen({
               <button type="button" onClick={() => setEditing(w)} className="w-full text-left">
                 <Card className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-base font-bold">{w.name ?? safePhone(w.phone)}</p>
-                    {w.name && <p className="text-sm text-ink-muted">{safePhone(w.phone)}</p>}
+                    <p className="truncate text-base font-bold">{w.name ?? contactOf(w)}</p>
+                    {w.name && <p className="truncate text-sm text-ink-muted">{contactOf(w)}</p>}
                     <p className="text-sm text-ink-muted">
                       {buildingNames(w.propertyIds, buildings)}
                     </p>
@@ -101,7 +107,7 @@ export function StaffScreen({
               <Card className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-base font-bold">{safePhone(i.phone)}</p>
+                    <p className="truncate text-base font-bold">{contactOf(i)}</p>
                     <p className="text-sm text-ink-muted">
                       {buildingNames(i.propertyIds, buildings)}
                     </p>
@@ -159,27 +165,69 @@ function InviteForm({
   onDone: () => void;
 }) {
   const [state, action, pending] = useActionState<State, FormData>(inviteWarden, null);
+  const [contact, setContact] = useState<'phone' | 'email'>('phone');
   const toast = useToast();
   const e = state && !state.ok ? state.fieldErrors : undefined;
 
   useEffect(() => {
     if (state?.ok) {
-      toast('Warden added. Ask them to sign in with their number.');
+      toast('Warden added. Ask them to sign in with it.');
       onDone();
     }
   }, [state, toast, onDone]);
 
   return (
     <ActionForm action={action} className="space-y-4" noValidate>
-      <TextField
-        name="phone"
-        label="Warden's mobile number"
-        type="tel"
-        inputMode="numeric"
-        leading="+91"
-        placeholder="98765 43210"
-        error={e?.phone}
-      />
+      <fieldset>
+        <legend className="mb-2 text-base font-semibold">How will they sign in?</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {(
+            [
+              ['phone', 'Mobile number'],
+              ['email', 'Email'],
+            ] as const
+          ).map(([value, label]) => (
+            <label
+              key={value}
+              className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface p-2 text-base font-semibold has-[:checked]:border-brand-700 has-[:checked]:bg-brand-100"
+            >
+              <input
+                type="radio"
+                name="contact"
+                value={value}
+                checked={contact === value}
+                onChange={() => setContact(value)}
+                className="sr-only"
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {contact === 'phone' ? (
+        <TextField
+          key="phone"
+          name="phone"
+          label="Warden's mobile number"
+          type="tel"
+          inputMode="numeric"
+          leading="+91"
+          placeholder="98765 43210"
+          error={e?.phone}
+        />
+      ) : (
+        <TextField
+          key="email"
+          name="email"
+          label="Warden's email"
+          type="email"
+          inputMode="email"
+          autoCapitalize="none"
+          autoComplete="off"
+          placeholder="name@example.com"
+          error={e?.email}
+        />
+      )}
       <ChoiceGroup
         name="propertyIds"
         legend="Buildings they look after"
@@ -221,8 +269,8 @@ function EditForm({
   return (
     <div className="space-y-4">
       <p className="text-base">
-        <span className="font-bold">{warden.name ?? safePhone(warden.phone)}</span>
-        {warden.name && <span className="text-ink-muted"> · {safePhone(warden.phone)}</span>}
+        <span className="font-bold">{warden.name ?? contactOf(warden)}</span>
+        {warden.name && <span className="text-ink-muted"> · {contactOf(warden)}</span>}
       </p>
       <ActionForm action={action} className="space-y-4" noValidate>
         <input type="hidden" name="membershipId" value={warden.membershipId} />
