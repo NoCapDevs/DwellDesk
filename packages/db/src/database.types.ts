@@ -513,6 +513,71 @@ export type Database = {
         };
         Relationships: [];
       };
+      bed_assignments: {
+        Row: {
+          bed_id: string;
+          created_at: string;
+          from_date: string;
+          id: string;
+          org_id: string;
+          period: unknown;
+          property_id: string;
+          status: Database['public']['Enums']['assignment_status'];
+          tenancy_id: string;
+          to_date: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bed_id: string;
+          created_at?: string;
+          from_date: string;
+          id?: string;
+          org_id: string;
+          period?: never;
+          property_id: string;
+          status?: Database['public']['Enums']['assignment_status'];
+          tenancy_id: string;
+          to_date?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          bed_id?: string;
+          created_at?: string;
+          from_date?: string;
+          id?: string;
+          org_id?: string;
+          period?: never;
+          property_id?: string;
+          status?: Database['public']['Enums']['assignment_status'];
+          tenancy_id?: string;
+          to_date?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'bed_assignments_org_id_property_id_bed_id_fkey';
+            columns: ['org_id', 'property_id', 'bed_id'];
+            isOneToOne: false;
+            referencedRelation: 'bed_status';
+            referencedColumns: ['org_id', 'property_id', 'bed_id'];
+          },
+          {
+            foreignKeyName: 'bed_assignments_org_id_property_id_bed_id_fkey';
+            columns: ['org_id', 'property_id', 'bed_id'];
+            isOneToOne: false;
+            referencedRelation: 'beds';
+            referencedColumns: ['org_id', 'property_id', 'id'];
+          },
+          {
+            foreignKeyName: 'bed_assignments_org_id_property_id_tenancy_id_fkey';
+            columns: ['org_id', 'property_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancies';
+            referencedColumns: ['org_id', 'property_id', 'id'];
+          },
+        ];
+      };
       beds: {
         Row: {
           blocked: boolean;
@@ -925,8 +990,175 @@ export type Database = {
           },
         ];
       };
+      tenancies: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          id: string;
+          join_date: string;
+          move_out_date: string | null;
+          org_id: string;
+          property_id: string;
+          status: Database['public']['Enums']['tenancy_status'];
+          tenant_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          join_date: string;
+          move_out_date?: string | null;
+          org_id: string;
+          property_id: string;
+          status?: Database['public']['Enums']['tenancy_status'];
+          tenant_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          join_date?: string;
+          move_out_date?: string | null;
+          org_id?: string;
+          property_id?: string;
+          status?: Database['public']['Enums']['tenancy_status'];
+          tenant_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'tenancies_org_id_property_id_fkey';
+            columns: ['org_id', 'property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['org_id', 'id'];
+          },
+          {
+            foreignKeyName: 'tenancies_org_id_tenant_id_fkey';
+            columns: ['org_id', 'tenant_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenants';
+            referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
+      tenancy_terms: {
+        Row: {
+          add_ons: NonNullable<Json>;
+          created_at: string;
+          created_by: string;
+          effective_from: string;
+          id: string;
+          monthly_rent: number;
+          org_id: string;
+          tenancy_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          add_ons?: NonNullable<Json>;
+          created_at?: string;
+          created_by: string;
+          effective_from: string;
+          id?: string;
+          monthly_rent: number;
+          org_id: string;
+          tenancy_id: string;
+        };
+        Update: {
+          add_ons?: NonNullable<Json>;
+          created_at?: string;
+          created_by?: string;
+          effective_from?: string;
+          id?: string;
+          monthly_rent?: number;
+          org_id?: string;
+          tenancy_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'tenancy_terms_org_id_tenancy_id_fkey';
+            columns: ['org_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancies';
+            referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
+      tenants: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          email: string | null;
+          full_name: string;
+          id: string;
+          org_id: string;
+          phone: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          email?: string | null;
+          full_name: string;
+          id?: string;
+          org_id: string;
+          phone: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          email?: string | null;
+          full_name?: string;
+          id?: string;
+          org_id?: string;
+          phone?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'tenants_org_id_fkey';
+            columns: ['org_id'];
+            isOneToOne: false;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
     Views: {
+      bed_status: {
+        Row: {
+          bed_id: string;
+          in_bed_since: string | null;
+          join_date: string | null;
+          joining_on: string | null;
+          label: string;
+          leaving_on: string | null;
+          next_tenancy_id: string | null;
+          next_tenant_name: string | null;
+          org_id: string;
+          property_id: string;
+          room_id: string;
+          status: string | null;
+          tenancy_id: string | null;
+          tenant_name: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'beds_org_id_property_id_room_id_fkey';
+            columns: ['org_id', 'property_id', 'room_id'];
+            isOneToOne: false;
+            referencedRelation: 'rooms';
+            referencedColumns: ['org_id', 'property_id', 'id'];
+          },
+        ];
+      };
       staff_list: {
         Row: {
           created_at: string;
@@ -957,13 +1189,35 @@ export type Database = {
         Args: { p_floor_name: string; p_property_id: string; p_rooms: Json };
         Returns: Json;
       };
+      add_tenant: {
+        Args: {
+          p_add_ons?: Json;
+          p_bed_id: string;
+          p_email: string;
+          p_full_name: string;
+          p_join_date: string;
+          p_monthly_rent: number;
+          p_phone: string;
+        };
+        Returns: string;
+      };
       assert_properties_in_org: {
         Args: { p_org_id: string; p_property_ids: string[] };
         Returns: undefined;
       };
+      assert_rent: { Args: { p_add_ons: Json; p_monthly_rent: number }; Returns: undefined };
       auth_is_owner: { Args: { p_org_id: string }; Returns: boolean };
       auth_org_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
       auth_property_ids: { Args: { p_org_id: string }; Returns: string[] };
+      change_rent: {
+        Args: {
+          p_add_ons?: Json;
+          p_effective_from: string;
+          p_monthly_rent: number;
+          p_tenancy_id: string;
+        };
+        Returns: string;
+      };
       create_organization: { Args: { p_name: string }; Returns: string };
       create_property: {
         Args: { p_address: string; p_city: string; p_name: string; p_org_id: string };
@@ -979,13 +1233,40 @@ export type Database = {
         Returns: string;
       };
       is_valid_email: { Args: { p_email: string }; Returns: boolean };
+      move_tenant: {
+        Args: { p_from: string; p_new_bed_id: string; p_tenancy_id: string };
+        Returns: string;
+      };
       remove_staff: { Args: { p_membership_id: string }; Returns: undefined };
       require_owner: { Args: { p_org_id: string }; Returns: undefined };
       revoke_staff_invite: { Args: { p_invite_id: string }; Returns: undefined };
+      set_move_out: { Args: { p_date: string; p_tenancy_id: string }; Returns: undefined };
       set_staff_properties: {
         Args: { p_membership_id: string; p_property_ids: string[] };
         Returns: undefined;
       };
+      tenancy_for_owner: {
+        Args: { p_tenancy_id: string };
+        Returns: {
+          created_at: string;
+          created_by: string;
+          id: string;
+          join_date: string;
+          move_out_date: string | null;
+          org_id: string;
+          property_id: string;
+          status: Database['public']['Enums']['tenancy_status'];
+          tenant_id: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'tenancies';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      today_ist: { Args: Record<PropertyKey, never>; Returns: string };
       uuid_v7: { Args: Record<PropertyKey, never>; Returns: string };
       write_audit: {
         Args: {
@@ -999,11 +1280,13 @@ export type Database = {
       };
     };
     Enums: {
+      assignment_status: 'reserved' | 'active' | 'cancelled';
       billing_mode: 'calendar' | 'anniversary';
       invite_status: 'pending' | 'accepted' | 'revoked';
       late_fee_kind: 'none' | 'flat' | 'per_day';
       membership_role: 'owner' | 'warden';
       membership_status: 'active' | 'revoked';
+      tenancy_status: 'pending' | 'active' | 'cancelled';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -1115,11 +1398,13 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      assignment_status: ['reserved', 'active', 'cancelled'],
       billing_mode: ['calendar', 'anniversary'],
       invite_status: ['pending', 'accepted', 'revoked'],
       late_fee_kind: ['none', 'flat', 'per_day'],
       membership_role: ['owner', 'warden'],
       membership_status: ['active', 'revoked'],
+      tenancy_status: ['pending', 'active', 'cancelled'],
     },
   },
 } as const;

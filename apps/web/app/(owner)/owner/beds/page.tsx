@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Card } from '@dwelldesk/ui';
-import { countBeds, loadFloors, RoomList } from '@/components/RoomList';
+import { BedBoard } from '@/components/BedBoard';
+import { businessToday, loadBoard, loadTenantDetails } from '@/lib/bed-board';
 import { requireOwner } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 import { AddRooms } from './AddRooms';
+import { addTenant, changeRent, moveTenant, setLeaving } from './tenant-actions';
 
 export const metadata: Metadata = { title: 'Beds' };
 
@@ -22,16 +24,15 @@ export default async function OwnerBedsPage() {
   }
 
   const supabase = await createClient();
-  const floors = await loadFloors(supabase, ctx.current.id);
-  const { rooms, beds } = countBeds(floors);
+  const today = businessToday();
+  const floors = await loadBoard(supabase, ctx.current.id);
+  const details = await loadTenantDetails(supabase, floors, true, today);
 
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-extrabold text-brand-900">Rooms and beds</h1>
-        <p className="text-base text-ink-muted">
-          {rooms} rooms · {beds} beds
-        </p>
+        <h1 className="text-2xl font-extrabold text-brand-900">Beds</h1>
+        <p className="text-base text-ink-muted">Tap a bed to add a tenant or see who stays.</p>
       </div>
       {floors.length === 0 ? (
         <Card>
@@ -40,7 +41,12 @@ export default async function OwnerBedsPage() {
           </p>
         </Card>
       ) : (
-        <RoomList floors={floors} />
+        <BedBoard
+          floors={floors}
+          today={today}
+          details={details}
+          actions={{ addTenant, changeRent, moveTenant, setLeaving }}
+        />
       )}
       <AddRooms floorNames={floors.map((f) => f.name)} openInitially={floors.length === 0} />
     </div>

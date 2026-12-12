@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import { Card } from '@dwelldesk/ui';
-import { countBeds, loadFloors, RoomList } from '@/components/RoomList';
+import { BedBoard } from '@/components/BedBoard';
+import { businessToday, loadBoard, loadTenantDetails } from '@/lib/bed-board';
 import { requireWarden } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: 'Beds' };
 
-/** Read-only for wardens. RLS returns only assigned buildings. */
+/** Read-only for wardens, no rent. RLS returns only assigned buildings. */
 export default async function WardenBedsPage() {
   const ctx = await requireWarden();
   if (!ctx.current) {
@@ -17,18 +18,14 @@ export default async function WardenBedsPage() {
     );
   }
   const supabase = await createClient();
-  const floors = await loadFloors(supabase, ctx.current.id);
-  const { rooms, beds } = countBeds(floors);
+  const today = businessToday();
+  const floors = await loadBoard(supabase, ctx.current.id);
+  const details = await loadTenantDetails(supabase, floors, false, today);
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-extrabold text-brand-900">Rooms and beds</h1>
-        <p className="text-base text-ink-muted">
-          {rooms} rooms · {beds} beds
-        </p>
-      </div>
-      <RoomList floors={floors} />
+      <h1 className="text-2xl font-extrabold text-brand-900">Beds</h1>
+      <BedBoard floors={floors} today={today} details={details} />
     </div>
   );
 }

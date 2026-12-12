@@ -1,0 +1,490 @@
+'use client';
+
+import { useActionState, useEffect, useMemo, useState } from 'react';
+import { formatDate, formatINR, formatPhone, type LocalDate } from '@dwelldesk/core';
+import { Card, PrimaryButton, SecondaryButton, Sheet, StatusPill, useToast } from '@dwelldesk/ui';
+import { ActionForm } from '@/components/ActionForm';
+import { FormError, TextField } from '@/components/fields';
+import type { ActionResult } from '@/lib/action';
+import type { TenantDetail } from '@/lib/bed-board';
+import {
+  allBeds,
+  countBoard,
+  filterBoard,
+  statusLabel,
+  type BoardBed,
+  type BoardFilter,
+  type BoardFloor,
+} from '@/lib/bed-board-model';
+
+type State = ActionResult | null;
+type Action = (prev: State, form: FormData) => Promise<State>;
+
+export interface OwnerActions {
+  addTenant: Action;
+  changeRent: Action;
+  moveTenant: Action;
+  setLeaving: Action;
+}
+
+const FILTERS: { value: BoardFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'empty', label: 'Empty' },
+  { value: 'leaving', label: 'Leaving' },
+  { value: 'new', label: 'New' },
+];
+
+const safePhone = (p: string) => {
+  try {
+    return formatPhone(p);
+  } catch {
+    return p;
+  }
+};
+
+/**
+ * Bed board (spec docs/specs/2026-12-12-bed-board). Owners get `actions` and `details`
+ * with rent; wardens get a read-only board with phones only.
+ */
+export function BedBoard({
+  floors,
+  today,
+  details,
+  actions,
+}: {
+  floors: BoardFloor[];
+  today: LocalDate;
+  details: Record<string, TenantDetail>;
+  actions?: OwnerActions;
+}) {
+  const [filter, setFilter] = useState<BoardFilter>('all');
+  const [selected, setSelected] = useState<BoardBed | null>(null);
+  const counts = useMemo(() => countBoard(floors), [floors]);
+  const shown = useMemo(() => filterBoard(floors, filter, today), [floors, filter, today]);
+  const roomOf = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const f of floors) for (const r of f.rooms) for (const b of r.beds) m.set(b.id, r.name);
+    return m;
+  }, [floors]);
+  const bedName = (b: BoardBed) => `Room ${roomOf.get(b.id) ?? ''} · ${b.label}`;
+
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-2">
+        {[
+          ['Empty', counts.empty],
+          ['Leaving', counts.leaving],
+          ['Occupied', counts.occupied],
+        ].map(([label, n]) => (
+          <Card key={label} className="p-3 text-center">
+            <p className="num text-2xl font-extrabold text-brand-900">{n}</p>
+            <p className="text-sm text-ink-muted">{label}</p>
+          </Card>
+        ))}
+      </div>
+
+      <div role="group" aria-label="Show beds" className="flex gap-2 overflow-x-auto pb-1">
+        {FILTERS.map((f) => (
+          <button
+            key={f.value}
+            type="button"
+            aria-pressed={filter === f.value}
+            onClick={() => setFilter(f.value)}
+            className="min-h-tap shrink-0 rounded-full border border-line bg-surface px-4 text-base font-semibold aria-pressed:border-brand-700 aria-pressed:bg-brand-100 aria-pressed:text-brand-900"
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {shown.length === 0 && (
+        <Card>
+          <p className="text-base">No beds here right now.</p>
+        </Card>
+      )}
+
+      {shown.map((floor) => (
+        <section key={floor.id} aria-labelledby={`floor-${floor.id}`} className="space-y-2">
+          <h2 id={`floor-${floor.id}`} className="text-lg font-bold text-brand-900">
+            {floor.name}
+          </h2>
+          {floor.rooms.map((room) => (
+            <Card key={room.id} className="p-3">
+              <p className="num mb-2 text-base font-bold">Room {room.name}</p>
+              <ul className="space-y-2">
+                {room.beds.map((b) => {
+                  const s = statusLabel(b);
+                  const clickable = Boolean(actions) || b.tenancyId !== null;
+                  const body = (
+                    <span className="flex min-h-12 items-center justify-between gap-2">
+                      <span className="min-w-0">
+                        <span className="block text-base font-semibold">Bed {b.label}</span>
+                        <span className="block truncate text-sm text-ink-muted">
+                          {b.tenantName ?? (b.nextTenantName ? `Next: ${b.nextTenantName}` : '')}
+                        </span>
+                      </span>
+                      <StatusPill tone={s.tone}>{s.text}</StatusPill>
+                    </span>
+                  );
+                  return (
+                    <li key={b.id}>
+                      {clickable && b.status !== 'blocked' ? (
+                        <button
+                          type="button"
+                          onClick={() => setSelected(b)}
+                          aria-label={`Room ${room.name} bed ${b.label}, ${s.text}${b.tenantName ? `, ${b.tenantName}` : ''}`}
+                          className="w-full rounded-xl px-2 text-left hover:bg-ground"
+                        >
+                          {body}
+                        </button>
+                      ) : (
+                        <div className="px-2">{body}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
+          ))}
+        </section>
+      ))}
+
+      <Sheet
+        open={selected !== null}
+        onClose={() => setSelected(null)}
+        title={selected ? bedName(selected) : ''}
+      >
+        {selected &&
+          (selected.tenancyId ? (
+            <TenantPanel
+              key={selected.id}
+              bed={selected}
+              detail={details[selected.tenancyId]}
+              actions={actions}
+              today={today}
+              freeBeds={allBeds(floors)
+                .filter((b) => b.status === 'vacant')
+                .map((b) => ({ id: b.id, name: bedName(b) }))}
+              onDone={() => setSelected(null)}
+            />
+          ) : actions ? (
+            <AddTenantForm
+              key={selected.id}
+              bed={selected}
+              action={actions.addTenant}
+              today={today}
+              onDone={() => setSelected(null)}
+            />
+          ) : null)}
+      </Sheet>
+    </>
+  );
+}
+
+function useDone(state: State, message: string, onDone: () => void) {
+  const toast = useToast();
+  useEffect(() => {
+    if (state?.ok) {
+      toast(message);
+      onDone();
+    }
+  }, [state, message, toast, onDone]);
+}
+
+function MoneyField(props: {
+  name: string;
+  label: string;
+  hint?: string;
+  error?: string | undefined;
+  defaultValue?: string;
+}) {
+  return <TextField inputMode="numeric" leading="₹" placeholder="0" {...props} />;
+}
+
+function AddTenantForm({
+  bed,
+  action,
+  today,
+  onDone,
+}: {
+  bed: BoardBed;
+  action: Action;
+  today: LocalDate;
+  onDone: () => void;
+}) {
+  const [state, formAction, pending] = useActionState<State, FormData>(action, null);
+  useDone(state, 'Tenant added', onDone);
+  const e = state && !state.ok ? state.fieldErrors : undefined;
+  return (
+    <ActionForm action={formAction} className="space-y-4" noValidate>
+      <input type="hidden" name="bedId" value={bed.id} />
+      {bed.status === 'reserved' && bed.joiningOn && (
+        <p className="text-base text-ink-muted">
+          {bed.nextTenantName} joins on {formatDate(bed.joiningOn)}. A stay here must end before
+          then.
+        </p>
+      )}
+      <TextField name="name" label="Tenant's name" autoComplete="off" error={e?.name} />
+      <TextField
+        name="phone"
+        label="Mobile number"
+        type="tel"
+        inputMode="numeric"
+        leading="+91"
+        placeholder="98765 43210"
+        error={e?.phone}
+      />
+      <TextField
+        name="joinDate"
+        label="Joining date"
+        type="date"
+        defaultValue={today}
+        error={e?.joinDate}
+      />
+      <MoneyField name="rent" label="Monthly rent" error={e?.rent} />
+      <MoneyField
+        name="food"
+        label="Food per month"
+        hint="Leave empty if not taken"
+        error={e?.food}
+      />
+      <FormError message={state && !state.ok && !e ? state.error.message : null} />
+      <PrimaryButton type="submit" disabled={pending}>
+        {pending ? 'Adding…' : 'Add tenant'}
+      </PrimaryButton>
+    </ActionForm>
+  );
+}
+
+type Mode = 'view' | 'rent' | 'move' | 'leave';
+
+function TenantPanel({
+  bed,
+  detail,
+  actions,
+  today,
+  freeBeds,
+  onDone,
+}: {
+  bed: BoardBed;
+  detail: TenantDetail | undefined;
+  actions: OwnerActions | undefined;
+  today: LocalDate;
+  freeBeds: { id: string; name: string }[];
+  onDone: () => void;
+}) {
+  const [mode, setMode] = useState<Mode>('view');
+  const rent = detail?.rent ?? null;
+  const food = rent?.addOns.find((a) => a.code === 'food');
+
+  if (mode === 'rent' && actions) {
+    return (
+      <ChangeRentForm
+        tenancyId={bed.tenancyId!}
+        action={actions.changeRent}
+        today={today}
+        onDone={onDone}
+      />
+    );
+  }
+  if (mode === 'move' && actions) {
+    return (
+      <MoveForm
+        tenancyId={bed.tenancyId!}
+        action={actions.moveTenant}
+        today={today}
+        beds={freeBeds}
+        onDone={onDone}
+      />
+    );
+  }
+  if (mode === 'leave' && actions) {
+    return <LeavingForm bed={bed} action={actions.setLeaving} today={today} onDone={onDone} />;
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-1">
+        <p className="text-xl font-bold">{bed.tenantName}</p>
+        {detail?.phone && (
+          <a href={`tel:${detail.phone}`} className="block text-base font-semibold text-brand-700">
+            {safePhone(detail.phone)}
+          </a>
+        )}
+        {bed.joinDate && (
+          <p className="text-base text-ink-muted">
+            Joined {formatDate(bed.joinDate, true)}
+            {bed.inBedSince && bed.inBedSince !== bed.joinDate
+              ? ` · in this bed since ${formatDate(bed.inBedSince)}`
+              : ''}
+          </p>
+        )}
+        {bed.leavingOn && (
+          <p className="text-base font-semibold text-status-notice">
+            Leaving {formatDate(bed.leavingOn, true)}
+          </p>
+        )}
+      </div>
+
+      {rent && (
+        <Card className="space-y-1 p-3">
+          <p className="text-base">
+            Rent <span className="num font-bold">{formatINR(rent.monthlyRent)}</span> a month
+          </p>
+          {food && (
+            <p className="text-base">
+              Food <span className="num font-bold">{formatINR(food.monthlyAmount)}</span> a month
+            </p>
+          )}
+          {rent.next && (
+            <p className="text-sm text-ink-muted">
+              From {formatDate(rent.next.from)}: {formatINR(rent.next.monthlyRent)}
+            </p>
+          )}
+        </Card>
+      )}
+
+      {actions && (
+        <div className="space-y-2">
+          <SecondaryButton className="w-full" onClick={() => setMode('rent')}>
+            Change rent
+          </SecondaryButton>
+          <SecondaryButton className="w-full" onClick={() => setMode('move')}>
+            Move to another bed
+          </SecondaryButton>
+          <SecondaryButton className="w-full" onClick={() => setMode('leave')}>
+            {bed.leavingOn ? 'Change leaving date' : 'Set leaving date'}
+          </SecondaryButton>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ChangeRentForm({
+  tenancyId,
+  action,
+  today,
+  onDone,
+}: {
+  tenancyId: string;
+  action: Action;
+  today: LocalDate;
+  onDone: () => void;
+}) {
+  const [state, formAction, pending] = useActionState<State, FormData>(action, null);
+  useDone(state, 'Rent updated', onDone);
+  const e = state && !state.ok ? state.fieldErrors : undefined;
+  return (
+    <ActionForm action={formAction} className="space-y-4" noValidate>
+      <input type="hidden" name="tenancyId" value={tenancyId} />
+      <MoneyField name="rent" label="New monthly rent" error={e?.rent} />
+      <MoneyField
+        name="food"
+        label="Food per month"
+        hint="Leave empty if not taken"
+        error={e?.food}
+      />
+      <TextField name="from" label="From" type="date" defaultValue={today} error={e?.from} />
+      <p className="text-sm text-ink-muted">The old rent stays on record for earlier months.</p>
+      <FormError message={state && !state.ok && !e ? state.error.message : null} />
+      <PrimaryButton type="submit" disabled={pending}>
+        {pending ? 'Saving…' : 'Save new rent'}
+      </PrimaryButton>
+    </ActionForm>
+  );
+}
+
+function MoveForm({
+  tenancyId,
+  action,
+  today,
+  beds,
+  onDone,
+}: {
+  tenancyId: string;
+  action: Action;
+  today: LocalDate;
+  beds: { id: string; name: string }[];
+  onDone: () => void;
+}) {
+  const [state, formAction, pending] = useActionState<State, FormData>(action, null);
+  useDone(state, 'Tenant moved', onDone);
+  const e = state && !state.ok ? state.fieldErrors : undefined;
+  if (beds.length === 0) return <p className="text-base">There are no empty beds to move to.</p>;
+  return (
+    <ActionForm action={formAction} className="space-y-4" noValidate>
+      <input type="hidden" name="tenancyId" value={tenancyId} />
+      <label className="block">
+        <span className="mb-1 block text-base font-semibold">Move to</span>
+        <select
+          name="bedId"
+          defaultValue=""
+          className="min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-lg"
+        >
+          <option value="" disabled>
+            Pick an empty bed
+          </option>
+          {beds.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
+          ))}
+        </select>
+        {e?.bedId && <span className="mt-1 block text-base text-danger">{e.bedId}</span>}
+      </label>
+      <TextField name="from" label="Moving on" type="date" defaultValue={today} error={e?.from} />
+      <FormError message={state && !state.ok && !e ? state.error.message : null} />
+      <PrimaryButton type="submit" disabled={pending}>
+        {pending ? 'Moving…' : 'Move tenant'}
+      </PrimaryButton>
+    </ActionForm>
+  );
+}
+
+function LeavingForm({
+  bed,
+  action,
+  today,
+  onDone,
+}: {
+  bed: BoardBed;
+  action: Action;
+  today: LocalDate;
+  onDone: () => void;
+}) {
+  const [state, formAction, pending] = useActionState<State, FormData>(action, null);
+  useDone(state, 'Leaving date saved', onDone);
+  const e = state && !state.ok ? state.fieldErrors : undefined;
+  return (
+    <div className="space-y-4">
+      <ActionForm action={formAction} className="space-y-4" noValidate>
+        <input type="hidden" name="tenancyId" value={bed.tenancyId!} />
+        <TextField
+          name="date"
+          label="Last day in the bed"
+          type="date"
+          defaultValue={bed.leavingOn ?? today}
+          error={e?.date}
+        />
+        <FormError message={state && !state.ok && !e ? state.error.message : null} />
+        <PrimaryButton type="submit" disabled={pending}>
+          {pending ? 'Saving…' : 'Save leaving date'}
+        </PrimaryButton>
+      </ActionForm>
+      {bed.leavingOn && (
+        <ActionForm action={formAction}>
+          <input type="hidden" name="tenancyId" value={bed.tenancyId!} />
+          <input type="hidden" name="date" value="" />
+          <button
+            type="submit"
+            disabled={pending}
+            className="min-h-tap text-base font-semibold text-danger"
+          >
+            They&apos;re not leaving
+          </button>
+        </ActionForm>
+      )}
+    </div>
+  );
+}

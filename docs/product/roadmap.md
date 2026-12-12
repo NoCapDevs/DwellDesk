@@ -37,11 +37,11 @@
 ### Property
 - [ ] **1.3 Property setup.** Properties (address, city, UPI ID, billing mode, due day, notice days, lock-in, late-fee rule), floors, rooms, beds, bulk add.
   *Done when:* a 30-bed building is set up in under 10 minutes.
-- [ ] **1.4 Bed board.** Bed status view; owner bed map by floor with filters (empty, leaving, new, rent due); warden list view.
+- [ ] **1.4 Bed board.** Bed status view; owner bed map by floor with filters (empty, leaving, new, rent due); warden list view. _Done except the "rent due" filter, which waits for invoices (1.11)._
   *Done when:* status is correct for every combination of assignment and tenancy state.
 
 ### Tenants
-- [ ] **1.5 Tenancy model.** `tenants`, `tenancies`, `bed_assignments` with exclusion constraint, `tenancy_terms`.
+- [x] **1.5 Tenancy model.** `tenants`, `tenancies`, `bed_assignments` with exclusion constraint, `tenancy_terms`.
   *Done when:* double-booking a bed fails at the DB; rent changes create new terms.
 - [ ] **1.6 Import existing tenants.** Add one by one or paste from a sheet: name, phone, bed, join date, rent, deposit held, current dues.
   *Done when:* 25 existing tenants import with correct opening balances and deposits.

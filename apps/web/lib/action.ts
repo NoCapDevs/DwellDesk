@@ -29,12 +29,13 @@ export function fromZod(error: z.ZodError): ActionResult<never> {
 
 /**
  * Database errors → plain words. Our SQL functions raise user-facing messages with codes
- * 22023 / P0002 / 23505; everything else gets a safe generic message (no internals leak).
+ * 22023 / P0002 / 23505 / 23P01; everything else gets a safe generic message (no internals leak).
  */
 export function fromDb(error: PostgrestError): ActionResult<never> {
   switch (error.code) {
     case '22023':
     case 'P0002':
+    case '23P01': // overlapping bed stays; our functions raise a plain message
       return fail(error.code, error.message);
     case '23505':
       return fail(
