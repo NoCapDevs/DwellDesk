@@ -733,6 +733,49 @@ export type Database = {
           },
         ];
       };
+      consents: {
+        Row: {
+          accepted_at: string;
+          id: string;
+          notice_version: string;
+          org_id: string;
+          rules_text: string | null;
+          tenancy_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string;
+          id?: string;
+          notice_version: string;
+          org_id: string;
+          rules_text?: string | null;
+          tenancy_id: string;
+        };
+        Update: {
+          accepted_at?: string;
+          id?: string;
+          notice_version?: string;
+          org_id?: string;
+          rules_text?: string | null;
+          tenancy_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'consents_org_id_tenancy_id_fkey';
+            columns: ['org_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancies';
+            referencedColumns: ['org_id', 'id'];
+          },
+          {
+            foreignKeyName: 'consents_org_id_tenancy_id_fkey';
+            columns: ['org_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancy_balances';
+            referencedColumns: ['org_id', 'tenancy_id'];
+          },
+        ];
+      };
       deposit_ledger: {
         Row: {
           amount: number;
@@ -821,6 +864,141 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'properties';
             referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
+      id_documents: {
+        Row: {
+          content_type: string | null;
+          created_at: string;
+          doc_type: Database['public']['Enums']['id_doc_type'];
+          id: string;
+          org_id: string;
+          reject_reason: string | null;
+          size_bytes: number | null;
+          status: Database['public']['Enums']['id_doc_status'];
+          storage_path: string;
+          tenancy_id: string;
+          uploaded_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          content_type?: string | null;
+          created_at?: string;
+          doc_type: Database['public']['Enums']['id_doc_type'];
+          id?: string;
+          org_id: string;
+          reject_reason?: string | null;
+          size_bytes?: number | null;
+          status?: Database['public']['Enums']['id_doc_status'];
+          storage_path: string;
+          tenancy_id: string;
+          uploaded_at?: string | null;
+        };
+        Update: {
+          content_type?: string | null;
+          created_at?: string;
+          doc_type?: Database['public']['Enums']['id_doc_type'];
+          id?: string;
+          org_id?: string;
+          reject_reason?: string | null;
+          size_bytes?: number | null;
+          status?: Database['public']['Enums']['id_doc_status'];
+          storage_path?: string;
+          tenancy_id?: string;
+          uploaded_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'id_documents_org_id_tenancy_id_fkey';
+            columns: ['org_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancies';
+            referencedColumns: ['org_id', 'id'];
+          },
+          {
+            foreignKeyName: 'id_documents_org_id_tenancy_id_fkey';
+            columns: ['org_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancy_balances';
+            referencedColumns: ['org_id', 'tenancy_id'];
+          },
+        ];
+      };
+      invites: {
+        Row: {
+          bed_id: string;
+          created_at: string;
+          created_by: string;
+          created_role: string;
+          deposit: number | null;
+          expires_at: string;
+          id: string;
+          join_date: string;
+          monthly_rent: number | null;
+          org_id: string;
+          property_id: string;
+          revoked_at: string | null;
+          tenancy_id: string | null;
+          token_hash: string;
+          used_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          bed_id: string;
+          created_at?: string;
+          created_by: string;
+          created_role: string;
+          deposit?: number | null;
+          expires_at: string;
+          id?: string;
+          join_date: string;
+          monthly_rent?: number | null;
+          org_id: string;
+          property_id: string;
+          revoked_at?: string | null;
+          tenancy_id?: string | null;
+          token_hash: string;
+          used_at?: string | null;
+        };
+        Update: {
+          bed_id?: string;
+          created_at?: string;
+          created_by?: string;
+          created_role?: string;
+          deposit?: number | null;
+          expires_at?: string;
+          id?: string;
+          join_date?: string;
+          monthly_rent?: number | null;
+          org_id?: string;
+          property_id?: string;
+          revoked_at?: string | null;
+          tenancy_id?: string | null;
+          token_hash?: string;
+          used_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'invites_org_id_property_id_fkey';
+            columns: ['org_id', 'property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['org_id', 'id'];
+          },
+          {
+            foreignKeyName: 'invites_org_id_tenancy_id_fkey';
+            columns: ['org_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancies';
+            referencedColumns: ['org_id', 'id'];
+          },
+          {
+            foreignKeyName: 'invites_org_id_tenancy_id_fkey';
+            columns: ['org_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancy_balances';
+            referencedColumns: ['org_id', 'tenancy_id'];
           },
         ];
       };
@@ -1227,6 +1405,7 @@ export type Database = {
           billing_mode: Database['public']['Enums']['billing_mode'] | null;
           created_at: string;
           due_day: number;
+          house_rules: string | null;
           late_fee_amount: number;
           late_fee_cap: number | null;
           late_fee_grace_days: number;
@@ -1244,6 +1423,7 @@ export type Database = {
           billing_mode?: Database['public']['Enums']['billing_mode'] | null;
           created_at?: string;
           due_day?: number;
+          house_rules?: string | null;
           late_fee_amount?: number;
           late_fee_cap?: number | null;
           late_fee_grace_days?: number;
@@ -1260,6 +1440,7 @@ export type Database = {
           billing_mode?: Database['public']['Enums']['billing_mode'] | null;
           created_at?: string;
           due_day?: number;
+          house_rules?: string | null;
           late_fee_amount?: number;
           late_fee_cap?: number | null;
           late_fee_grace_days?: number;
@@ -1807,6 +1988,10 @@ export type Database = {
         };
         Returns: string;
       };
+      approve_tenancy: {
+        Args: { p_deposit?: number; p_monthly_rent: number; p_tenancy_id: string };
+        Returns: undefined;
+      };
       assert_properties_in_org: {
         Args: { p_org_id: string; p_property_ids: string[] };
         Returns: undefined;
@@ -1816,6 +2001,7 @@ export type Database = {
       auth_is_owner: { Args: { p_org_id: string }; Returns: boolean };
       auth_org_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
       auth_property_ids: { Args: { p_org_id: string }; Returns: string[] };
+      cancel_application: { Args: { p_tenancy_id: string }; Returns: undefined };
       cancel_line: { Args: { p_line_id: string; p_reason: string }; Returns: string };
       change_rent: {
         Args: {
@@ -1827,6 +2013,15 @@ export type Database = {
         Returns: string;
       };
       clean_complaint_note: { Args: { p_max: number; p_note: string }; Returns: string };
+      create_invite: {
+        Args: {
+          p_bed_id: string;
+          p_deposit?: number;
+          p_join_date: string;
+          p_monthly_rent?: number;
+        };
+        Returns: string;
+      };
       create_organization: { Args: { p_name: string }; Returns: string };
       create_property: {
         Args: { p_address: string; p_city: string; p_name: string; p_org_id: string };
@@ -1849,7 +2044,39 @@ export type Database = {
       deposit_held: { Args: { p_tenancy_id: string }; Returns: number };
       dismiss_notice_request: { Args: { p_tenancy_id: string }; Returns: undefined };
       ensure_audit_partition: { Args: { p_month: string }; Returns: undefined };
+      id_upload_allowed: { Args: { p_name: string }; Returns: boolean };
+      id_upload_slot: {
+        Args: { p_doc_type: Database['public']['Enums']['id_doc_type']; p_token: string };
+        Returns: Json;
+      };
+      id_view_allowed: { Args: { p_name: string }; Returns: boolean };
       import_tenants: { Args: { p_property_id: string; p_rows: Json }; Returns: number };
+      invite_for_token: {
+        Args: { p_token: string };
+        Returns: {
+          bed_id: string;
+          created_at: string;
+          created_by: string;
+          created_role: string;
+          deposit: number | null;
+          expires_at: string;
+          id: string;
+          join_date: string;
+          monthly_rent: number | null;
+          org_id: string;
+          property_id: string;
+          revoked_at: string | null;
+          tenancy_id: string | null;
+          token_hash: string;
+          used_at: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'invites';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       invite_staff: {
         Args: { p_org_id: string; p_phone: string; p_property_ids: string[] };
         Returns: string;
@@ -1859,15 +2086,43 @@ export type Database = {
         Returns: string;
       };
       is_valid_email: { Args: { p_email: string }; Returns: boolean };
+      join_view: { Args: { p_token: string }; Returns: Json };
       link_token_for: {
         Args: { p_org_id: string; p_tenancy_id: string; p_version: number };
         Returns: string;
       };
+      log_id_view: { Args: { p_doc_id: string }; Returns: string };
+      mark_id_uploaded: { Args: { p_doc_id: string; p_token: string }; Returns: undefined };
       move_tenant: {
         Args: { p_from: string; p_new_bed_id: string; p_tenancy_id: string };
         Returns: string;
       };
       note_reminders: { Args: { p_tenancy_ids: string[] }; Returns: undefined };
+      pending_tenancy_for_owner: {
+        Args: { p_tenancy_id: string };
+        Returns: {
+          bill_from: string | null;
+          created_at: string;
+          created_by: string;
+          id: string;
+          join_date: string;
+          move_out_date: string | null;
+          notice_given_on: string | null;
+          notice_request_on: string | null;
+          notice_requested_at: string | null;
+          org_id: string;
+          property_id: string;
+          status: Database['public']['Enums']['tenancy_status'];
+          tenant_id: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'tenancies';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       record_payment: {
         Args: {
           p_amount: number;
@@ -1880,7 +2135,9 @@ export type Database = {
         Returns: string;
       };
       remove_staff: { Args: { p_membership_id: string }; Returns: undefined };
+      request_id_reupload: { Args: { p_reason: string; p_tenancy_id: string }; Returns: undefined };
       require_owner: { Args: { p_org_id: string }; Returns: undefined };
+      revoke_invite: { Args: { p_invite_id: string }; Returns: undefined };
       revoke_staff_invite: { Args: { p_invite_id: string }; Returns: undefined };
       revoke_tenant_link: { Args: { p_tenancy_id: string }; Returns: undefined };
       set_move_out: { Args: { p_date: string; p_tenancy_id: string }; Returns: undefined };
@@ -1904,6 +2161,18 @@ export type Database = {
           p_tenancy_id: string;
         };
         Returns: string;
+      };
+      submit_joining: {
+        Args: {
+          p_accepted: boolean;
+          p_doc_type: Database['public']['Enums']['id_doc_type'];
+          p_email: string;
+          p_full_name: string;
+          p_notice_version: string;
+          p_phone: string;
+          p_token: string;
+        };
+        Returns: Json;
       };
       tenancy_for_owner: {
         Args: { p_tenancy_id: string };
@@ -2005,9 +2274,12 @@ export type Database = {
         'electrical' | 'plumbing' | 'cleaning' | 'furniture' | 'wifi' | 'food' | 'other';
       complaint_status: 'open' | 'in_progress' | 'fixed';
       deposit_kind: 'received' | 'deduction' | 'refund' | 'forfeit';
+      id_doc_status: 'awaiting_file' | 'uploaded' | 'accepted' | 'rejected' | 'replaced';
+      id_doc_type: 'aadhaar' | 'pan' | 'driving_licence' | 'passport' | 'voter_id' | 'other';
       invite_status: 'pending' | 'accepted' | 'revoked';
-      invoice_kind: 'rent' | 'one_off' | 'opening';
-      invoice_line_kind: 'rent' | 'addon' | 'one_off' | 'late_fee' | 'opening' | 'credit';
+      invoice_kind: 'rent' | 'one_off' | 'opening' | 'deposit';
+      invoice_line_kind:
+        'rent' | 'addon' | 'one_off' | 'late_fee' | 'opening' | 'credit' | 'deposit';
       late_fee_kind: 'none' | 'flat' | 'per_day';
       membership_role: 'owner' | 'warden';
       membership_status: 'active' | 'revoked';
@@ -2138,9 +2410,11 @@ export const Constants = {
       ],
       complaint_status: ['open', 'in_progress', 'fixed'],
       deposit_kind: ['received', 'deduction', 'refund', 'forfeit'],
+      id_doc_status: ['awaiting_file', 'uploaded', 'accepted', 'rejected', 'replaced'],
+      id_doc_type: ['aadhaar', 'pan', 'driving_licence', 'passport', 'voter_id', 'other'],
       invite_status: ['pending', 'accepted', 'revoked'],
-      invoice_kind: ['rent', 'one_off', 'opening'],
-      invoice_line_kind: ['rent', 'addon', 'one_off', 'late_fee', 'opening', 'credit'],
+      invoice_kind: ['rent', 'one_off', 'opening', 'deposit'],
+      invoice_line_kind: ['rent', 'addon', 'one_off', 'late_fee', 'opening', 'credit', 'deposit'],
       late_fee_kind: ['none', 'flat', 'per_day'],
       membership_role: ['owner', 'warden'],
       membership_status: ['active', 'revoked'],

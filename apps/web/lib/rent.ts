@@ -2,6 +2,7 @@ import {
   buildInvoice,
   dueBillPeriods,
   dueDateFor,
+  maxDate,
   lateFeeFor,
   localDate,
   sub,
@@ -94,7 +95,8 @@ export async function findDueBills(
     .from('tenancies')
     .select('id, join_date, bill_from, move_out_date, tenants(full_name)')
     .eq('property_id', propertyId)
-    .neq('status', 'cancelled');
+    // Pending applications (1.7) are billed only once approved.
+    .eq('status', 'active');
   if (tErr) throw tErr;
   if (tenancies.length === 0) return { ready: true, bills: [], lateFees: [] };
   const ids = tenancies.map((t) => t.id);
@@ -172,7 +174,8 @@ export async function findDueBills(
         tenancyId: t.id,
         tenantName: t.tenants?.full_name ?? '',
         period,
-        dueDate: dueDateFor(period, settings.due_day),
+        // A first, part-month bill is never due before the stay starts (no instant late fee).
+        dueDate: maxDate(dueDateFor(period, settings.due_day), billFrom ?? joinDate),
         lines,
         total: lines.reduce((s, l) => s + l.amount, 0) as Paise,
       });

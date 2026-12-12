@@ -18,6 +18,7 @@ export interface PropertyFormValues {
   dueDay: number;
   noticeDays: number;
   lockInMonths: number;
+  houseRules: string;
   lateFeeKind: 'none' | 'flat' | 'per_day';
   lateFeeRupees: number;
   lateFeeGraceDays: number;
@@ -143,6 +144,23 @@ export function PropertyForm({ initial }: { initial: PropertyFormValues }) {
           defaultValue={initial.lockInMonths}
           error={e?.lockInMonths}
         />
+        <label className="block">
+          <span className="mb-1 block text-base font-semibold">House rules</span>
+          <span className="mb-1 block text-sm text-ink-muted">
+            New tenants agree to these on their joining link. One rule per line.
+          </span>
+          <textarea
+            name="houseRules"
+            rows={5}
+            maxLength={3000}
+            defaultValue={initial.houseRules}
+            placeholder={'No guests after 10 pm\nGate closes at 11 pm'}
+            className="w-full rounded-xl border border-line bg-surface p-3 text-lg"
+          />
+          {e?.houseRules && (
+            <span className="mt-1 block text-base text-danger">{e.houseRules}</span>
+          )}
+        </label>
       </Card>
 
       <Card className="space-y-4">

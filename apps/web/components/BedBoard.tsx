@@ -6,6 +6,7 @@ import { formatDate, formatINR, formatPhone, type LocalDate } from '@dwelldesk/c
 import { Card, PrimaryButton, SecondaryButton, Sheet, StatusPill, useToast } from '@dwelldesk/ui';
 import { ActionForm } from '@/components/ActionForm';
 import { FormError, TextField } from '@/components/fields';
+import { JoiningLinkPanel, type InviteAction } from '@/components/JoiningLink';
 import type { ActionResult } from '@/lib/action';
 import type { TenantDetail } from '@/lib/bed-board';
 import {
@@ -53,11 +54,16 @@ export function BedBoard({
   details,
   actions,
   owingTenancyIds,
+  invite,
+  pgName = 'your PG',
 }: {
   floors: BoardFloor[];
   today: LocalDate;
   details: Record<string, TenantDetail>;
   actions?: OwnerActions;
+  /** Owner and warden: send a joining link for an empty bed (1.7). */
+  invite?: InviteAction;
+  pgName?: string;
   /** Owner only: tenancies with rent due, for the "Rent due" filter. */
   owingTenancyIds?: string[];
 }) {
@@ -178,15 +184,18 @@ export function BedBoard({
                 .map((b) => ({ id: b.id, name: bedName(b) }))}
               onDone={() => setSelected(null)}
             />
-          ) : actions ? (
-            <AddTenantForm
+          ) : (
+            <EmptyBedPanel
               key={selected.id}
               bed={selected}
-              action={actions.addTenant}
+              name={bedName(selected)}
+              actions={actions}
+              invite={invite}
+              pgName={pgName}
               today={today}
               onDone={() => setSelected(null)}
             />
-          ) : null)}
+          ))}
       </Sheet>
     </>
   );
@@ -210,6 +219,72 @@ function MoneyField(props: {
   defaultValue?: string;
 }) {
   return <TextField inputMode="numeric" leading="₹" placeholder="0" {...props} />;
+}
+
+function EmptyBedPanel({
+  bed,
+  name,
+  actions,
+  invite,
+  pgName,
+  today,
+  onDone,
+}: {
+  bed: BoardBed;
+  name: string;
+  actions: OwnerActions | undefined;
+  invite: InviteAction | undefined;
+  pgName: string;
+  today: LocalDate;
+  onDone: () => void;
+}) {
+  const [mode, setMode] = useState<'link' | 'add'>(invite ? 'link' : 'add');
+  if (bed.status === 'reserved') {
+    return (
+      <div className="space-y-4">
+        <p className="text-base">
+          {bed.nextTenantName} joins on {bed.joiningOn ? formatDate(bed.joiningOn, true) : ''}.
+        </p>
+        {actions && bed.nextTenancyId && (
+          <Link
+            href={`/owner/approvals/${bed.nextTenancyId}`}
+            className="flex min-h-12 items-center justify-center rounded-xl border border-line text-base font-semibold text-brand-700"
+          >
+            See their details →
+          </Link>
+        )}
+        {actions && (
+          <AddTenantForm bed={bed} action={actions.addTenant} today={today} onDone={onDone} />
+        )}
+      </div>
+    );
+  }
+  if (mode === 'link' && invite) {
+    return (
+      <div className="space-y-3">
+        <JoiningLinkPanel
+          bedId={bed.id}
+          bedName={name}
+          pgName={pgName}
+          today={today}
+          canSetMoney={Boolean(actions)}
+          action={invite}
+        />
+        {actions && (
+          <button
+            type="button"
+            onClick={() => setMode('add')}
+            className="min-h-tap w-full text-base font-semibold text-brand-700"
+          >
+            Or add the tenant yourself
+          </button>
+        )}
+      </div>
+    );
+  }
+  return actions ? (
+    <AddTenantForm bed={bed} action={actions.addTenant} today={today} onDone={onDone} />
+  ) : null;
 }
 
 function AddTenantForm({

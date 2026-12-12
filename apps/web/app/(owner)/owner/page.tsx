@@ -128,6 +128,7 @@ export default async function OwnerHome() {
     due,
     { data: openComplaints },
     { data: notices },
+    { data: applications },
   ] = await Promise.all([
     supabase
       .from('property_settings')
@@ -155,6 +156,11 @@ export default async function OwnerHome() {
       .eq('property_id', ctx.current.id)
       .not('notice_request_on', 'is', null)
       .is('move_out_date', null),
+    supabase
+      .from('tenancies')
+      .select('id, id_documents(status)')
+      .eq('property_id', ctx.current.id)
+      .eq('status', 'pending'),
   ]);
   const { rooms, beds } = countBeds(floors);
   const counts = countBoard(board);
@@ -195,6 +201,18 @@ export default async function OwnerHome() {
   const setupLeft = steps.filter((s, i) => !s.done && i < 3);
 
   const todos: Todo[] = [];
+  const toApprove = (applications ?? []).filter((a) =>
+    a.id_documents.some((d) => d.status === 'uploaded'),
+  ).length;
+  if (toApprove > 0) {
+    todos.push({
+      title: `${toApprove} new ${toApprove === 1 ? 'tenant' : 'tenants'} to approve`,
+      hint: 'Check their ID and confirm the bed',
+      href: '/owner/approvals',
+      tone: 'attention',
+      pill: 'Approve',
+    });
+  }
   if (rent.pending.length > 0) {
     todos.push({
       title: `${rent.pending.length} ${rent.pending.length === 1 ? 'payment' : 'payments'} to check`,

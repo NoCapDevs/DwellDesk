@@ -18,7 +18,7 @@ const schema = z.object({
   bills: z.array(
     z.object({
       id: z.string(),
-      kind: z.enum(['rent', 'one_off', 'opening']),
+      kind: z.enum(['rent', 'one_off', 'opening', 'deposit']),
       period_from: z.string().nullable(),
       period_to: z.string().nullable(),
       due_date: z.string(),
@@ -52,7 +52,7 @@ export type TenantView = {
   upi: { id: string; payee: string } | null;
   bills: {
     id: string;
-    kind: 'rent' | 'one_off' | 'opening';
+    kind: 'rent' | 'one_off' | 'opening' | 'deposit';
     periodFrom: LocalDate | null;
     periodTo: LocalDate | null;
     dueDate: LocalDate;

@@ -28,7 +28,7 @@ export async function loadBoard(supabase: Supabase, propertyId: string): Promise
     supabase
       .from('bed_status')
       .select(
-        'bed_id, status, tenancy_id, tenant_name, join_date, in_bed_since, leaving_on, next_tenant_name, joining_on',
+        'bed_id, status, tenancy_id, tenant_name, join_date, in_bed_since, leaving_on, next_tenancy_id, next_tenant_name, joining_on',
       )
       .eq('property_id', propertyId),
   ]);
@@ -52,6 +52,7 @@ export async function loadBoard(supabase: Supabase, propertyId: string): Promise
           joinDate: asDate(s?.join_date ?? null),
           inBedSince: asDate(s?.in_bed_since ?? null),
           leavingOn: asDate(s?.leaving_on ?? null),
+          nextTenancyId: s?.next_tenancy_id ?? null,
           nextTenantName: s?.next_tenant_name ?? null,
           joiningOn: asDate(s?.joining_on ?? null),
         };

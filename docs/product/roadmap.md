@@ -45,11 +45,11 @@
   *Done when:* double-booking a bed fails at the DB; rent changes create new terms.
 - [x] **1.6 Import existing tenants.** Add one by one or paste from a sheet: name, phone, bed, join date, rent, deposit held, current dues.
   *Done when:* 25 existing tenants import with correct opening balances and deposits.
-- [ ] **1.7 Joining link and tenant onboarding.** Invite for a vacant bed (7-day expiry, one use), WhatsApp share link, 3-step tenant form (details, one ID image, consent + rules), versioned notice.
+- [ ] **1.7 Joining link and tenant onboarding.** Invite for a vacant bed (7-day expiry, one use), WhatsApp share link, 3-step tenant form (details, one ID image, consent + rules), versioned notice. _Built 2026-12-14 (link, 3-step form, consent with notice version and rules snapshot, bed Reserved). Still to verify: timing on a throttled slow phone._
   *Done when:* a tenant finishes in under 3 minutes on a slow phone; the bed shows Reserved.
-- [ ] **1.8 ID upload pipeline.** One-time upload URL, type/size checks, re-encode, private storage, owner-only 5-minute view with audit.
+- [x] **1.8 ID upload pipeline.** One-time upload URL, type/size checks, re-encode, private storage, owner-only 5-minute view with audit. _Metadata is stripped in core (no image library); the phone re-encodes photos. pgTAP proves no warden route and a logged view before any signed URL._
   *Done when:* a warden can't fetch an ID by any route; every view is logged.
-- [ ] **1.9 Owner approval.** Review sheet, approve or ask to re-upload; on approve: tenancy active, assignment active, first invoice (pro-rata) and deposit due created, tenant link issued.
+- [ ] **1.9 Owner approval.** Review sheet, approve or ask to re-upload; on approve: tenancy active, assignment active, first invoice (pro-rata) and deposit due created, tenant link issued. _Built 2026-12-14 (approve, ask for a new ID, cancel; deposit becomes a bill). Still to do: the Playwright e2e test._
   *Done when:* the e2e test "onboarding → approval" passes.
 
 ### Money
@@ -100,6 +100,10 @@ Record decisions that change this roadmap here, newest first.
 | Date | Decision | Why |
 |---|---|---|
 | 2026-12-13 | Bills are created by the owner pressing “Create bills” (idempotent, adds late fees too), not by a scheduled worker, until worker hosting is chosen; payments are applied oldest bill first by a view instead of stored allocation rows | Zero cost; the service-role key stays out of apps/web; no allocation rows to keep in step when a payment is later rejected |
+| 2026-12-14 | ID files: type checked by first bytes, metadata (EXIF/GPS/XMP/text) stripped by a pure function in `packages/core`; photos re-encoded on the phone. No image library | Techstack rule: no new dependency without a proposal; keeps the web app free of native modules |
+| 2026-12-14 | The server uploads ID files with the anon key into a one-time slot the database issues; the owner can sign a 5-minute link only after logging the view | The service key never reaches the web app; every ID view is audited by construction |
+| 2026-12-14 | A deposit agreed at approval is a "Security deposit" bill paid like rent; deposit held = ledger + paid deposit bills; an unpaid deposit is cancelled at move-out | Tenants pay it by UPI with the same flow; settlement stays correct |
+| 2026-12-14 | A first, part-month bill is never due before the stay starts | A mid-month joiner was due on the 5th before joining and would get a late fee at once |
 | 2026-12-12 | Zero cost until the first PG is live: no domain; sign-in emails via a dedicated Gmail (app password) over SMTP; Vercel Hobby on `*.vercel.app`; Supabase free plan | Make the product work for one PG before spending; revisit Supabase Pro (backups), domain and India-hosted email before more owners join |
 | 2026-12-12 | Email only for now: phone sign-in switched off (kept behind `PHONE_SIGN_IN_ENABLED`) until a real SMS provider is live | Owner wants everyone to sign up by email for now |
 | 2026-12-12 | Staff can also sign in with an emailed 6-digit code, and owners can invite wardens by email, until a real SMS provider is set up; phone stays | No SMS provider yet; email codes need no DLT |

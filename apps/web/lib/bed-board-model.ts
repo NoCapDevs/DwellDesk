@@ -21,6 +21,7 @@ export interface BoardBed {
   joinDate: LocalDate | null;
   inBedSince: LocalDate | null;
   leavingOn: LocalDate | null;
+  nextTenancyId: string | null;
   nextTenantName: string | null;
   joiningOn: LocalDate | null;
 }

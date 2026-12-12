@@ -13,7 +13,7 @@ export interface RentLine {
 }
 export interface RentBill {
   id: string;
-  kind: 'rent' | 'one_off' | 'opening';
+  kind: 'rent' | 'one_off' | 'opening' | 'deposit';
   periodFrom: LocalDate | null;
   periodTo: LocalDate | null;
   dueDate: LocalDate;
@@ -66,7 +66,7 @@ export async function loadRentView(
       .from('tenancies')
       .select('id, tenants(full_name, phone)')
       .eq('property_id', propertyId)
-      .neq('status', 'cancelled'),
+      .eq('status', 'active'),
     supabase
       .from('tenancy_balances')
       .select('tenancy_id, due, advance, oldest_due')

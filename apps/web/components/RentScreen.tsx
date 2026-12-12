@@ -54,6 +54,7 @@ function billTitle(b: RentBill): string {
   if (b.kind === 'rent' && b.periodFrom && b.periodTo) {
     return `Rent ${formatDate(b.periodFrom)} – ${formatDate(b.periodTo)}`;
   }
+  if (b.kind === 'deposit') return 'Security deposit';
   return b.kind === 'opening' ? 'Earlier dues' : (b.lines[0]?.description ?? 'Charge');
 }
 

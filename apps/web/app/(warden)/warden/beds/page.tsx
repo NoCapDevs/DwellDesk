@@ -3,6 +3,7 @@ import { Card } from '@dwelldesk/ui';
 import { BedBoard } from '@/components/BedBoard';
 import { businessToday, loadBoard, loadTenantDetails } from '@/lib/bed-board';
 import { requireWarden } from '@/lib/session';
+import { createInvite } from '@/lib/joining-actions';
 import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: 'Beds' };
@@ -25,7 +26,13 @@ export default async function WardenBedsPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-extrabold text-brand-900">Beds</h1>
-      <BedBoard floors={floors} today={today} details={details} />
+      <BedBoard
+        floors={floors}
+        today={today}
+        details={details}
+        invite={createInvite}
+        pgName={ctx.orgName}
+      />
     </div>
   );
 }

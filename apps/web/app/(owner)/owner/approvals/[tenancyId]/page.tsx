@@ -1,0 +1,128 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { formatDate, formatPhone } from '@dwelldesk/core';
+import { Card, StatusPill } from '@dwelldesk/ui';
+import { approve, askForNewId, cancelApplication, viewId } from './actions';
+import { prepareReminders } from '@/app/(owner)/owner/rent/actions';
+import { ApproveForm, AskAgainForm, CancelForm, ViewIdButton } from '@/components/Approval';
+import { RemindButton } from '@/components/Reminders';
+import { loadApplication } from '@/lib/approvals';
+import { idTypeLabel } from '@/lib/joining';
+import { requireOwner } from '@/lib/session';
+import { createClient } from '@/lib/supabase/server';
+
+export const metadata: Metadata = { title: 'New tenant' };
+
+const ID_STATUS: Record<
+  string,
+  { text: string; tone: 'good' | 'warn' | 'attention' | 'neutral' | 'bad' }
+> = {
+  awaiting_file: { text: 'Not arrived', tone: 'warn' },
+  uploaded: { text: 'To check', tone: 'attention' },
+  accepted: { text: 'Accepted', tone: 'good' },
+  rejected: { text: 'Asked for a new one', tone: 'warn' },
+};
+
+const safePhone = (p: string) => {
+  try {
+    return formatPhone(p);
+  } catch {
+    return p;
+  }
+};
+
+export default async function ApplicationPage({
+  params,
+}: {
+  params: Promise<{ tenancyId: string }>;
+}) {
+  const { tenancyId } = await params;
+  const ctx = await requireOwner();
+  if (!ctx.current || !/^[0-9a-f-]{36}$/i.test(tenancyId)) notFound();
+  const a = await loadApplication(await createClient(), ctx.current.id, tenancyId);
+  if (!a) notFound();
+  const docStatus = a.doc
+    ? (ID_STATUS[a.doc.status] ?? ID_STATUS.awaiting_file!)
+    : ID_STATUS.awaiting_file!;
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <Link href="/owner/approvals" className="text-base font-semibold text-brand-700">
+          ← New tenants
+        </Link>
+        <h1 className="text-2xl font-extrabold text-brand-900">{a.name}</h1>
+        <p className="text-base text-ink-muted">
+          {a.place} · from {formatDate(a.joinDate, true)}
+        </p>
+      </div>
+
+      <Card className="space-y-1">
+        <a href={`tel:${a.phone}`} className="block text-base font-semibold text-brand-700">
+          {safePhone(a.phone)}
+        </a>
+        {a.email && <p className="text-base">{a.email}</p>}
+        {a.consent && (
+          <p className="text-sm text-ink-muted">
+            Agreed to the privacy notice ({a.consent.version})
+            {a.consent.rules ? ' and house rules' : ''} on{' '}
+            {new Date(a.consent.acceptedAt).toLocaleString('en-IN', {
+              timeZone: 'Asia/Kolkata',
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            })}
+          </p>
+        )}
+      </Card>
+
+      <Card className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-base font-semibold">{a.doc ? idTypeLabel(a.doc.type) : 'ID'}</p>
+          <StatusPill tone={docStatus.tone}>{docStatus.text}</StatusPill>
+        </div>
+        {a.doc?.reason && a.doc.status === 'rejected' && (
+          <p className="text-base">You said: {a.doc.reason}</p>
+        )}
+        {a.doc && ['uploaded', 'accepted', 'rejected'].includes(a.doc.status) && (
+          <ViewIdButton
+            docId={a.doc.id}
+            isPdf={a.doc.contentType === 'application/pdf'}
+            view={viewId}
+          />
+        )}
+      </Card>
+
+      {a.status === 'pending' ? (
+        <>
+          <ApproveForm
+            tenancyId={a.tenancyId}
+            rent={a.rent}
+            deposit={a.deposit}
+            canApprove={a.doc?.status === 'uploaded'}
+            action={approve}
+          />
+          {a.doc?.status === 'uploaded' && (
+            <AskAgainForm tenancyId={a.tenancyId} action={askForNewId} />
+          )}
+          <CancelForm tenancyId={a.tenancyId} action={cancelApplication} />
+        </>
+      ) : a.status === 'active' ? (
+        <Card className="space-y-3">
+          <p className="text-lg font-bold">Approved</p>
+          <p className="text-base">Send them their page for rent and complaints.</p>
+          <RemindButton
+            tenancyIds={[a.tenancyId]}
+            prepare={prepareReminders}
+            label="Send their page on WhatsApp"
+            primary
+          />
+        </Card>
+      ) : (
+        <Card>
+          <p className="text-base">This booking was cancelled.</p>
+        </Card>
+      )}
+    </div>
+  );
+}

@@ -54,36 +54,44 @@ export async function loadMoveOut(
   if (error) throw error;
   if (!t) return null;
 
-  const [settings, terms, ledger, balance, waiting, settlement, due] = await Promise.all([
-    supabase
-      .from('property_settings')
-      .select('notice_days, lock_in_months')
-      .eq('property_id', propertyId)
-      .single(),
-    supabase
-      .from('tenancy_terms')
-      .select('monthly_rent, effective_from')
-      .eq('tenancy_id', tenancyId)
-      .lte('effective_from', t.move_out_date ?? today)
-      .order('effective_from', { ascending: false })
-      .limit(1),
-    supabase.from('deposit_ledger').select('kind, amount').eq('tenancy_id', tenancyId),
-    supabase.from('tenancy_balances').select('due').eq('tenancy_id', tenancyId).maybeSingle(),
-    supabase
-      .from('payments')
-      .select('id', { count: 'exact', head: true })
-      .eq('tenancy_id', tenancyId)
-      .eq('status', 'pending'),
-    supabase.from('settlements').select('*').eq('tenancy_id', tenancyId).maybeSingle(),
-    findDueBills(supabase, propertyId, today),
-  ]);
-  for (const r of [settings, terms, ledger, balance, waiting, settlement])
+  const [settings, terms, ledger, depositBills, balance, waiting, settlement, due] =
+    await Promise.all([
+      supabase
+        .from('property_settings')
+        .select('notice_days, lock_in_months')
+        .eq('property_id', propertyId)
+        .single(),
+      supabase
+        .from('tenancy_terms')
+        .select('monthly_rent, effective_from')
+        .eq('tenancy_id', tenancyId)
+        .lte('effective_from', t.move_out_date ?? today)
+        .order('effective_from', { ascending: false })
+        .limit(1),
+      supabase.from('deposit_ledger').select('kind, amount').eq('tenancy_id', tenancyId),
+      supabase
+        .from('invoice_balances')
+        .select('paid_amount, outstanding')
+        .eq('tenancy_id', tenancyId)
+        .eq('kind', 'deposit'),
+      supabase.from('tenancy_balances').select('due').eq('tenancy_id', tenancyId).maybeSingle(),
+      supabase
+        .from('payments')
+        .select('id', { count: 'exact', head: true })
+        .eq('tenancy_id', tenancyId)
+        .eq('status', 'pending'),
+      supabase.from('settlements').select('*').eq('tenancy_id', tenancyId).maybeSingle(),
+      findDueBills(supabase, propertyId, today),
+    ]);
+  for (const r of [settings, terms, ledger, depositBills, balance, waiting, settlement])
     if (r.error) throw r.error;
 
-  const held = (ledger.data ?? []).reduce(
-    (n, l) => n + (l.kind === 'received' ? l.amount : -l.amount),
-    0,
-  );
+  // Deposit held = ledger + the paid part of deposit bills; an unpaid deposit is not owed at move-out.
+  const deposits = depositBills.data ?? [];
+  const held =
+    (ledger.data ?? []).reduce((n, l) => n + (l.kind === 'received' ? l.amount : -l.amount), 0) +
+    deposits.reduce((n, d) => n + (d.paid_amount ?? 0), 0);
+  const unpaidDeposit = deposits.reduce((n, d) => n + Math.max(0, d.outstanding ?? 0), 0);
   const s = settlement.data;
   return {
     tenancyId,
@@ -97,7 +105,7 @@ export async function loadMoveOut(
     lockInMonths: settings.data?.lock_in_months ?? 0,
     monthlyRent: (terms.data?.[0]?.monthly_rent ?? 0) as Paise,
     held: Math.max(0, held) as Paise,
-    dues: (balance.data?.due ?? 0) as Paise,
+    dues: Math.max(0, (balance.data?.due ?? 0) - unpaidDeposit) as Paise,
     waitingPayments: waiting.count ?? 0,
     billsToCreate: due.ready ? due.bills.filter((b) => b.tenancyId === tenancyId).length : 0,
     settlement: s

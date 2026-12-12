@@ -4,6 +4,7 @@ import { Card } from '@dwelldesk/ui';
 import { BedBoard } from '@/components/BedBoard';
 import { businessToday, loadBoard, loadTenantDetails } from '@/lib/bed-board';
 import { requireOwner } from '@/lib/session';
+import { createInvite } from '@/lib/joining-actions';
 import { createClient } from '@/lib/supabase/server';
 import { AddRooms } from './AddRooms';
 import { addTenant, changeRent, moveTenant, setLeaving } from './tenant-actions';
@@ -55,6 +56,8 @@ export default async function OwnerBedsPage() {
           details={details}
           owingTenancyIds={owing.map((o) => o.tenancy_id!)}
           actions={{ addTenant, changeRent, moveTenant, setLeaving }}
+          invite={createInvite}
+          pgName={ctx.orgName}
         />
       )}
       {floors.length > 0 && (

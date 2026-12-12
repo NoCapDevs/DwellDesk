@@ -21,6 +21,7 @@ function bed(id: string, status: BoardBed['status'], extra: Partial<BoardBed> = 
     joinDate: null,
     inBedSince: null,
     leavingOn: null,
+    nextTenancyId: null,
     nextTenantName: null,
     joiningOn: null,
     ...extra,

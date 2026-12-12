@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   // Workspace packages ship TypeScript source.
   transpilePackages: ['@dwelldesk/core', '@dwelldesk/ui', '@dwelldesk/db'],
   poweredByHeader: false,
+  // ID uploads (1.8) are at most 5 MB; the form posts the file to a server action.
+  experimental: { serverActions: { bodySizeLimit: '6mb' } },
   async headers() {
     return [
       {
@@ -17,7 +19,7 @@ const nextConfig: NextConfig = {
       },
       {
         // Tenant links carry a secret token: never cache, never index.
-        source: '/t/:token*',
+        source: '/(t|j)/:token*',
         headers: [
           { key: 'Cache-Control', value: 'private, no-store' },
           { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
