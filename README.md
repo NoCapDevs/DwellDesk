@@ -9,7 +9,8 @@ collect rent, fix complaints, settle move-outs.
 - Feature specs: [docs/specs/](docs/specs/)
 - Hosted Supabase setup: [docs/setup/supabase-hosted.md](docs/setup/supabase-hosted.md)
 - Vercel deployment: [docs/setup/vercel.md](docs/setup/vercel.md)
-- Sign-in emails (Brevo SMTP): [docs/setup/brevo-smtp.md](docs/setup/brevo-smtp.md)
+- Sign-in emails, free with no domain (Gmail): [docs/setup/gmail-smtp.md](docs/setup/gmail-smtp.md)
+- Sign-in emails with your own domain (Brevo): [docs/setup/brevo-smtp.md](docs/setup/brevo-smtp.md)
 
 ## Getting started
 

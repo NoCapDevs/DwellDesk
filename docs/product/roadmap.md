@@ -99,6 +99,7 @@ Record decisions that change this roadmap here, newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-12 | Zero cost until the first PG is live: no domain; sign-in emails via a dedicated Gmail (app password) over SMTP; Vercel Hobby on `*.vercel.app`; Supabase free plan | Make the product work for one PG before spending; revisit Supabase Pro (backups), domain and India-hosted email before more owners join |
 | 2026-12-12 | Email only for now: phone sign-in switched off (kept behind `PHONE_SIGN_IN_ENABLED`) until a real SMS provider is live | Owner wants everyone to sign up by email for now |
 | 2026-12-12 | Staff can also sign in with an emailed 6-digit code, and owners can invite wardens by email, until a real SMS provider is set up; phone stays | No SMS provider yet; email codes need no DLT |
 | 2026-12-12 | Staff sign-in codes go through a Supabase Send SMS hook in `apps/web` (any Indian provider); Firebase Auth rejected | Firebase Auth has no India data residency and would mean rebuilding sign-in and RLS |
