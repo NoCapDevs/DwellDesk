@@ -8,7 +8,15 @@ import { loadRentView } from '@/lib/rent-view';
 import { requireOwner } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 import type { Paise } from '@dwelldesk/core';
-import { addCharge, cancelLine, createBills, decidePayment, recordPayment } from './actions';
+import {
+  addCharge,
+  cancelLine,
+  createBills,
+  decidePayment,
+  newTenantLink,
+  prepareReminders,
+  recordPayment,
+} from './actions';
 
 export const metadata: Metadata = { title: 'Rent' };
 
@@ -46,7 +54,15 @@ export default async function OwnerRentPage() {
         view={view}
         preview={preview}
         today={today}
-        actions={{ createBills, recordPayment, decidePayment, addCharge, cancelLine }}
+        actions={{
+          createBills,
+          recordPayment,
+          decidePayment,
+          addCharge,
+          cancelLine,
+          prepareReminders,
+          newTenantLink,
+        }}
       />
     </div>
   );

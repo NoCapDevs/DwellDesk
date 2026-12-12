@@ -6,6 +6,12 @@ import { Card, PrimaryButton, SecondaryButton, Sheet, StatusPill, useToast } fro
 import { ActionForm } from '@/components/ActionForm';
 import { FormError, TextField } from '@/components/fields';
 import type { ActionResult } from '@/lib/action';
+import {
+  RemindButton,
+  TenantLinkTools,
+  type PrepareReminders,
+  type Reminder,
+} from '@/components/Reminders';
 import type { RentBill, RentPayment, RentTenant, RentView } from '@/lib/rent-view';
 
 type State = ActionResult<string | undefined> | null;
@@ -17,6 +23,8 @@ export interface RentActions {
   decidePayment: Action;
   addCharge: Action;
   cancelLine: Action;
+  prepareReminders: PrepareReminders;
+  newTenantLink: (tenancyId: string) => Promise<ActionResult<Reminder[]>>;
 }
 
 export interface BillsPreview {
@@ -176,6 +184,14 @@ export function RentScreen({
         )}
       </section>
 
+      {owing.length > 0 && (
+        <RemindButton
+          tenancyIds={owing.map((t) => t.tenancyId)}
+          prepare={actions.prepareReminders}
+          label={`Remind all ${owing.length} on WhatsApp`}
+        />
+      )}
+
       <AllTenants tenants={view.tenants.filter((t) => t.due === 0)} onOpen={setOpenId} />
 
       <Sheet open={open !== null} onClose={() => setOpenId(null)} title={open?.name ?? ''}>
@@ -306,6 +322,18 @@ function TenantMoney({
         <PrimaryButton onClick={() => setMode('pay')}>Record payment</PrimaryButton>
         <SecondaryButton onClick={() => setMode('charge')}>Add charge</SecondaryButton>
       </div>
+      {t.due > 0 && (
+        <RemindButton
+          tenancyIds={[t.tenancyId]}
+          prepare={actions.prepareReminders}
+          label="Remind on WhatsApp"
+        />
+      )}
+      <TenantLinkTools
+        tenancyId={t.tenancyId}
+        prepare={actions.prepareReminders}
+        renew={actions.newTenantLink}
+      />
 
       <section aria-label="Bills" className="space-y-2">
         <h3 className="text-base font-bold">Bills</h3>

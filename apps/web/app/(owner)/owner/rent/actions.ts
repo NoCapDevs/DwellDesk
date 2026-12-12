@@ -1,8 +1,16 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { z } from 'zod';
-import { parseRupeesInput } from '@dwelldesk/core';
+import {
+  formatDate,
+  formatINR,
+  localDate,
+  parseRupeesInput,
+  whatsappLink,
+  type Paise,
+} from '@dwelldesk/core';
 import { fail, formObject, fromDb, fromZod, ok, type ActionResult } from '@/lib/action';
 import { businessToday } from '@/lib/bed-board';
 import { createDueBills, findDueBills } from '@/lib/rent';
@@ -143,4 +151,76 @@ export async function cancelLine(_prev: State, form: FormData): Promise<State> {
     p_reason: parsed.data.reason,
   });
   return error ? fromDb(error) : done('Charge cancelled');
+}
+
+// ---------------------------------------------------------------------------
+// Reminders and tenant links (spec docs/specs/2026-12-13-tenant-page)
+// ---------------------------------------------------------------------------
+export interface Reminder {
+  tenancyId: string;
+  name: string;
+  link: string;
+  whatsapp: string;
+}
+
+async function siteOrigin(): Promise<string> {
+  const h = await headers();
+  const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000';
+  const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https');
+  return `${proto}://${host}`;
+}
+
+export async function prepareReminders(tenancyIds: string[]): Promise<ActionResult<Reminder[]>> {
+  const ctx = await requireOwner();
+  const ids = z.array(z.uuid()).min(1).max(300).safeParse(tenancyIds);
+  if (!ids.success) return fail('invalid_input', 'Pick who to remind.');
+  const supabase = await createClient();
+  const [{ data: people, error: pErr }, { data: balances, error: bErr }] = await Promise.all([
+    supabase.from('tenancies').select('id, tenants(full_name, phone)').in('id', ids.data),
+    supabase
+      .from('tenancy_balances')
+      .select('tenancy_id, due, oldest_due')
+      .in('tenancy_id', ids.data),
+  ]);
+  if (pErr) return fromDb(pErr);
+  if (bErr) return fromDb(bErr);
+
+  const origin = await siteOrigin();
+  const today = businessToday();
+  const out: Reminder[] = [];
+  for (const p of people) {
+    const { data: token, error } = await supabase.rpc('tenant_link_token', { p_tenancy_id: p.id });
+    if (error) return fromDb(error);
+    const b = balances.find((x) => x.tenancy_id === p.id);
+    const name = p.tenants?.full_name ?? '';
+    const first = name.split(/\s+/)[0] ?? name;
+    const link = `${origin}/t/${token}`;
+    const due = (b?.due ?? 0) as Paise;
+    const when = b?.oldest_due ? localDate(b.oldest_due) : null;
+    const text =
+      due > 0
+        ? `Hi ${first}, your rent of ${formatINR(due)} at ${ctx.orgName} ${
+            when && when < today
+              ? `was due on ${formatDate(when)}`
+              : when
+                ? `is due on ${formatDate(when)}`
+                : 'is due'
+          }. Pay by UPI and see your bills here: ${link}`
+        : `Hi ${first}, here is your ${ctx.orgName} page for rent and bills: ${link}`;
+    out.push({ tenancyId: p.id, name, link, whatsapp: whatsappLink(p.tenants?.phone ?? '', text) });
+  }
+  const { error: nErr } = await supabase.rpc('note_reminders', {
+    p_tenancy_ids: out.map((r) => r.tenancyId),
+  });
+  if (nErr) return fromDb(nErr);
+  return ok(out);
+}
+
+export async function newTenantLink(tenancyId: string): Promise<ActionResult<Reminder[]>> {
+  await requireOwner();
+  if (!z.uuid().safeParse(tenancyId).success) return fail('invalid_input', 'Tenant not found.');
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('revoke_tenant_link', { p_tenancy_id: tenancyId });
+  if (error) return fromDb(error);
+  return prepareReminders([tenancyId]);
 }

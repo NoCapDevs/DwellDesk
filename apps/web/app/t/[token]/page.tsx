@@ -1,42 +1,178 @@
 import type { Metadata } from 'next';
-import { formatDate, formatINR, localDate, rupees } from '@dwelldesk/core';
+import { diffDays, formatDate, formatINR, todayInKolkata, upiPayLink } from '@dwelldesk/core';
 import { ActionBar, AppHeader, Card, StatusPill } from '@dwelldesk/ui';
-import { demoContext } from '@/lib/demo';
+import { TenantPayForm } from '@/components/TenantPayForm';
+import { loadTenantView, type TenantView } from '@/lib/tenant-view';
+import { submitPayment } from './actions';
 
-export const metadata: Metadata = { title: 'Your rent', referrer: 'no-referrer' };
+export const metadata: Metadata = {
+  title: 'Your rent',
+  referrer: 'no-referrer',
+  robots: { index: false, follow: false },
+};
 
-// Tenant page (roadmap 1.15) — shell only. No app install, no login: a personal link.
-// The token is resolved server-side against a SHA-256 hash once tenant links exist (1.9).
+function billTitle(b: TenantView['bills'][number]): string {
+  if (b.kind === 'rent' && b.periodFrom && b.periodTo)
+    return `Rent ${formatDate(b.periodFrom)} – ${formatDate(b.periodTo)}`;
+  return b.kind === 'opening' ? 'Earlier dues' : (b.lines[0]?.description ?? 'Charge');
+}
+
+const STATUS: Record<string, { text: string; tone: 'good' | 'warn' | 'bad' }> = {
+  pending: { text: 'Waiting for OK', tone: 'warn' },
+  confirmed: { text: 'Received', tone: 'good' },
+  rejected: { text: 'Not received', tone: 'bad' },
+};
+
+/** Tenant page (roadmap 1.15): a personal link, no app, no login. */
 export default async function TenantPage({ params }: { params: Promise<{ token: string }> }) {
-  await params; // token intentionally unused until tenant links land
+  const { token } = await params;
+  const v = await loadTenantView(token);
 
-  const due = { amount: rupees(8500), by: localDate('2027-02-05') };
+  if (!v) {
+    return (
+      <>
+        <AppHeader pgName="DwellDesk" location="Your PG" />
+        <main className="mx-auto max-w-screen-sm space-y-4 px-4 pt-6">
+          <Card className="space-y-2">
+            <h1 className="text-xl font-bold">This link doesn&apos;t work</h1>
+            <p className="text-base">It may be old. Ask your PG to send you a new one.</p>
+          </Card>
+        </main>
+      </>
+    );
+  }
+
+  const today = todayInKolkata(new Date());
+  const late = v.oldestDue ? diffDays(v.oldestDue, today) : 0;
+  const payLink =
+    v.upi && v.due > 0
+      ? upiPayLink({
+          upiId: v.upi.id,
+          payee: v.upi.payee,
+          amount: v.due,
+          note: `Rent ${v.firstName} ${v.place ?? ''}`.trim(),
+        })
+      : null;
+  const waiting = v.payments.some((p) => p.status === 'pending');
 
   return (
     <>
-      <AppHeader pgName={demoContext.pgName} location={demoContext.location} />
+      <AppHeader pgName={v.pgName} location={v.location} />
       <main className="mx-auto max-w-screen-sm space-y-4 px-4 pb-32 pt-4">
-        <h1 className="text-2xl font-extrabold text-brand-900">Hi there</h1>
+        <div>
+          <h1 className="text-2xl font-extrabold text-brand-900">Hi {v.firstName}</h1>
+          {v.place && <p className="text-base text-ink-muted">{v.place}</p>}
+          {v.moveOut && (
+            <p className="text-base text-ink-muted">Leaving on {formatDate(v.moveOut, true)}</p>
+          )}
+        </div>
+
         <Card>
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-base text-ink-muted">Rent due</p>
-              <p className="num text-3xl font-extrabold">{formatINR(due.amount)}</p>
-              <p className="text-base text-ink-muted">by {formatDate(due.by)}</p>
+          {v.due > 0 ? (
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-base text-ink-muted">Rent due</p>
+                <p className="num text-3xl font-extrabold">{formatINR(v.due)}</p>
+                {v.oldestDue && (
+                  <p className="text-base text-ink-muted">
+                    {late > 0
+                      ? `Was due on ${formatDate(v.oldestDue)}`
+                      : `by ${formatDate(v.oldestDue)}`}
+                  </p>
+                )}
+              </div>
+              {late > 0 && (
+                <StatusPill tone="bad">
+                  {late === 1 ? '1 day late' : `${late} days late`}
+                </StatusPill>
+              )}
             </div>
-            <StatusPill tone="warn">Preview</StatusPill>
-          </div>
+          ) : (
+            <div>
+              <p className="text-2xl font-extrabold text-brand-900">All paid</p>
+              {v.advance > 0 && (
+                <p className="text-base">You have {formatINR(v.advance)} paid in advance.</p>
+              )}
+            </div>
+          )}
+          {waiting && (
+            <p className="mt-2 text-base text-ink-muted">
+              A payment is waiting for your PG&apos;s OK.
+            </p>
+          )}
         </Card>
+
+        {v.due > 0 && (
+          <details className="rounded-card border border-line bg-surface p-4">
+            <summary className="min-h-tap cursor-pointer text-base font-semibold">
+              I&apos;ve paid – send the UPI reference
+            </summary>
+            <div className="mt-3">
+              <TenantPayForm token={token} due={v.due} today={today} action={submitPayment} />
+            </div>
+          </details>
+        )}
+
+        <section aria-labelledby="bills-h" className="space-y-2">
+          <h2 id="bills-h" className="text-lg font-bold text-brand-900">
+            Bills
+          </h2>
+          {v.bills.length === 0 && <p className="text-base text-ink-muted">No bills yet.</p>}
+          {v.bills.map((b) => (
+            <Card key={b.id} className="space-y-1 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-base font-semibold">{billTitle(b)}</p>
+                <StatusPill
+                  tone={b.outstanding === 0 ? 'good' : b.dueDate < today ? 'bad' : 'warn'}
+                >
+                  {b.outstanding === 0 ? 'Paid' : `${formatINR(b.outstanding)} due`}
+                </StatusPill>
+              </div>
+              <ul className="text-sm">
+                {b.lines.map((l, i) => (
+                  <li key={i} className="flex justify-between gap-2">
+                    <span className={l.cancelled ? 'text-ink-muted line-through' : ''}>
+                      {l.description}
+                    </span>
+                    <span className="num">{formatINR(l.amount)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ))}
+        </section>
+
+        {v.payments.length > 0 && (
+          <section aria-labelledby="pay-h" className="space-y-2">
+            <h2 id="pay-h" className="text-lg font-bold text-brand-900">
+              Your payments
+            </h2>
+            <Card className="p-3">
+              <ul className="space-y-2">
+                {v.payments.map((p, i) => (
+                  <li key={i} className="flex items-center justify-between gap-2 text-base">
+                    <span>
+                      <span className="num font-semibold">{formatINR(p.amount)}</span> ·{' '}
+                      {formatDate(p.paidOn)} · {p.method === 'cash' ? 'Cash' : 'UPI'}
+                    </span>
+                    <StatusPill tone={STATUS[p.status]!.tone}>{STATUS[p.status]!.text}</StatusPill>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          </section>
+        )}
       </main>
-      <ActionBar aboveNav={false}>
-        <button
-          type="button"
-          disabled
-          className="min-h-12 w-full rounded-xl bg-brand-700 px-4 font-heading text-base font-bold text-white disabled:opacity-50"
-        >
-          Pay by UPI
-        </button>
-      </ActionBar>
+      {payLink && (
+        <ActionBar aboveNav={false}>
+          <a
+            href={payLink}
+            className="flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-700 px-4 font-heading text-base font-bold text-white"
+          >
+            Pay {formatINR(v.due)} by UPI
+          </a>
+        </ActionBar>
+      )}
     </>
   );
 }

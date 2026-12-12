@@ -927,6 +927,33 @@ export type Database = {
           },
         ];
       };
+      org_secrets: {
+        Row: {
+          created_at: string;
+          link_key: string;
+          org_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          link_key?: string;
+          org_id: string;
+        };
+        Update: {
+          created_at?: string;
+          link_key?: string;
+          org_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'org_secrets_org_id_fkey';
+            columns: ['org_id'];
+            isOneToOne: true;
+            referencedRelation: 'organizations';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       organizations: {
         Row: {
           created_at: string;
@@ -1355,6 +1382,55 @@ export type Database = {
           },
         ];
       };
+      tenant_links: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          id: string;
+          org_id: string;
+          revoked_at: string | null;
+          tenancy_id: string;
+          token_hash: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          org_id: string;
+          revoked_at?: string | null;
+          tenancy_id: string;
+          token_hash: string;
+          version: number;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          org_id?: string;
+          revoked_at?: string | null;
+          tenancy_id?: string;
+          token_hash?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'tenant_links_org_id_tenancy_id_fkey';
+            columns: ['org_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancies';
+            referencedColumns: ['org_id', 'id'];
+          },
+          {
+            foreignKeyName: 'tenant_links_org_id_tenancy_id_fkey';
+            columns: ['org_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancy_balances';
+            referencedColumns: ['org_id', 'tenancy_id'];
+          },
+        ];
+      };
       tenants: {
         Row: {
           created_at: string;
@@ -1580,10 +1656,15 @@ export type Database = {
         Returns: string;
       };
       is_valid_email: { Args: { p_email: string }; Returns: boolean };
+      link_token_for: {
+        Args: { p_org_id: string; p_tenancy_id: string; p_version: number };
+        Returns: string;
+      };
       move_tenant: {
         Args: { p_from: string; p_new_bed_id: string; p_tenancy_id: string };
         Returns: string;
       };
+      note_reminders: { Args: { p_tenancy_ids: string[] }; Returns: undefined };
       record_payment: {
         Args: {
           p_amount: number;
@@ -1598,6 +1679,7 @@ export type Database = {
       remove_staff: { Args: { p_membership_id: string }; Returns: undefined };
       require_owner: { Args: { p_org_id: string }; Returns: undefined };
       revoke_staff_invite: { Args: { p_invite_id: string }; Returns: undefined };
+      revoke_tenant_link: { Args: { p_tenancy_id: string }; Returns: undefined };
       set_move_out: { Args: { p_date: string; p_tenancy_id: string }; Returns: undefined };
       set_staff_properties: {
         Args: { p_membership_id: string; p_property_ids: string[] };
@@ -1625,6 +1707,34 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      tenancy_for_token: {
+        Args: { p_token: string };
+        Returns: {
+          bill_from: string | null;
+          created_at: string;
+          created_by: string;
+          id: string;
+          join_date: string;
+          move_out_date: string | null;
+          org_id: string;
+          property_id: string;
+          status: Database['public']['Enums']['tenancy_status'];
+          tenant_id: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'tenancies';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      tenant_link_token: { Args: { p_tenancy_id: string }; Returns: string };
+      tenant_submit_payment: {
+        Args: { p_amount: number; p_paid_on: string; p_token: string; p_upi_ref: string };
+        Returns: string;
+      };
+      tenant_view: { Args: { p_token: string }; Returns: Json };
       today_ist: { Args: Record<PropertyKey, never>; Returns: string };
       uuid_v7: { Args: Record<PropertyKey, never>; Returns: string };
       write_audit: {
