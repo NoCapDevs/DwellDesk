@@ -25,6 +25,16 @@ function authError(
     console.warn(JSON.stringify({ msg: 'auth.rate_limited', step, code: error.code ?? null }));
     return fail('rate_limited', rateLimitMessage(error));
   }
+  // Why it failed, never who: Supabase's messages here name no address.
+  console.error(
+    JSON.stringify({
+      msg: 'auth.failed',
+      step,
+      status: error.status ?? null,
+      code: error.code ?? null,
+      detail: error.message ?? null,
+    }),
+  );
   return fail('auth_failed', fallback);
 }
 
