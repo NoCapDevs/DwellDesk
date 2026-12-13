@@ -76,7 +76,8 @@ Project → Settings → **Environments → Production → Branch Tracking** →
 `production`. From now on pushes to `main` build as **Preview** deployments using the
 staging variables.
 
-The branch doesn't need to exist yet. Don't create it until launch (step 9).
+Vercel requires the branch to exist first. It was created from `main` on 13 Dec 2026
+(`git push origin main:production`). It only moves when you push to it again.
 
 ## 6. Give staging a stable address
 

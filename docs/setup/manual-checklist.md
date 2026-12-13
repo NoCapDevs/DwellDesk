@@ -94,7 +94,7 @@ Full steps: [vercel.md](vercel.md).
 - [ ] D3. Variables for **Production**: the same two with prod's values
       (`https://oldrvrlospsdyuancizz.supabase.co`, prod's anon key).
 - [ ] D4. Settings → Environments → Production → Branch Tracking = `production` (the branch
-      doesn't need to exist yet).
+      exists on GitHub; Vercel won't accept it otherwise).
 - [ ] D5. Settings → Functions region shows **Mumbai (bom1)**.
 - [ ] D6. A stable staging address under Domains (e.g. `dwelldesk-staging.vercel.app`, Preview,
       branch `main`). Then do C5 with it.
