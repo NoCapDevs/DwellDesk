@@ -24,7 +24,7 @@ serving yet.
 | New item | State | What exists | What the new plan adds or changes |
 |---|---|---|---|
 | 0.1 Repo and tooling | Built | Monorepo, strict TS, lint, Vitest, Playwright, CI | Staging deploy from `main` (Vercel setup in progress) |
-| 0.2 Supabase projects | Built | Local dev; staging and prod in Mumbai; migrations up to accounts (19 Dec) applied | Setup wizard, residents' week and bed link migrations (`20261219000002`, `20261219000003`, `20261220000001`) wait for a push |
+| 0.2 Supabase projects | Built | Local dev; staging and prod in Mumbai; migrations up to accounts (19 Dec) applied | Setup wizard, residents' week and bed link migrations (`20261219000002`, `20261219000003`, `20261220000001`, `20261220000002`) wait for a push |
 | 0.3 Design and shell | Built (19 Dec) | V4 tokens and fonts, wordmark, top bar, desktop sidebar, bottom nav under 900px, drawer sheet, toast; screens say PG and resident | Interim app icon until the icon question is settled |
 | 0.4 External setup | Waiting on you | Gmail SMTP being set up | WhatsApp Business verification (new); SMS DLT for resident codes |
 | 1.1 Sign in and create an account | Built (19 Dec) | Welcome (Sign in · Create an account), Who are you?, owner email + code + name, PG, area and city; "You already have an account"; "No account for this login"; the account decides where you land | Resident accounts come with the links (1.6, 1.7); mobile sign-in waits for SMS |
@@ -42,7 +42,7 @@ serving yet.
 | 1.13 Payments | Mostly | UPI link + reference, warden cash, owner confirm/reject, oldest-first, duplicate reference blocked | **Cash handover report** (warden hands over several at once) |
 | 1.14 Receipts | Partly | Numbered printable page on the tenant link and Rent tab | PDF waits on the worker host |
 | 1.15 WhatsApp alerts | **New** | — | Needs a WhatsApp Business provider, approved templates and a webhook for buttons |
-| 1.16 Resident page | Partly | Tenant link page: rent, UPI, reference, receipts, complaints, notice | Behind the resident's own sign-in; code step-up for notice |
+| 1.16 Resident page | Built (20 Dec) | Residents sign in and land on /me: rent due, Pay by UPI, send the reference, receipts, complaints, deposit breakdown after leaving; several stays get a switcher. Give notice asks for a 6-digit code from their email first. Open my page from You’re in / You’re confirmed. Residents added by hand keep the personal link | — |
 | 1.17 Complaints | Built | Open → in progress → fixed, reopen within 3 days, old ones on owner home | Wording ("fixing") to match V4 |
 | 1.18 Notice and move-out | Built | Lock-in check, deposit ledger, settlement, refund, bed freed | Notice starts "Fill this bed" (1.10) |
 | 1.19 Owner home | Partly | To-do cards, collection ring | Residents-week card; "Needs your decision"; opening beds with Fill this bed; wardens |

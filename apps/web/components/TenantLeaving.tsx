@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import {
   addDays,
   formatDate,
@@ -14,6 +14,7 @@ import { ActionForm } from '@/components/ActionForm';
 import { FormError, TextField } from '@/components/fields';
 import type { ActionResult } from '@/lib/action';
 import type { TenantMoveOut } from '@/lib/move-out';
+import { NOTICE_CODE_SENT } from '@/lib/notice';
 
 type State = ActionResult<string | undefined> | null;
 type Action = (prev: State, form: FormData) => Promise<State>;
@@ -27,19 +28,35 @@ export function TenantLeaving({
   m,
   give,
   withdraw,
+  stepUp = false,
 }: {
   token: string;
   today: LocalDate;
   m: TenantMoveOut;
   give: Action;
   withdraw: Action;
+  /** Signed in: the notice needs a code sent to their email first. */
+  stepUp?: boolean;
 }) {
   const [gState, giveAction, gPending] = useActionState<State, FormData>(give, null);
   const [wState, withdrawAction, wPending] = useActionState<State, FormData>(withdraw, null);
   const toast = useToast();
+  const codeSent = gState?.ok && gState.data === NOTICE_CODE_SENT;
+  const [awaitingCode, setAwaitingCode] = useState(false);
+  const [date, setDate] = useState<string>(addDays(today, m.notice_days ?? 30));
   useEffect(() => {
-    if (gState?.ok) toast(gState.data ?? 'Sent');
+    if (!gState) return;
+    if (gState.ok && gState.data === NOTICE_CODE_SENT) {
+      setAwaitingCode(true);
+      toast('We sent a 6-digit code to your email');
+    } else if (gState.ok) {
+      setAwaitingCode(false);
+      toast(gState.data ?? 'Sent');
+    }
   }, [gState, toast]);
+  const askCode =
+    stepUp &&
+    (awaitingCode || codeSent || Boolean(gState && !gState.ok && gState.fieldErrors?.code));
   useEffect(() => {
     if (wState?.ok) toast(wState.data ?? 'Done');
   }, [wState, toast]);
@@ -105,14 +122,30 @@ export function TenantLeaving({
             name="date"
             label="Your last day"
             type="date"
-            defaultValue={addDays(today, notice)}
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
             error={gState && !gState.ok ? gState.fieldErrors?.date : undefined}
           />
+          {stepUp && !askCode && (
+            <p className="text-sm text-ink-muted">
+              To be sure it’s you, we’ll email you a code to confirm.
+            </p>
+          )}
+          {askCode && (
+            <TextField
+              name="code"
+              label="Code from your email"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              error={gState && !gState.ok ? gState.fieldErrors?.code : undefined}
+            />
+          )}
           <FormError
             message={gState && !gState.ok && !gState.fieldErrors ? gState.error.message : null}
           />
           <PrimaryButton type="submit" disabled={gPending}>
-            {gPending ? 'Sending…' : 'Send notice'}
+            {gPending ? 'Sending…' : askCode ? 'Confirm notice' : 'Send notice'}
           </PrimaryButton>
         </ActionForm>
       </details>

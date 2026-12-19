@@ -2608,6 +2608,19 @@ export type Database = {
         Args: { p_from: string; p_new_bed_id: string; p_tenancy_id: string };
         Returns: string;
       };
+      my_stay_token: { Args: { p_tenancy_id: string }; Returns: string };
+      my_stays: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          bed: string;
+          current: boolean;
+          join_date: string;
+          move_out_date: string;
+          pg_name: string;
+          room: string;
+          tenancy_id: string;
+        }[];
+      };
       note_reminders: { Args: { p_tenancy_ids: string[] }; Returns: undefined };
       open_link_for_claim: {
         Args: { p_claim_id: string };

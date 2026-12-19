@@ -76,6 +76,11 @@ export default async function ResidentsLinkPage({
             </div>
           ))}
         </Card>
+        {confirmed && view.state === 'locked' && (
+          <Link href="/me" className={cta}>
+            Open my page
+          </Link>
+        )}
       </AuthLayout>
     );
   }

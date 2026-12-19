@@ -148,6 +148,9 @@ export default async function JoinPage({
             </div>
           ))}
         </Card>
+        <Link href="/me" className={cta}>
+          Open my page
+        </Link>
       </AuthLayout>
     );
   }
