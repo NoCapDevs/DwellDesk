@@ -1380,8 +1380,12 @@ export type Database = {
           city: string;
           created_at: string;
           id: string;
+          live_at: string | null;
           name: string;
           org_id: string;
+          pg_type: Database['public']['Enums']['pg_type'] | null;
+          self_managed: boolean;
+          setup_step: number;
           updated_at: string;
         };
         ComputedFields: never;
@@ -1391,8 +1395,12 @@ export type Database = {
           city: string;
           created_at?: string;
           id?: string;
+          live_at?: string | null;
           name: string;
           org_id: string;
+          pg_type?: Database['public']['Enums']['pg_type'] | null;
+          self_managed?: boolean;
+          setup_step?: number;
           updated_at?: string;
         };
         Update: {
@@ -1401,8 +1409,12 @@ export type Database = {
           city?: string;
           created_at?: string;
           id?: string;
+          live_at?: string | null;
           name?: string;
           org_id?: string;
+          pg_type?: Database['public']['Enums']['pg_type'] | null;
+          self_managed?: boolean;
+          setup_step?: number;
           updated_at?: string;
         };
         Relationships: [
@@ -1419,6 +1431,7 @@ export type Database = {
         Row: {
           billing_mode: Database['public']['Enums']['billing_mode'] | null;
           created_at: string;
+          deposit_months: number;
           due_day: number;
           house_rules: string | null;
           id_retention_days: number;
@@ -1438,6 +1451,7 @@ export type Database = {
         Insert: {
           billing_mode?: Database['public']['Enums']['billing_mode'] | null;
           created_at?: string;
+          deposit_months?: number;
           due_day?: number;
           house_rules?: string | null;
           id_retention_days?: number;
@@ -1456,6 +1470,7 @@ export type Database = {
         Update: {
           billing_mode?: Database['public']['Enums']['billing_mode'] | null;
           created_at?: string;
+          deposit_months?: number;
           due_day?: number;
           house_rules?: string | null;
           id_retention_days?: number;
@@ -1514,6 +1529,39 @@ export type Database = {
             isOneToOne: true;
             referencedRelation: 'payments';
             referencedColumns: ['id'];
+          },
+        ];
+      };
+      room_amenities: {
+        Row: {
+          amenity: string;
+          created_at: string;
+          org_id: string;
+          property_id: string;
+          room_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amenity: string;
+          created_at?: string;
+          org_id: string;
+          property_id: string;
+          room_id: string;
+        };
+        Update: {
+          amenity?: string;
+          created_at?: string;
+          org_id?: string;
+          property_id?: string;
+          room_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'room_amenities_org_id_property_id_room_id_fkey';
+            columns: ['org_id', 'property_id', 'room_id'];
+            isOneToOne: false;
+            referencedRelation: 'rooms';
+            referencedColumns: ['org_id', 'property_id', 'id'];
           },
         ];
       };
@@ -1700,6 +1748,39 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'organizations';
             referencedColumns: ['id'];
+          },
+        ];
+      };
+      standard_rents: {
+        Row: {
+          beds_per_room: number;
+          org_id: string;
+          property_id: string;
+          rent: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          beds_per_room: number;
+          org_id: string;
+          property_id: string;
+          rent: number;
+          updated_at?: string;
+        };
+        Update: {
+          beds_per_room?: number;
+          org_id?: string;
+          property_id?: string;
+          rent?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'standard_rents_org_id_property_id_fkey';
+            columns: ['org_id', 'property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['org_id', 'id'];
           },
         ];
       };
@@ -2130,6 +2211,7 @@ export type Database = {
       dismiss_notice_request: { Args: { p_tenancy_id: string }; Returns: undefined };
       ensure_audit_partition: { Args: { p_month: string }; Returns: undefined };
       finish_id_deletion: { Args: { p_doc_ids: string[] }; Returns: number };
+      go_live: { Args: { p_property_id: string }; Returns: undefined };
       id_delete_allowed: { Args: { p_name: string }; Returns: boolean };
       id_deletion_due: {
         Args: { p_property_id: string };
@@ -2237,14 +2319,29 @@ export type Database = {
       remove_staff: { Args: { p_membership_id: string }; Returns: undefined };
       request_id_reupload: { Args: { p_reason: string; p_tenancy_id: string }; Returns: undefined };
       require_owner: { Args: { p_org_id: string }; Returns: undefined };
+      require_pg_owner: { Args: { p_property_id: string }; Returns: string };
       revoke_invite: { Args: { p_invite_id: string }; Returns: undefined };
       revoke_staff_invite: { Args: { p_invite_id: string }; Returns: undefined };
       revoke_tenant_link: { Args: { p_tenancy_id: string }; Returns: undefined };
+      save_pg_details: {
+        Args: {
+          p_name: string;
+          p_org_id: string;
+          p_place: string;
+          p_property_id: string;
+          p_type: Database['public']['Enums']['pg_type'];
+          p_upi: string;
+        };
+        Returns: string;
+      };
       set_move_out: { Args: { p_date: string; p_tenancy_id: string }; Returns: undefined };
+      set_self_managed: { Args: { p_property_id: string; p_self: boolean }; Returns: undefined };
+      set_setup_step: { Args: { p_property_id: string; p_step: number }; Returns: undefined };
       set_staff_properties: {
         Args: { p_membership_id: string; p_property_ids: string[] };
         Returns: undefined;
       };
+      set_standard_rents: { Args: { p_property_id: string; p_rents: Json }; Returns: undefined };
       settle_move_out: {
         Args: {
           p_deductions: Json;
@@ -2254,6 +2351,8 @@ export type Database = {
         };
         Returns: string;
       };
+      setup_layout: { Args: { p_floors: Json; p_property_id: string }; Returns: Json };
+      split_place: { Args: { p_place: string }; Returns: Record<string, unknown> };
       staff_raise_complaint: {
         Args: {
           p_category: Database['public']['Enums']['complaint_category'];
@@ -2397,6 +2496,7 @@ export type Database = {
       membership_status: 'active' | 'revoked';
       payment_method: 'upi' | 'cash' | 'deposit';
       payment_status: 'pending' | 'confirmed' | 'rejected';
+      pg_type: 'boys' | 'girls' | 'coliving' | 'hostel';
       tenancy_status: 'pending' | 'active' | 'cancelled';
     };
     CompositeTypes: {
@@ -2532,6 +2632,7 @@ export const Constants = {
       membership_status: ['active', 'revoked'],
       payment_method: ['upi', 'cash', 'deposit'],
       payment_status: ['pending', 'confirmed', 'rejected'],
+      pg_type: ['boys', 'girls', 'coliving', 'hostel'],
       tenancy_status: ['pending', 'active', 'cancelled'],
     },
   },

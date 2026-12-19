@@ -37,5 +37,5 @@ export async function createOwnerAccount(
     }
     return fromDb(error);
   }
-  redirect('/owner/setup');
+  redirect('/setup');
 }

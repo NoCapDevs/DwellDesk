@@ -35,6 +35,7 @@ export function fromDb(error: PostgrestError): ActionResult<never> {
   switch (error.code) {
     case '22023':
     case 'P0002':
+    case '55000': // not allowed in this state, e.g. changing the layout of a live PG
     case '23P01': // overlapping bed stays; our functions raise a plain message
       return fail(error.code, error.message);
     case '23505':

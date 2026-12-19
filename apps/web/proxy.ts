@@ -36,6 +36,8 @@ export const config = {
     '/login/:path*',
     '/welcome',
     '/hello',
+    '/setup',
+    '/setup/:path*',
     '/owner/:path*',
     '/warden/:path*',
   ],

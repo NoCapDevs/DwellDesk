@@ -12,6 +12,10 @@ export interface PropertySummary {
   city: string;
   area: string | null;
   address: string | null;
+  /** False while the owner is still in the five setup steps (roadmap 1.3). */
+  live: boolean;
+  /** The furthest setup step reached, 1–5. */
+  setupStep: number;
 }
 
 export interface StaffContext {
@@ -52,9 +56,9 @@ export const getSession = cache(async () => {
   const m = memberships[0];
   if (!m) return { userId: user.id, email: user.email ?? null, context: null };
 
-  const { data: properties, error: pErr } = await supabase
+  const { data: rows, error: pErr } = await supabase
     .from('properties')
-    .select('id, name, city, area, address')
+    .select('id, name, city, area, address, live_at, setup_step')
     .eq('org_id', m.org_id)
     // id breaks ties (buildings added together), so the default building never flips.
     .order('created_at')
@@ -67,8 +71,17 @@ export const getSession = cache(async () => {
     .eq('id', user.id)
     .maybeSingle();
 
+  // Wardens never see a PG that isn't live yet.
+  const visible: PropertySummary[] = rows
+    .filter((p) => m.role === 'owner' || p.live_at !== null)
+    .map(({ live_at, setup_step, ...p }) => ({
+      ...p,
+      live: live_at !== null,
+      setupStep: setup_step,
+    }));
+
   const chosen = (await cookies()).get(PROPERTY_COOKIE)?.value;
-  const current = properties.find((p) => p.id === chosen) ?? properties[0] ?? null;
+  const current = visible.find((p) => p.id === chosen) ?? visible[0] ?? null;
 
   const context: StaffContext = {
     userId: user.id,
@@ -78,7 +91,7 @@ export const getSession = cache(async () => {
     fullName: me?.full_name ?? '',
     role: m.role,
     welcomed: m.welcomed_at !== null,
-    properties,
+    properties: visible,
     current,
   };
   return { userId: user.id, email: user.email ?? null, context };

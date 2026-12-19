@@ -1,87 +1,84 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { requireOwner } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
-import { PropertyForm, type PropertyFormValues } from './PropertyForm';
+import { PropertyForm } from './PropertyForm';
+import { StandardRents } from './StandardRents';
 
 export const metadata: Metadata = { title: 'PG' };
 
-const blank: PropertyFormValues = {
-  propertyId: null,
-  name: '',
-  city: '',
-  address: '',
-  upiId: '',
-  payeeName: '',
-  billingMode: null,
-  dueDay: 5,
-  noticeDays: 30,
-  lockInMonths: 0,
-  houseRules: '',
-  idRetentionDays: 180,
-  lateFeeKind: 'none',
-  lateFeeRupees: 0,
-  lateFeeGraceDays: 0,
-  lateFeeCapRupees: null,
-};
-
-export default async function SetupPage({
+/** PG settings for a live PG. Adding a PG goes through the five setup steps. */
+export default async function SettingsPage({
   searchParams,
 }: {
   searchParams: Promise<{ new?: string }>;
 }) {
   const ctx = await requireOwner();
-  const creating = (await searchParams).new === '1' || !ctx.current;
+  if ((await searchParams).new === '1' || !ctx.current) redirect('/setup?new=1');
+  const pg = ctx.current;
 
-  let initial = blank;
-  if (!creating && ctx.current) {
-    const supabase = await createClient();
-    const { data: s, error } = await supabase
-      .from('property_settings')
-      .select('*')
-      .eq('property_id', ctx.current.id)
-      .single();
-    if (error) throw error;
-    initial = {
-      propertyId: ctx.current.id,
-      name: ctx.current.name,
-      city: ctx.current.city,
-      address: ctx.current.address ?? '',
-      upiId: s.upi_id ?? '',
-      payeeName: s.payee_name ?? '',
-      billingMode: s.billing_mode,
-      dueDay: s.due_day,
-      noticeDays: s.notice_days,
-      lockInMonths: s.lock_in_months,
-      houseRules: s.house_rules ?? '',
-      idRetentionDays: s.id_retention_days,
-      lateFeeKind: s.late_fee_kind,
-      lateFeeRupees: s.late_fee_amount / 100,
-      lateFeeGraceDays: s.late_fee_grace_days,
-      lateFeeCapRupees: s.late_fee_cap === null ? null : s.late_fee_cap / 100,
-    };
-  }
+  const supabase = await createClient();
+  const [{ data: s }, { data: rents }, { data: rooms }] = await Promise.all([
+    supabase.from('property_settings').select('*').eq('property_id', pg.id).single().throwOnError(),
+    supabase
+      .from('standard_rents')
+      .select('beds_per_room, rent')
+      .eq('property_id', pg.id)
+      .throwOnError(),
+    supabase.from('rooms').select('beds(id)').eq('property_id', pg.id).throwOnError(),
+  ]);
+  const sizes = [
+    ...new Set([...rooms.map((r) => r.beds.length), ...rents.map((r) => r.beds_per_room)]),
+  ]
+    .filter((n) => n > 0)
+    .sort((a, b) => a - b);
 
   return (
     <div className="space-y-4">
       <div className="flex items-end justify-between gap-3">
-        <h1 className="text-2xl font-bold text-ink">{creating ? 'Add a PG' : 'PG settings'}</h1>
-        {!creating && (
-          <Link
-            href="/owner/setup?new=1"
-            className="min-h-tap content-center text-base font-semibold text-primary"
-          >
-            + Add PG
-          </Link>
-        )}
-      </div>
-      {!creating && (
-        <Link href="/owner/privacy" className="block text-base font-semibold text-primary">
-          Privacy: old ID photos and downloads →
+        <h1 className="text-2xl font-bold text-ink">PG settings</h1>
+        <Link
+          href="/setup?new=1"
+          className="min-h-tap content-center text-base font-semibold text-primary"
+        >
+          + Add a PG
         </Link>
-      )}
-      {/* key: reset the form when switching buildings */}
-      <PropertyForm key={initial.propertyId ?? 'new'} initial={initial} />
+      </div>
+      <Link href="/owner/privacy" className="block text-base font-semibold text-primary">
+        Privacy: old ID photos and downloads →
+      </Link>
+      {/* key: reset the form when switching PGs */}
+      <PropertyForm
+        key={pg.id}
+        initial={{
+          propertyId: pg.id,
+          name: pg.name,
+          area: pg.area ?? '',
+          city: pg.city,
+          address: pg.address ?? '',
+          upiId: s.upi_id ?? '',
+          payeeName: s.payee_name ?? '',
+          billingMode: s.billing_mode,
+          dueDay: s.due_day,
+          depositMonths: s.deposit_months,
+          noticeDays: s.notice_days,
+          lockInMonths: s.lock_in_months,
+          houseRules: s.house_rules ?? '',
+          idRetentionDays: s.id_retention_days,
+          lateFeeKind: s.late_fee_kind,
+          lateFeeRupees: s.late_fee_amount / 100,
+          lateFeeGraceDays: s.late_fee_grace_days,
+          lateFeeCapRupees: s.late_fee_cap === null ? null : s.late_fee_cap / 100,
+        }}
+      />
+      <StandardRents
+        key={`rents-${pg.id}`}
+        rents={sizes.map((beds) => {
+          const r = rents.find((x) => x.beds_per_room === beds);
+          return { beds, rupees: r ? r.rent / 100 : null };
+        })}
+      />
     </div>
   );
 }

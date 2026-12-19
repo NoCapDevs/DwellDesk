@@ -37,11 +37,12 @@ insert into public.memberships (org_id, user_id, role, added_by, welcomed_at) va
    '11111111-1111-7111-8111-111111111111', now())
 on conflict do nothing;
 
-insert into public.properties (id, org_id, name, city, address) values
+-- Both PGs are past setup and live.
+insert into public.properties (id, org_id, name, city, address, pg_type, setup_step, live_at) values
   ('44444444-4444-7444-8444-444444444441', '33333333-3333-7333-8333-333333333333',
-   'Sunrise Koramangala', 'Bengaluru', '5th Block, Koramangala'),
+   'Sunrise Koramangala', 'Bengaluru', '5th Block, Koramangala', 'boys', 5, now()),
   ('44444444-4444-7444-8444-444444444442', '33333333-3333-7333-8333-333333333333',
-   'Sunrise HSR', 'Bengaluru', 'Sector 2, HSR Layout')
+   'Sunrise HSR', 'Bengaluru', 'Sector 2, HSR Layout', 'coliving', 5, now())
 on conflict do nothing;
 
 insert into public.property_settings (property_id, org_id, upi_id, payee_name, billing_mode, due_day,
@@ -51,6 +52,12 @@ values
    'sunrisepg@okhdfc', 'Sunrise PG', 'calendar', 5, 30, 3, 'flat', 20000, 3),
   ('44444444-4444-7444-8444-444444444442', '33333333-3333-7333-8333-333333333333',
    'sunrisepg@okhdfc', 'Sunrise PG', 'calendar', 5, 30, 3, 'none', 0, 0)
+on conflict do nothing;
+
+-- Standard rent per bed in a 2-share room: ₹9,000.
+insert into public.standard_rents (org_id, property_id, beds_per_room, rent)
+select org_id, id, 2, 900000 from public.properties
+where id in ('44444444-4444-7444-8444-444444444441', '44444444-4444-7444-8444-444444444442')
 on conflict do nothing;
 
 insert into public.membership_properties (org_id, membership_id, property_id)

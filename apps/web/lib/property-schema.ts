@@ -20,6 +20,7 @@ export const propertySchema = z
   .object({
     propertyId: z.uuid().optional(),
     name: z.string().trim().min(1, 'Enter the PG name').max(120),
+    area: optionalText(120).optional().default(''),
     city: z.string().trim().min(1, 'Enter the city').max(80),
     address: optionalText(500),
     upiId: z
@@ -30,6 +31,7 @@ export const propertySchema = z
     payeeName: optionalText(80),
     billingMode: z.enum(['calendar', 'anniversary'], { error: 'Choose how rent months work' }),
     dueDay: wholeNumber('the due day', 1, 31),
+    depositMonths: wholeNumber('deposit months', 0, 3).default(2),
     noticeDays: wholeNumber('notice days', 0, 180),
     lockInMonths: wholeNumber('lock-in months', 0, 24),
     houseRules: optionalText(3000).optional().default(''),
@@ -58,6 +60,7 @@ export interface SettingsUpdate {
   payee_name: string | null;
   billing_mode: 'calendar' | 'anniversary';
   due_day: number;
+  deposit_months: number;
   notice_days: number;
   lock_in_months: number;
   house_rules: string | null;
@@ -76,6 +79,7 @@ export function toSettingsRow(v: PropertyInput): SettingsUpdate {
     payee_name: v.payeeName,
     billing_mode: v.billingMode,
     due_day: v.dueDay,
+    deposit_months: v.depositMonths,
     notice_days: v.noticeDays,
     lock_in_months: v.lockInMonths,
     house_rules: v.houseRules ?? null,

@@ -106,8 +106,8 @@ Full steps: [vercel.md](vercel.md).
 - [ ] Open the staging address: the sign-in screen shows.
 - [ ] **Create an account** → **I own or run a PG** → your email → **Send code** → an email
       with a **6-digit code** arrives within a minute (not a link; if a link, see C).
-- [ ] Enter the code → **Almost there**: your name, PG name, area and city → you land on
-      the PG settings.
+- [ ] Enter the code → **Almost there**: your name, PG name, area and city → the five setup steps open
+      (Your PG, rent rules, rooms and rent, wardens, Go live). Go live → your dashboard.
 - [ ] Add a building (Building tab), a room and beds.
 - [ ] Add a warden (Staff) by name and email. They open the site, **Sign in** with that
       email, see "<your name> added you as warden", then only their PG.

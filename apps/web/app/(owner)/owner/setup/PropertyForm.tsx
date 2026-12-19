@@ -10,12 +10,14 @@ import { saveProperty } from './actions';
 export interface PropertyFormValues {
   propertyId: string | null;
   name: string;
+  area: string;
   city: string;
   address: string;
   upiId: string;
   payeeName: string;
   billingMode: 'calendar' | 'anniversary' | null;
   dueDay: number;
+  depositMonths: number;
   noticeDays: number;
   lockInMonths: number;
   houseRules: string;
@@ -52,6 +54,13 @@ export function PropertyForm({ initial }: { initial: PropertyFormValues }) {
           placeholder="Sunrise Koramangala"
           error={e?.name}
           required
+        />
+        <TextField
+          name="area"
+          label="Area"
+          hint="Optional, like Wakad"
+          defaultValue={initial.area}
+          error={e?.area}
         />
         <TextField
           name="city"
@@ -119,6 +128,17 @@ export function PropertyForm({ initial }: { initial: PropertyFormValues }) {
           max={31}
           defaultValue={initial.dueDay}
           error={e?.dueDay}
+        />
+        <TextField
+          name="depositMonths"
+          label="Deposit (months of rent)"
+          hint="0 to 3. Joining links start with this."
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={3}
+          defaultValue={initial.depositMonths}
+          error={e?.depositMonths}
         />
       </Card>
 

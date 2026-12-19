@@ -24,12 +24,14 @@ test('an unknown email is told there is no account, and can create an owner acco
   await page.getByLabel('Area and city').fill('Wakad, Pune');
   await page.getByRole('button', { name: 'Set up my PG' }).click();
 
-  await expect(page).toHaveURL(/\/owner\/setup$/);
-  await expect(page.getByRole('banner')).toContainText('Wakad, Pune');
+  // The new PG opens in setup, step 1, with what they typed.
+  await expect(page).toHaveURL(/\/setup$/);
+  await expect(page.getByRole('heading', { name: 'Tell us about your PG' })).toBeVisible();
+  await expect(page.getByLabel('Area and city')).toHaveValue('Wakad, Pune');
   await page.context().close();
 });
 
-test('an owner creates an account, adds a warden, and the warden is welcomed once', async ({
+test('an owner signs up, sets up a 30-bed PG in five steps, and the warden is welcomed once', async ({
   browser,
 }) => {
   const owner = await newPhone(browser);
@@ -45,15 +47,52 @@ test('an owner creates an account, adds a warden, and the warden is welcomed onc
   await owner.getByLabel('PG or hostel name').fill(pg);
   await owner.getByLabel('Area and city').fill('Hinjewadi, Pune');
   await owner.getByRole('button', { name: 'Set up my PG' }).click();
-  await expect(owner).toHaveURL(/\/owner\/setup$/);
 
-  // Add a warden by name + email + PG.
+  // Setup in five steps: a 30-bed PG, a warden on the way (roadmap 1.3).
+  const started = Date.now();
   const wardenEmail = `warden-${letters(8)}@example.test`;
-  await owner.goto('/owner/staff');
-  await owner.getByRole('button', { name: 'Add warden' }).click();
+  await expect(owner.getByText(`${pg} · step 1 of 5 · Your PG`)).toBeVisible();
+  await owner.getByText('Boys’ PG').click();
+  await owner.getByLabel('UPI ID for rent').fill('oakwood@okaxis');
+  await owner.getByRole('button', { name: 'Continue' }).click();
+
+  await expect(owner.getByRole('heading', { name: 'How you charge rent' })).toBeVisible();
+  await owner.getByText('1 month’s rent').click();
+  await owner.getByRole('button', { name: 'Continue' }).click();
+
+  await expect(owner.getByRole('heading', { name: 'Floors, rooms and rent' })).toBeVisible();
+  for (const floor of ['ground floor', 'floor 1']) {
+    await owner.getByRole('button', { name: `More rooms on ${floor}` }).click();
+    await owner
+      .getByRole('group', { name: `Beds per room on ${floor}` })
+      .getByRole('button', { name: '3 beds per room' })
+      .click();
+  }
+  await expect(owner.getByText('30 beds in 10 rooms')).toBeVisible();
+  await owner.getByLabel('Rent per bed, 3-share room').fill('8500');
+  await noHorizontalScroll(owner);
+  await owner.getByRole('button', { name: 'Continue' }).click();
+
+  await expect(owner.getByRole('heading', { name: 'Who runs the PG day to day?' })).toBeVisible();
+  await expect(owner.getByRole('button', { name: 'Skip for now' })).toBeVisible();
   await owner.getByLabel("Warden's name").fill('Mahesh Jadhav');
   await owner.getByLabel("Warden's email").fill(wardenEmail);
-  await owner.getByRole('dialog').getByRole('button', { name: 'Add warden' }).click();
+  await owner.getByRole('button', { name: '+ Add warden' }).click();
+  await expect(owner.getByText(wardenEmail)).toBeVisible();
+  await owner.getByRole('button', { name: 'Continue' }).click();
+
+  await expect(owner.getByRole('heading', { name: 'Ready to go live' })).toBeVisible();
+  await expect(owner.getByText('10 rooms · 30 beds')).toBeVisible();
+  await expect(owner.getByText('3-share ₹8,500')).toBeVisible();
+  await expect(owner.getByText('Mahesh Jadhav')).toBeVisible();
+  await owner.getByRole('button', { name: 'Go live' }).click();
+  await expect(owner.getByRole('heading', { name: `${pg} is live` })).toBeVisible();
+  expect(Date.now() - started).toBeLessThan(10 * 60_000);
+  await owner.getByRole('link', { name: 'Go to my dashboard' }).click();
+  await expect(owner).toHaveURL(/\/owner$/);
+  await expect(owner.getByRole('banner')).toContainText('Hinjewadi, Pune');
+
+  await owner.goto('/owner/staff');
   await expect(owner.getByText('Mahesh Jadhav')).toBeVisible();
   await expect(owner.getByText('Not signed in yet')).toBeVisible();
 
