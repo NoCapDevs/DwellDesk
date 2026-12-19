@@ -35,6 +35,7 @@ const FILTERS: { value: BoardFilter; label: string }[] = [
   { value: 'empty', label: 'Empty' },
   { value: 'leaving', label: 'Leaving' },
   { value: 'new', label: 'New' },
+  { value: 'maintenance', label: 'Maintenance' },
 ];
 
 const safePhone = (p: string) => {
@@ -134,7 +135,14 @@ export function BedBoard({
           </h2>
           {floor.rooms.map((room) => (
             <Card key={room.id} className="p-3">
-              <p className="num mb-2 text-base font-bold">Room {room.name}</p>
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
+                <p className="num text-base font-bold">Room {room.name}</p>
+                {(linkInfo?.amenities[room.id]?.length ?? 0) > 0 && (
+                  <p className="text-sm text-ink-muted">
+                    {linkInfo!.amenities[room.id]!.join(' · ')}
+                  </p>
+                )}
+              </div>
               <ul className="space-y-2">
                 {room.beds.map((b) => {
                   const s = statusLabel(b);

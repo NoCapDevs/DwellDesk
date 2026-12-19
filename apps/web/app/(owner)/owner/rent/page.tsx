@@ -52,8 +52,15 @@ export default async function OwnerRentPage() {
         count: due.bills.length,
         total: due.bills.reduce((s, b) => s + b.total, 0) as Paise,
         lateFees: due.lateFees.length,
+        items: due.bills.map((b) => ({
+          tenancyId: b.tenancyId,
+          name: b.tenantName,
+          from: b.period.from,
+          to: b.period.to,
+          amount: b.total,
+        })),
       }
-    : { needsBillingMode: true, count: 0, total: 0 as Paise, lateFees: 0 };
+    : { needsBillingMode: true, count: 0, total: 0 as Paise, lateFees: 0, items: [] };
 
   return (
     <div className="space-y-4">

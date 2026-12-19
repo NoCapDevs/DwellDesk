@@ -10,7 +10,7 @@ import type { Tone } from '@dwelldesk/ui';
 
 /** Bed board model (spec docs/specs/2026-12-12-bed-board). Pure: no data access. */
 export type BedStatus = 'vacant' | 'reserved' | 'occupied' | 'on_notice' | 'blocked';
-export type BoardFilter = 'all' | 'empty' | 'leaving' | 'new' | 'due';
+export type BoardFilter = 'all' | 'empty' | 'leaving' | 'new' | 'maintenance' | 'due';
 
 export interface BoardBed {
   id: string;
@@ -82,6 +82,8 @@ export function matchesFilter(
       return bed.status === 'on_notice';
     case 'new':
       return isNew(bed, today);
+    case 'maintenance':
+      return bed.status === 'blocked';
     case 'due':
       return bed.tenancyId !== null && owing.has(bed.tenancyId);
   }

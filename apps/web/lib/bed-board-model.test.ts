@@ -89,6 +89,9 @@ describe('filterBoard', () => {
     expect(ids(filterBoard(floors, 'empty', today))).toEqual(['A']);
     expect(ids(filterBoard(floors, 'leaving', today))).toEqual(['C']);
   });
+  it('maintenance = blocked beds', () => {
+    expect(ids(filterBoard(floors, 'maintenance', today))).toEqual(['E']);
+  });
   it('new = staying and joined in the last 30 days (inclusive), dropping empty rooms and floors', () => {
     const result = filterBoard(floors, 'new', today);
     expect(ids(result)).toEqual(['B', 'F']);

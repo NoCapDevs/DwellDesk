@@ -93,6 +93,9 @@ test.describe.serial('one tenant, joining to leaving', () => {
 
     // Bills are made by the owner pressing Create bills (until the worker exists).
     await owner.goto('/owner/rent');
+    // Dry run first: each bill is listed before anything is saved.
+    await owner.getByText('See each bill before creating').click();
+    await expect(owner.getByTestId('bills-preview').getByText(fullName)).toBeVisible();
     await owner.getByRole('button', { name: 'Create bills' }).click();
     await expect(owner.getByText('Bills ready')).toHaveCount(0);
 

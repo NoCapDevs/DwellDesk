@@ -34,6 +34,8 @@ export interface BillsPreview {
   count: number;
   total: Paise;
   lateFees: number;
+  /** Dry run (1.12): what each bill will be, before anything is saved. */
+  items: { tenancyId: string; name: string; from: LocalDate; to: LocalDate; amount: Paise }[];
 }
 
 /** Shows a toast when an action succeeds and calls `onDone`. */
@@ -128,6 +130,32 @@ export function RentScreen({
                   `${preview.lateFees} late ${preview.lateFees === 1 ? 'fee' : 'fees'}`}
               </p>
             </div>
+            {preview.items.length > 0 && (
+              <details className="rounded-xl border border-line p-3">
+                <summary className="min-h-tap cursor-pointer text-base font-semibold">
+                  See each bill before creating
+                </summary>
+                <ul className="mt-2 space-y-1.5" data-testid="bills-preview">
+                  {preview.items.map((b) => (
+                    <li
+                      key={`${b.tenancyId}-${b.from}`}
+                      className="flex justify-between gap-3 text-base"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold">{b.name}</span>
+                        <span className="block text-sm text-ink-muted">
+                          {formatDate(b.from)} – {formatDate(b.to)}
+                        </span>
+                      </span>
+                      <span className="num shrink-0 font-semibold">{formatINR(b.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-sm text-ink-muted">
+                  Nothing is saved until you press Create bills.
+                </p>
+              </details>
+            )}
             <ActionForm action={createAction}>
               <PrimaryButton type="submit" disabled={creating}>
                 {creating ? 'Saving…' : preview.count > 0 ? 'Create bills' : 'Add late fees'}
