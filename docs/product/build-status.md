@@ -24,7 +24,7 @@ serving yet.
 | New item | State | What exists | What the new plan adds or changes |
 |---|---|---|---|
 | 0.1 Repo and tooling | Built | Monorepo, strict TS, lint, Vitest, Playwright, CI | Staging deploy from `main` (Vercel setup in progress) |
-| 0.2 Supabase projects | Built | Local dev; staging and prod in Mumbai; migrations up to accounts (19 Dec) applied | Setup wizard, residents' week and bed link migrations (`20261219000002`, `20261219000003`, `20261220000001`, `20261220000002`, `20261220000003`) wait for a push |
+| 0.2 Supabase projects | Built | Local dev; staging and prod in Mumbai; migrations up to accounts (19 Dec) applied | Setup wizard, residents' week and bed link migrations (`20261219000002`, `20261219000003`, `20261220000001`, `20261220000002`, `20261220000003`, `20261220000004`) wait for a push |
 | 0.3 Design and shell | Built (19 Dec) | V4 tokens and fonts, wordmark, top bar, desktop sidebar, bottom nav under 900px, drawer sheet, toast; screens say PG and resident | Interim app icon until the icon question is settled |
 | 0.4 External setup | Waiting on you | Gmail SMTP being set up | WhatsApp Business verification (new); SMS DLT for resident codes |
 | 1.1 Sign in and create an account | Built (19 Dec) | Welcome (Sign in · Create an account), Who are you?, owner email + code + name, PG, area and city; "You already have an account"; "No account for this login"; the account decides where you land | Resident accounts come with the links (1.6, 1.7); mobile sign-in waits for SMS |
@@ -36,7 +36,7 @@ serving yet.
 | 1.7 New tenants: bed link | Built (20 Dec) | Owner or warden picks an empty bed: rent and deposit prefilled from the standard and the deposit rule, moving-in date, amenities picked once per room, optional name and mobile → Link ready with the WhatsApp message; bed shows Link sent · held for 48 hours (stop or replace). Tenant sees the fixed terms first, signs in, four steps, You’re in. Standard rent or the owner’s own rent: active at once; a warden’s different rent: owner gets Approve rate / Flag, bills use the standard until then. A booking can be cancelled before move-in. First rent bill comes from Create bills | “Open my page” comes with 1.16 |
 | 1.8 ID upload pipeline | Built | One-time slot, checks, metadata stripped, owner-only 5-minute view, audit | — |
 | 1.9 Desk QR enquiries | Built (20 Dec) | Enquiries screen (owner and wardens, from Rooms) with the desk QR: copy, WhatsApp, print poster. Public page shows free beds per room type with rent, amenities, deposit, notice, lock-in and rules; I’m interested (name, mobile, room type, month, visit time, unticked WhatsApp bed-alert opt-in stored with time and wording). New → Visit fixed → Visited → Link sent → Moved in; Send a joining link prefills 1.7 and the enquiry moves on by itself. QR drawn by a pure encoder in core (no dependency) | Scan one printed QR with a phone before the pilot |
-| 1.10 Fill this bed | **New** | WhatsApp reminder links with an outbox log (pattern to reuse) | Message opted-in enquiries and ask residents for referrals when a bed opens |
+| 1.10 Fill this bed | Built (20 Dec) | A set last day with nobody booked after makes the bed opening; owner home lists Opening beds → Fill this bed: opted-in enquiries for that room type with a ready WhatsApp message (logged, shows Sent, never someone who did not opt in), and a referral ask for the residents’ group with a reward picker (logged). Sent from the owner’s own WhatsApp | Rewards are applied by hand as a one-off credit; sending through a provider waits on 1.15 |
 | 1.11 Billing engine | Built | Pure core, 98% branch coverage | Opening balances now come from the lock (1.6) |
 | 1.12 Invoice job | Partly | Owner presses "Create bills" (idempotent); one-off charges | Daily job waits on the worker host; dry-run preview |
 | 1.13 Payments | Mostly | UPI link + reference, warden cash, owner confirm/reject, oldest-first, duplicate reference blocked | **Cash handover report** (warden hands over several at once) |
@@ -44,7 +44,7 @@ serving yet.
 | 1.15 WhatsApp alerts | **New** | — | Needs a WhatsApp Business provider, approved templates and a webhook for buttons |
 | 1.16 Resident page | Built (20 Dec) | Residents sign in and land on /me: rent due, Pay by UPI, send the reference, receipts, complaints, deposit breakdown after leaving; several stays get a switcher. Give notice asks for a 6-digit code from their email first. Open my page from You’re in / You’re confirmed. Residents added by hand keep the personal link | — |
 | 1.17 Complaints | Built | Open → in progress → fixed, reopen within 3 days, old ones on owner home | Wording ("fixing") to match V4 |
-| 1.18 Notice and move-out | Built | Lock-in check, deposit ledger, settlement, refund, bed freed | Notice starts "Fill this bed" (1.10) |
+| 1.18 Notice and move-out | Built | Lock-in check, deposit ledger, settlement, refund, bed freed | — |
 | 1.19 Owner home | Partly | To-do cards, collection ring | Residents-week card; "Needs your decision"; opening beds with Fill this bed; wardens |
 | 1.20 Privacy operations | Partly | Retention setting, owner deletes due ID photos, CSV downloads, audit | Automatic deletion waits on the worker; consent withdrawal waits on legal |
 | 1.21 Observability | Not started | — | Needs a Sentry account and the worker host |

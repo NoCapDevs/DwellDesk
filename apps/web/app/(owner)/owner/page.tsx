@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { addDays, formatINR, toParts, type Paise } from '@dwelldesk/core';
+import { addDays, formatDate, formatINR, toParts, type Paise } from '@dwelldesk/core';
 import { Card, StatusPill } from '@dwelldesk/ui';
 import { countBeds, loadFloors } from '@/components/RoomList';
 import { allBeds, countBoard } from '@/lib/bed-board-model';
@@ -178,10 +178,11 @@ export default async function OwnerHome() {
   ]);
   const { rooms, beds } = countBeds(floors);
   const counts = countBoard(board);
-  const soon = addDays(today, 30);
-  const leavingSoon = allBeds(board).filter(
-    (b) => b.status === 'on_notice' && b.leavingOn && b.leavingOn <= soon,
-  ).length;
+  // Opening beds (1.10): a last day is set and nobody is booked after.
+  const opening = board
+    .flatMap((f) => f.rooms.flatMap((r) => r.beds.map((b) => ({ ...b, room: r.name }))))
+    .filter((b) => b.status === 'on_notice' && b.leavingOn && !b.nextTenancyId)
+    .sort((a, b) => (a.leavingOn! < b.leavingOn! ? -1 : 1));
   const joiningSoon = allBeds(board).filter(
     (b) => b.status === 'reserved' && b.joiningOn && b.joiningOn <= addDays(today, 7),
   ).length;
@@ -295,15 +296,6 @@ export default async function OwnerHome() {
       pill: 'Enquiry',
     });
   }
-  if (leavingSoon > 0) {
-    todos.push({
-      title: `${leavingSoon} leaving in the next 30 days`,
-      hint: 'Find new residents for these beds',
-      href: '/owner/beds',
-      tone: 'warn',
-      pill: 'Leaving',
-    });
-  }
   if (joiningSoon > 0) {
     todos.push({
       title: `${joiningSoon} joining this week`,
@@ -378,6 +370,33 @@ export default async function OwnerHome() {
           due={rent.totalDue}
           month={MONTHS[toParts(today).month - 1]!}
         />
+      )}
+
+      {opening.length > 0 && (
+        <section aria-labelledby="opening-h" className="space-y-2">
+          <h2 id="opening-h" className="text-lg font-bold text-ink">
+            Opening beds
+          </h2>
+          <ul className="space-y-2">
+            {opening.map((b) => (
+              <li key={b.id}>
+                <Link href={`/owner/fill/${b.id}`} className="block">
+                  <Card className="flex items-center justify-between gap-3 p-3">
+                    <div className="min-w-0">
+                      <p className="font-heading text-base font-bold">
+                        Room {b.room} · {b.label}
+                      </p>
+                      <p className="text-base text-ink-muted">
+                        Free from {formatDate(addDays(b.leavingOn!, 1))}
+                      </p>
+                    </div>
+                    <StatusPill tone="warn">Fill this bed</StatusPill>
+                  </Card>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <section aria-labelledby="todo-h" className="space-y-2">

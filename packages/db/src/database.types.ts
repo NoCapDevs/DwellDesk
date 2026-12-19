@@ -513,6 +513,69 @@ export type Database = {
         };
         Relationships: [];
       };
+      bed_alerts: {
+        Row: {
+          bed_id: string;
+          enquiry_id: string;
+          id: string;
+          opens_on: string;
+          org_id: string;
+          property_id: string;
+          sent_at: string;
+          sent_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bed_id: string;
+          enquiry_id: string;
+          id?: string;
+          opens_on: string;
+          org_id: string;
+          property_id: string;
+          sent_at?: string;
+          sent_by: string;
+        };
+        Update: {
+          bed_id?: string;
+          enquiry_id?: string;
+          id?: string;
+          opens_on?: string;
+          org_id?: string;
+          property_id?: string;
+          sent_at?: string;
+          sent_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'bed_alerts_bed_id_fkey';
+            columns: ['bed_id'];
+            isOneToOne: false;
+            referencedRelation: 'bed_status';
+            referencedColumns: ['bed_id'];
+          },
+          {
+            foreignKeyName: 'bed_alerts_bed_id_fkey';
+            columns: ['bed_id'];
+            isOneToOne: false;
+            referencedRelation: 'beds';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'bed_alerts_enquiry_id_fkey';
+            columns: ['enquiry_id'];
+            isOneToOne: false;
+            referencedRelation: 'enquiries';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'bed_alerts_org_id_property_id_fkey';
+            columns: ['org_id', 'property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
       bed_assignments: {
         Row: {
           bed_id: string;
@@ -1708,6 +1771,62 @@ export type Database = {
           },
         ];
       };
+      referral_asks: {
+        Row: {
+          asked_at: string;
+          asked_by: string;
+          bed_id: string;
+          id: string;
+          opens_on: string;
+          org_id: string;
+          property_id: string;
+          reward: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          asked_at?: string;
+          asked_by: string;
+          bed_id: string;
+          id?: string;
+          opens_on: string;
+          org_id: string;
+          property_id: string;
+          reward: number;
+        };
+        Update: {
+          asked_at?: string;
+          asked_by?: string;
+          bed_id?: string;
+          id?: string;
+          opens_on?: string;
+          org_id?: string;
+          property_id?: string;
+          reward?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'referral_asks_bed_id_fkey';
+            columns: ['bed_id'];
+            isOneToOne: false;
+            referencedRelation: 'bed_status';
+            referencedColumns: ['bed_id'];
+          },
+          {
+            foreignKeyName: 'referral_asks_bed_id_fkey';
+            columns: ['bed_id'];
+            isOneToOne: false;
+            referencedRelation: 'beds';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'referral_asks_org_id_property_id_fkey';
+            columns: ['org_id', 'property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
       resident_claims: {
         Row: {
           bed_id: string;
@@ -2514,6 +2633,7 @@ export type Database = {
       auth_is_owner: { Args: { p_org_id: string }; Returns: boolean };
       auth_org_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
       auth_property_ids: { Args: { p_org_id: string }; Returns: string[] };
+      bed_opens_on: { Args: { p_bed_id: string }; Returns: string };
       begin_id_deletion: {
         Args: { p_property_id: string };
         Returns: {
@@ -2602,6 +2722,7 @@ export type Database = {
       enquiry_token: { Args: { p_property_id: string }; Returns: string };
       enquiry_view: { Args: { p_token: string }; Returns: Json };
       ensure_audit_partition: { Args: { p_month: string }; Returns: undefined };
+      fill_bed_view: { Args: { p_bed_id: string }; Returns: Json };
       finish_id_deletion: { Args: { p_doc_ids: string[] }; Returns: number };
       go_live: { Args: { p_property_id: string }; Returns: undefined };
       id_delete_allowed: { Args: { p_name: string }; Returns: boolean };
@@ -2701,6 +2822,8 @@ export type Database = {
           tenancy_id: string;
         }[];
       };
+      note_bed_alert: { Args: { p_bed_id: string; p_enquiry_id: string }; Returns: undefined };
+      note_referral_ask: { Args: { p_bed_id: string; p_reward: number }; Returns: undefined };
       note_reminders: { Args: { p_tenancy_ids: string[] }; Returns: undefined };
       open_link_for_claim: {
         Args: { p_claim_id: string };
@@ -2738,6 +2861,26 @@ export type Database = {
         };
       };
       open_residents_link: { Args: { p_property_id: string }; Returns: undefined };
+      owner_bed: {
+        Args: { p_bed_id: string };
+        Returns: {
+          blocked: boolean;
+          blocked_reason: string | null;
+          created_at: string;
+          id: string;
+          label: string;
+          org_id: string;
+          property_id: string;
+          room_id: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'beds';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       pending_tenancy_for_owner: {
         Args: { p_tenancy_id: string };
         Returns: {
