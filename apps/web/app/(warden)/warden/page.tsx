@@ -5,6 +5,8 @@ import { Card, StatusPill } from '@dwelldesk/ui';
 import { allBeds, countBoard } from '@/lib/bed-board-model';
 import { businessToday, loadBoard } from '@/lib/bed-board';
 import { requireWarden } from '@/lib/session';
+import { loadResidentsWeek } from '@/lib/residents-week';
+import { ResidentsWeekCard } from '@/components/ResidentsWeekCard';
 import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: 'Today' };
@@ -93,6 +95,7 @@ export default async function WardenHome() {
     });
   }
 
+  const residentsWeek = await loadResidentsWeek(supabase, ctx.current.id);
   return (
     <div className="space-y-4">
       <div>
@@ -101,6 +104,13 @@ export default async function WardenHome() {
           {ctx.current.name} · {counts.occupied} of {beds.length} beds filled
         </p>
       </div>
+      {residentsWeek && !residentsWeek.locked && (
+        <ResidentsWeekCard
+          week={residentsWeek}
+          pgName={ctx.current.name}
+          href="/warden/residents"
+        />
+      )}
       {todos.length === 0 ? (
         <Card>
           <p className="text-base">All done for today.</p>

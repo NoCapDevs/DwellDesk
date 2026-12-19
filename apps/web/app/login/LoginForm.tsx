@@ -24,7 +24,14 @@ function TargetFields({ target }: { target: CodeTarget }) {
 }
 
 /** intent 'owner' = creating an owner account; 'signin' = the account decides. */
-export function LoginForm({ intent }: { intent: 'signin' | 'owner' }) {
+export function LoginForm({
+  intent,
+  next,
+}: {
+  intent: 'signin' | 'owner';
+  /** Where to go after the code: only a residents' link. */
+  next?: string;
+}) {
   const [sendState, sendAction, sending] = useActionState<LoginState, FormData>(sendCode, null);
   const [verifyState, verifyAction, verifying] = useActionState<LoginState, FormData>(
     verifyCode,
@@ -129,6 +136,7 @@ export function LoginForm({ intent }: { intent: 'signin' | 'owner' }) {
       <ActionForm action={verifyAction} className="space-y-4" noValidate>
         <TargetFields target={target} />
         <input type="hidden" name="intent" value={intent} />
+        {next && <input type="hidden" name="next" value={next} />}
         <label className="block">
           <span className="mb-1 block text-base font-semibold break-words">
             Enter the 6-digit code sent to {sentTo}

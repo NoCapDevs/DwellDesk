@@ -60,14 +60,6 @@ export default async function OwnerBedsPage() {
           pgName={ctx.orgName}
         />
       )}
-      {floors.length > 0 && (
-        <Link
-          href="/owner/beds/import"
-          className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-surface text-base font-semibold text-ink"
-        >
-          Import residents already staying
-        </Link>
-      )}
       <AddRooms floorNames={floors.map((f) => f.name)} openInitially={floors.length === 0} />
     </div>
   );

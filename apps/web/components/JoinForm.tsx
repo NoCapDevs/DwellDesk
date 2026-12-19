@@ -29,14 +29,14 @@ async function shrink(file: File): Promise<Blob> {
   }
 }
 
-async function send(form: HTMLFormElement, dispatch: (f: FormData) => void) {
+export async function send(form: HTMLFormElement, dispatch: (f: FormData) => void) {
   const data = new FormData(form);
   const file = data.get('idFile');
   if (file instanceof File && file.size > 0) data.set('idFile', await shrink(file), 'id.jpg');
   startTransition(() => dispatch(data));
 }
 
-function IdFields({ error }: { error?: string | undefined }) {
+export function IdFields({ error }: { error?: string | undefined }) {
   const [picked, setPicked] = useState<string | null>(null);
   return (
     <div className="space-y-4">

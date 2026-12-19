@@ -2,12 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import {
-  normalizeIndianPhone,
-  PhoneError,
-  sanitizeIdFile,
-  type SanitizeResult,
-} from '@dwelldesk/core';
+import { normalizeIndianPhone, PhoneError } from '@dwelldesk/core';
+import { readIdFile as readFile, type CleanIdFile } from '@/lib/id-file';
 import { fail, formObject, fromDb, fromZod, ok, type ActionResult } from '@/lib/action';
 import { ID_TYPE_KEYS, JOIN_TOKEN_PATTERN } from '@/lib/joining';
 import { PRIVACY_NOTICE_VERSION } from '@/lib/privacy-notice';
@@ -54,32 +50,11 @@ export async function createInvite(
   return ok({ token: data });
 }
 
-const FILE_ERRORS: Record<Exclude<SanitizeResult, { ok: true }>['reason'], string> = {
-  empty: 'Add a photo of your ID.',
-  too_large: 'The file is over 5 MB. Take a photo instead.',
-  unsupported: 'Use a photo (JPG or PNG) or a PDF.',
-  damaged: 'That file could not be read. Take a new photo.',
-};
-
-async function readFile(
-  form: FormData,
-): Promise<
-  { ok: true; file: Extract<SanitizeResult, { ok: true }> } | { ok: false; message: string }
-> {
-  const file = form.get('idFile');
-  if (!(file instanceof Blob) || file.size === 0) return { ok: false, message: FILE_ERRORS.empty };
-  if (file.size > 5 * 1024 * 1024) return { ok: false, message: FILE_ERRORS.too_large };
-  const result = sanitizeIdFile(new Uint8Array(await file.arrayBuffer()));
-  return result.ok
-    ? { ok: true, file: result }
-    : { ok: false, message: FILE_ERRORS[result.reason] };
-}
-
 /** Stores the cleaned bytes in the slot the database issued, then confirms it. Anon key only. */
 async function storeInSlot(
   token: string,
   slot: { doc_id: string; path: string },
-  file: Extract<SanitizeResult, { ok: true }>,
+  file: CleanIdFile,
 ) {
   const anon = createAnonClient();
   const { error: upErr } = await anon.storage.from('ids').upload(slot.path, file.bytes, {

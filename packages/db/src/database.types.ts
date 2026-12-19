@@ -736,30 +736,40 @@ export type Database = {
       consents: {
         Row: {
           accepted_at: string;
+          claim_id: string | null;
           id: string;
           notice_version: string;
           org_id: string;
           rules_text: string | null;
-          tenancy_id: string;
+          tenancy_id: string | null;
         };
         ComputedFields: never;
         Insert: {
           accepted_at?: string;
+          claim_id?: string | null;
           id?: string;
           notice_version: string;
           org_id: string;
           rules_text?: string | null;
-          tenancy_id: string;
+          tenancy_id?: string | null;
         };
         Update: {
           accepted_at?: string;
+          claim_id?: string | null;
           id?: string;
           notice_version?: string;
           org_id?: string;
           rules_text?: string | null;
-          tenancy_id?: string;
+          tenancy_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'consents_claim_fk';
+            columns: ['org_id', 'claim_id'];
+            isOneToOne: false;
+            referencedRelation: 'resident_claims';
+            referencedColumns: ['org_id', 'id'];
+          },
           {
             foreignKeyName: 'consents_org_id_tenancy_id_fkey';
             columns: ['org_id', 'tenancy_id'];
@@ -869,6 +879,7 @@ export type Database = {
       };
       id_documents: {
         Row: {
+          claim_id: string | null;
           content_type: string | null;
           created_at: string;
           deleted_at: string | null;
@@ -880,11 +891,12 @@ export type Database = {
           size_bytes: number | null;
           status: Database['public']['Enums']['id_doc_status'];
           storage_path: string;
-          tenancy_id: string;
+          tenancy_id: string | null;
           uploaded_at: string | null;
         };
         ComputedFields: never;
         Insert: {
+          claim_id?: string | null;
           content_type?: string | null;
           created_at?: string;
           deleted_at?: string | null;
@@ -896,10 +908,11 @@ export type Database = {
           size_bytes?: number | null;
           status?: Database['public']['Enums']['id_doc_status'];
           storage_path: string;
-          tenancy_id: string;
+          tenancy_id?: string | null;
           uploaded_at?: string | null;
         };
         Update: {
+          claim_id?: string | null;
           content_type?: string | null;
           created_at?: string;
           deleted_at?: string | null;
@@ -911,10 +924,17 @@ export type Database = {
           size_bytes?: number | null;
           status?: Database['public']['Enums']['id_doc_status'];
           storage_path?: string;
-          tenancy_id?: string;
+          tenancy_id?: string | null;
           uploaded_at?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'id_documents_claim_fk';
+            columns: ['org_id', 'claim_id'];
+            isOneToOne: false;
+            referencedRelation: 'resident_claims';
+            referencedColumns: ['org_id', 'id'];
+          },
           {
             foreignKeyName: 'id_documents_org_id_tenancy_id_fkey';
             columns: ['org_id', 'tenancy_id'];
@@ -1532,6 +1552,175 @@ export type Database = {
           },
         ];
       };
+      resident_claims: {
+        Row: {
+          bed_id: string;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          deposit_held: number | null;
+          email: string | null;
+          family_name: string | null;
+          family_phone: string | null;
+          family_relation: string | null;
+          full_name: string;
+          home_town: string | null;
+          id: string;
+          link_id: string;
+          monthly_rent: number | null;
+          org_id: string;
+          paid_this_month: boolean | null;
+          phone: string;
+          property_id: string;
+          source: string;
+          status: Database['public']['Enums']['claim_status'];
+          tenancy_id: string | null;
+          updated_at: string;
+          user_id: string | null;
+          work: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          bed_id: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          deposit_held?: number | null;
+          email?: string | null;
+          family_name?: string | null;
+          family_phone?: string | null;
+          family_relation?: string | null;
+          full_name: string;
+          home_town?: string | null;
+          id?: string;
+          link_id: string;
+          monthly_rent?: number | null;
+          org_id: string;
+          paid_this_month?: boolean | null;
+          phone: string;
+          property_id: string;
+          source: string;
+          status?: Database['public']['Enums']['claim_status'];
+          tenancy_id?: string | null;
+          updated_at?: string;
+          user_id?: string | null;
+          work?: string | null;
+        };
+        Update: {
+          bed_id?: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          deposit_held?: number | null;
+          email?: string | null;
+          family_name?: string | null;
+          family_phone?: string | null;
+          family_relation?: string | null;
+          full_name?: string;
+          home_town?: string | null;
+          id?: string;
+          link_id?: string;
+          monthly_rent?: number | null;
+          org_id?: string;
+          paid_this_month?: boolean | null;
+          phone?: string;
+          property_id?: string;
+          source?: string;
+          status?: Database['public']['Enums']['claim_status'];
+          tenancy_id?: string | null;
+          updated_at?: string;
+          user_id?: string | null;
+          work?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'resident_claims_org_id_link_id_fkey';
+            columns: ['org_id', 'link_id'];
+            isOneToOne: false;
+            referencedRelation: 'residents_links';
+            referencedColumns: ['org_id', 'id'];
+          },
+          {
+            foreignKeyName: 'resident_claims_org_id_property_id_bed_id_fkey';
+            columns: ['org_id', 'property_id', 'bed_id'];
+            isOneToOne: false;
+            referencedRelation: 'bed_status';
+            referencedColumns: ['org_id', 'property_id', 'bed_id'];
+          },
+          {
+            foreignKeyName: 'resident_claims_org_id_property_id_bed_id_fkey';
+            columns: ['org_id', 'property_id', 'bed_id'];
+            isOneToOne: false;
+            referencedRelation: 'beds';
+            referencedColumns: ['org_id', 'property_id', 'id'];
+          },
+          {
+            foreignKeyName: 'resident_claims_org_id_tenancy_id_fkey';
+            columns: ['org_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancies';
+            referencedColumns: ['org_id', 'id'];
+          },
+          {
+            foreignKeyName: 'resident_claims_org_id_tenancy_id_fkey';
+            columns: ['org_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancy_balances';
+            referencedColumns: ['org_id', 'tenancy_id'];
+          },
+        ];
+      };
+      residents_links: {
+        Row: {
+          closes_at: string;
+          created_at: string;
+          created_by: string;
+          empty_bed_ids: string[];
+          id: string;
+          locked_at: string | null;
+          locked_by: string | null;
+          org_id: string;
+          property_id: string;
+          token_hash: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          closes_at: string;
+          created_at?: string;
+          created_by: string;
+          empty_bed_ids?: string[];
+          id?: string;
+          locked_at?: string | null;
+          locked_by?: string | null;
+          org_id: string;
+          property_id: string;
+          token_hash: string;
+          version?: number;
+        };
+        Update: {
+          closes_at?: string;
+          created_at?: string;
+          created_by?: string;
+          empty_bed_ids?: string[];
+          id?: string;
+          locked_at?: string | null;
+          locked_by?: string | null;
+          org_id?: string;
+          property_id?: string;
+          token_hash?: string;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'residents_links_org_id_property_id_fkey';
+            columns: ['org_id', 'property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
       room_amenities: {
         Row: {
           amenity: string;
@@ -1959,6 +2148,7 @@ export type Database = {
           org_id: string;
           phone: string;
           updated_at: string;
+          user_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1970,6 +2160,7 @@ export type Database = {
           org_id: string;
           phone: string;
           updated_at?: string;
+          user_id?: string | null;
         };
         Update: {
           created_at?: string;
@@ -1980,6 +2171,7 @@ export type Database = {
           org_id?: string;
           phone?: string;
           updated_at?: string;
+          user_id?: string | null;
         };
         Relationships: [
           {
@@ -2110,6 +2302,17 @@ export type Database = {
         Args: { p_amount: number; p_as_of: string; p_invoice_id: string };
         Returns: string;
       };
+      add_resident_claim: {
+        Args: {
+          p_bed_id: string;
+          p_deposit_held: number;
+          p_full_name: string;
+          p_monthly_rent: number;
+          p_paid_this_month: boolean;
+          p_phone: string;
+        };
+        Returns: string;
+      };
       add_rooms_bulk: {
         Args: { p_floor_name: string; p_property_id: string; p_rooms: Json };
         Returns: Json;
@@ -2142,6 +2345,7 @@ export type Database = {
       begin_id_deletion: {
         Args: { p_property_id: string };
         Returns: {
+          claim_id: string | null;
           content_type: string | null;
           created_at: string;
           deleted_at: string | null;
@@ -2153,7 +2357,7 @@ export type Database = {
           size_bytes: number | null;
           status: Database['public']['Enums']['id_doc_status'];
           storage_path: string;
-          tenancy_id: string;
+          tenancy_id: string | null;
           uploaded_at: string | null;
         }[];
         SetofOptions: {
@@ -2175,6 +2379,15 @@ export type Database = {
         Returns: string;
       };
       clean_complaint_note: { Args: { p_max: number; p_note: string }; Returns: string };
+      confirm_claim: {
+        Args: {
+          p_claim_id: string;
+          p_deposit_held: number;
+          p_monthly_rent: number;
+          p_paid_this_month: boolean;
+        };
+        Returns: undefined;
+      };
       create_invite: {
         Args: {
           p_bed_id: string;
@@ -2229,7 +2442,6 @@ export type Database = {
         Returns: Json;
       };
       id_view_allowed: { Args: { p_name: string }; Returns: boolean };
-      import_tenants: { Args: { p_property_id: string; p_rows: Json }; Returns: number };
       invite_for_token: {
         Args: { p_token: string };
         Returns: {
@@ -2270,8 +2482,11 @@ export type Database = {
         Args: { p_org_id: string; p_tenancy_id: string; p_version: number };
         Returns: string;
       };
+      lock_residents: { Args: { p_property_id: string }; Returns: number };
       log_export: { Args: { p_kind: string; p_property_id: string }; Returns: undefined };
       log_id_view: { Args: { p_doc_id: string }; Returns: string };
+      mark_bed_empty: { Args: { p_bed_id: string; p_empty: boolean }; Returns: undefined };
+      mark_claim_id_uploaded: { Args: { p_doc_id: string }; Returns: undefined };
       mark_id_uploaded: { Args: { p_doc_id: string; p_token: string }; Returns: undefined };
       mark_welcomed: { Args: { p_membership_id: string }; Returns: undefined };
       move_tenant: {
@@ -2279,6 +2494,42 @@ export type Database = {
         Returns: string;
       };
       note_reminders: { Args: { p_tenancy_ids: string[] }; Returns: undefined };
+      open_link_for_claim: {
+        Args: { p_claim_id: string };
+        Returns: {
+          bed_id: string;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          deposit_held: number | null;
+          email: string | null;
+          family_name: string | null;
+          family_phone: string | null;
+          family_relation: string | null;
+          full_name: string;
+          home_town: string | null;
+          id: string;
+          link_id: string;
+          monthly_rent: number | null;
+          org_id: string;
+          paid_this_month: boolean | null;
+          phone: string;
+          property_id: string;
+          source: string;
+          status: Database['public']['Enums']['claim_status'];
+          tenancy_id: string | null;
+          updated_at: string;
+          user_id: string | null;
+          work: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'resident_claims';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      open_residents_link: { Args: { p_property_id: string }; Returns: undefined };
       pending_tenancy_for_owner: {
         Args: { p_tenancy_id: string };
         Returns: {
@@ -2316,10 +2567,42 @@ export type Database = {
         };
         Returns: string;
       };
+      reject_claim: { Args: { p_claim_id: string }; Returns: undefined };
       remove_staff: { Args: { p_membership_id: string }; Returns: undefined };
+      reopen_claim: { Args: { p_claim_id: string }; Returns: undefined };
       request_id_reupload: { Args: { p_reason: string; p_tenancy_id: string }; Returns: undefined };
       require_owner: { Args: { p_org_id: string }; Returns: undefined };
       require_pg_owner: { Args: { p_property_id: string }; Returns: string };
+      require_pg_staff: { Args: { p_property_id: string }; Returns: string };
+      residents_link_for_token: {
+        Args: { p_token: string };
+        Returns: {
+          closes_at: string;
+          created_at: string;
+          created_by: string;
+          empty_bed_ids: string[];
+          id: string;
+          locked_at: string | null;
+          locked_by: string | null;
+          org_id: string;
+          property_id: string;
+          token_hash: string;
+          version: number;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'residents_links';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      residents_link_token: { Args: { p_property_id: string }; Returns: string };
+      residents_link_view: { Args: { p_token: string }; Returns: Json };
+      residents_token_for: {
+        Args: { p_org_id: string; p_property_id: string; p_version: number };
+        Returns: string;
+      };
+      residents_week_deposit_months: { Args: { p_property_id: string }; Returns: number };
       revoke_invite: { Args: { p_invite_id: string }; Returns: undefined };
       revoke_staff_invite: { Args: { p_invite_id: string }; Returns: undefined };
       revoke_tenant_link: { Args: { p_tenancy_id: string }; Returns: undefined };
@@ -2371,6 +2654,23 @@ export type Database = {
           p_notice_version: string;
           p_phone: string;
           p_token: string;
+        };
+        Returns: Json;
+      };
+      submit_residents_claim: {
+        Args: {
+          p_accepted: boolean;
+          p_bed_id: string;
+          p_doc_type: Database['public']['Enums']['id_doc_type'];
+          p_family_name: string;
+          p_family_phone: string;
+          p_family_relation: string;
+          p_full_name: string;
+          p_home_town: string;
+          p_notice_version: string;
+          p_phone: string;
+          p_token: string;
+          p_work: string;
         };
         Returns: Json;
       };
@@ -2480,6 +2780,7 @@ export type Database = {
     Enums: {
       assignment_status: 'reserved' | 'active' | 'cancelled';
       billing_mode: 'calendar' | 'anniversary';
+      claim_status: 'waiting' | 'confirmed' | 'rejected';
       complaint_category:
         'electrical' | 'plumbing' | 'cleaning' | 'furniture' | 'wifi' | 'food' | 'other';
       complaint_status: 'open' | 'in_progress' | 'fixed';
@@ -2611,6 +2912,7 @@ export const Constants = {
     Enums: {
       assignment_status: ['reserved', 'active', 'cancelled'],
       billing_mode: ['calendar', 'anniversary'],
+      claim_status: ['waiting', 'confirmed', 'rejected'],
       complaint_category: [
         'electrical',
         'plumbing',

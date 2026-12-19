@@ -8,6 +8,8 @@ import { businessToday, loadBoard } from '@/lib/bed-board';
 import { findDueBills } from '@/lib/rent';
 import { loadRentView } from '@/lib/rent-view';
 import { requireOwner } from '@/lib/session';
+import { loadResidentsWeek } from '@/lib/residents-week';
+import { ResidentsWeekCard } from '@/components/ResidentsWeekCard';
 import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: 'Home' };
@@ -164,6 +166,7 @@ export default async function OwnerHome() {
       .eq('status', 'pending'),
     supabase.rpc('id_deletion_due', { p_property_id: ctx.current.id }),
   ]);
+  const week = await loadResidentsWeek(supabase, ctx.current.id);
   const { rooms, beds } = countBeds(floors);
   const counts = countBoard(board);
   const soon = addDays(today, 30);
@@ -190,8 +193,8 @@ export default async function OwnerHome() {
     {
       done: counts.occupied + counts.joining > 0,
       title: 'Add your residents',
-      hint: 'Tap a bed, or import your list',
-      href: '/owner/beds/import',
+      hint: 'Share the residents’ link',
+      href: '/owner/residents',
     },
     {
       done: (staffCount ?? 0) > 0,
@@ -312,6 +315,10 @@ export default async function OwnerHome() {
           {rooms} rooms · {beds} beds
         </p>
       </div>
+
+      {week && !week.locked && (
+        <ResidentsWeekCard week={week} pgName={ctx.current.name} href="/owner/residents" />
+      )}
 
       {setupLeft.length > 0 && (
         <section aria-labelledby="setup-h" className="space-y-2">
