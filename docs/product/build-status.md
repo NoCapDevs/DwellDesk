@@ -24,7 +24,7 @@ serving yet.
 | New item | State | What exists | What the new plan adds or changes |
 |---|---|---|---|
 | 0.1 Repo and tooling | Built | Monorepo, strict TS, lint, Vitest, Playwright, CI | Staging deploy from `main` (Vercel setup in progress) |
-| 0.2 Supabase projects | Built | Local dev; staging and prod in Mumbai. Staging has every migration up to `20261220000005` (20 Dec); prod has up to accounts (19 Dec) | Prod waits for a push of `20261219000002` to `20261220000005` |
+| 0.2 Supabase projects | Built | Local dev; staging and prod in Mumbai, both with every migration up to `20261220000005` (20 Dec) | — |
 | 0.3 Design and shell | Built (19 Dec) | V4 tokens and fonts, wordmark, top bar, desktop sidebar, bottom nav under 900px, drawer sheet, toast; screens say PG and resident | Interim app icon until the icon question is settled |
 | 0.4 External setup | Waiting on you | Gmail SMTP being set up | WhatsApp Business verification (new); SMS DLT for resident codes |
 | 1.1 Sign in and create an account | Built (19 Dec) | Welcome (Sign in · Create an account), Who are you?, owner email + code + name, PG, area and city; "You already have an account"; "No account for this login"; the account decides where you land | Resident accounts come with the links (1.6, 1.7); mobile sign-in waits for SMS |
