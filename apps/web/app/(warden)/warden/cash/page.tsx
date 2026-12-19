@@ -7,6 +7,9 @@ import { requireWarden } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 import { recordCash } from './actions';
 import { methodLabel } from '@/lib/payment-label';
+import { HandoverForm } from '@/components/HandoverForm';
+import { recordHandover } from '@/lib/handover-actions';
+import { loadMyHandovers } from '@/lib/handovers';
 
 export const metadata: Metadata = { title: 'Cash' };
 
@@ -22,7 +25,7 @@ export default async function WardenCashPage() {
   }
   const supabase = await createClient();
   const today = businessToday();
-  const [floors, { data: entries, error }] = await Promise.all([
+  const [floors, { data: entries, error }, handovers] = await Promise.all([
     loadBoard(supabase, ctx.current.id),
     supabase
       .from('payments')
@@ -30,6 +33,7 @@ export default async function WardenCashPage() {
       .eq('property_id', ctx.current.id)
       .order('created_at', { ascending: false })
       .limit(20),
+    loadMyHandovers(supabase, ctx.current.id, ctx.userId),
   ]);
   if (error) throw error;
 
@@ -59,9 +63,54 @@ export default async function WardenCashPage() {
           <p className="text-base">Nobody stays here yet.</p>
         </Card>
       ) : (
-        <Card>
-          <WardenCashForm tenants={tenants} today={today} action={recordCash} />
-        </Card>
+        <>
+          <Card>
+            <WardenCashForm tenants={tenants} today={today} action={recordCash} />
+          </Card>
+          <details className="rounded-card border border-line bg-surface p-4">
+            <summary className="min-h-tap cursor-pointer text-base font-semibold">
+              Hand over several at once
+            </summary>
+            <div className="mt-3">
+              <HandoverForm tenants={tenants} today={today} action={recordHandover} />
+            </div>
+          </details>
+        </>
+      )}
+      {handovers.length > 0 && (
+        <section aria-labelledby="handovers-h" className="space-y-2">
+          <h2 id="handovers-h" className="text-lg font-bold text-ink">
+            Your handovers
+          </h2>
+          {handovers.map((h) => {
+            const waiting = h.rows.filter((r) => r.status === 'pending').length;
+            const rejected = h.rows.filter((r) => r.status === 'rejected').length;
+            return (
+              <Card key={h.id} className="space-y-2 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-base font-semibold">
+                    {formatDate(localDate(h.handedOn))} · {h.rows.length}{' '}
+                    {h.rows.length === 1 ? 'payment' : 'payments'}
+                  </p>
+                  <StatusPill tone={waiting ? 'warn' : rejected ? 'bad' : 'good'}>
+                    {waiting ? 'Waiting for OK' : rejected ? 'Some not accepted' : 'Confirmed'}
+                  </StatusPill>
+                </div>
+                <ul className="text-sm">
+                  {h.rows.map((r) => (
+                    <li key={r.tenancyId} className="flex justify-between gap-2">
+                      <span>{names.get(r.tenancyId) ?? 'Resident'}</span>
+                      <span className="num">
+                        {formatINR(r.amount as Paise)}
+                        {r.status === 'rejected' ? ' · not accepted' : ''}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            );
+          })}
+        </section>
       )}
       {entries.length > 0 && (
         <section aria-labelledby="mine-h" className="space-y-2">

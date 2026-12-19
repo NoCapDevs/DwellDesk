@@ -24,7 +24,7 @@ serving yet.
 | New item | State | What exists | What the new plan adds or changes |
 |---|---|---|---|
 | 0.1 Repo and tooling | Built | Monorepo, strict TS, lint, Vitest, Playwright, CI | Staging deploy from `main` (Vercel setup in progress) |
-| 0.2 Supabase projects | Built | Local dev; staging and prod in Mumbai; migrations up to accounts (19 Dec) applied | Setup wizard, residents' week and bed link migrations (`20261219000002`, `20261219000003`, `20261220000001`, `20261220000002`, `20261220000003`, `20261220000004`) wait for a push |
+| 0.2 Supabase projects | Built | Local dev; staging and prod in Mumbai; migrations up to accounts (19 Dec) applied | Setup wizard, residents' week and bed link migrations (`20261219000002`, `20261219000003`, `20261220000001`, `20261220000002`, `20261220000003`, `20261220000004`, `20261220000005`) wait for a push |
 | 0.3 Design and shell | Built (19 Dec) | V4 tokens and fonts, wordmark, top bar, desktop sidebar, bottom nav under 900px, drawer sheet, toast; screens say PG and resident | Interim app icon until the icon question is settled |
 | 0.4 External setup | Waiting on you | Gmail SMTP being set up | WhatsApp Business verification (new); SMS DLT for resident codes |
 | 1.1 Sign in and create an account | Built (19 Dec) | Welcome (Sign in · Create an account), Who are you?, owner email + code + name, PG, area and city; "You already have an account"; "No account for this login"; the account decides where you land | Resident accounts come with the links (1.6, 1.7); mobile sign-in waits for SMS |
@@ -39,13 +39,13 @@ serving yet.
 | 1.10 Fill this bed | Built (20 Dec) | A set last day with nobody booked after makes the bed opening; owner home lists Opening beds → Fill this bed: opted-in enquiries for that room type with a ready WhatsApp message (logged, shows Sent, never someone who did not opt in), and a referral ask for the residents’ group with a reward picker (logged). Sent from the owner’s own WhatsApp | Rewards are applied by hand as a one-off credit; sending through a provider waits on 1.15 |
 | 1.11 Billing engine | Built | Pure core, 98% branch coverage | Opening balances now come from the lock (1.6) |
 | 1.12 Invoice job | Partly | Owner presses "Create bills" (idempotent); one-off charges | Daily job waits on the worker host; dry-run preview |
-| 1.13 Payments | Mostly | UPI link + reference, warden cash, owner confirm/reject, oldest-first, duplicate reference blocked | **Cash handover report** (warden hands over several at once) |
+| 1.13 Payments | Built (20 Dec) | UPI link + reference, warden cash one at a time **or a cash handover report** (several residents at once, no totals for wardens), owner confirm/reject or **Confirm all** for a handover, oldest-first, duplicate reference blocked | — |
 | 1.14 Receipts | Partly | Numbered printable page on the tenant link and Rent tab | PDF waits on the worker host |
 | 1.15 WhatsApp alerts | **New** | — | Needs a WhatsApp Business provider, approved templates and a webhook for buttons |
 | 1.16 Resident page | Built (20 Dec) | Residents sign in and land on /me: rent due, Pay by UPI, send the reference, receipts, complaints, deposit breakdown after leaving; several stays get a switcher. Give notice asks for a 6-digit code from their email first. Open my page from You’re in / You’re confirmed. Residents added by hand keep the personal link | — |
 | 1.17 Complaints | Built | Open → in progress → fixed, reopen within 3 days, old ones on owner home | Wording ("fixing") to match V4 |
 | 1.18 Notice and move-out | Built | Lock-in check, deposit ledger, settlement, refund, bed freed | — |
-| 1.19 Owner home | Partly | To-do cards, collection ring | Residents-week card; "Needs your decision"; opening beds with Fill this bed; wardens |
+| 1.19 Owner home | Built (20 Dec) | Residents-week card while joining; Needs your decision (payments, cash handovers, notices, rates, bills, enquiries…); month collection; Opening beds with Fill this bed; wardens with status | — |
 | 1.20 Privacy operations | Partly | Retention setting, owner deletes due ID photos, CSV downloads, audit | Automatic deletion waits on the worker; consent withdrawal waits on legal |
 | 1.21 Observability | Not started | — | Needs a Sentry account and the worker host |
 | 1.22 Pilot launch | Not started | — | — |

@@ -693,6 +693,45 @@ export type Database = {
           },
         ];
       };
+      cash_handovers: {
+        Row: {
+          created_at: string;
+          handed_by: string;
+          handed_on: string;
+          id: string;
+          note: string | null;
+          org_id: string;
+          property_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          handed_by: string;
+          handed_on: string;
+          id?: string;
+          note?: string | null;
+          org_id: string;
+          property_id: string;
+        };
+        Update: {
+          created_at?: string;
+          handed_by?: string;
+          handed_on?: string;
+          id?: string;
+          note?: string | null;
+          org_id?: string;
+          property_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'cash_handovers_org_id_property_id_fkey';
+            columns: ['org_id', 'property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
       complaint_updates: {
         Row: {
           actor_id: string | null;
@@ -1446,6 +1485,7 @@ export type Database = {
           created_at: string;
           decided_at: string | null;
           decided_by: string | null;
+          handover_id: string | null;
           id: string;
           method: Database['public']['Enums']['payment_method'];
           note: string | null;
@@ -1465,6 +1505,7 @@ export type Database = {
           created_at?: string;
           decided_at?: string | null;
           decided_by?: string | null;
+          handover_id?: string | null;
           id?: string;
           method: Database['public']['Enums']['payment_method'];
           note?: string | null;
@@ -1483,6 +1524,7 @@ export type Database = {
           created_at?: string;
           decided_at?: string | null;
           decided_by?: string | null;
+          handover_id?: string | null;
           id?: string;
           method?: Database['public']['Enums']['payment_method'];
           note?: string | null;
@@ -1497,6 +1539,13 @@ export type Database = {
           upi_ref?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'payments_handover_id_fkey';
+            columns: ['handover_id'];
+            isOneToOne: false;
+            referencedRelation: 'cash_handovers';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'payments_org_id_property_id_tenancy_id_fkey';
             columns: ['org_id', 'property_id', 'tenancy_id'];
@@ -2671,6 +2720,7 @@ export type Database = {
         Returns: string;
       };
       clean_complaint_note: { Args: { p_max: number; p_note: string }; Returns: string };
+      confirm_cash_handover: { Args: { p_id: string }; Returns: number };
       confirm_claim: {
         Args: {
           p_claim_id: string;
@@ -2907,6 +2957,10 @@ export type Database = {
         };
       };
       receipt_view: { Args: { p_payment_id: string; p_token?: string }; Returns: Json };
+      record_cash_handover: {
+        Args: { p_handed_on: string; p_items: Json; p_note?: string; p_property_id: string };
+        Returns: string;
+      };
       record_payment: {
         Args: {
           p_amount: number;

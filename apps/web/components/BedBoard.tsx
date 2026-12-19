@@ -450,6 +450,14 @@ function TenantPanel({
 
       {actions && (
         <div className="space-y-2">
+          {bed.leavingOn && !bed.nextTenancyId && (
+            <Link
+              href={`/owner/fill/${bed.id}`}
+              className="flex min-h-12 w-full items-center justify-center rounded-md bg-primary px-4 text-base font-semibold text-white hover:bg-primary-hover"
+            >
+              Fill this bed
+            </Link>
+          )}
           <SecondaryButton className="w-full" onClick={() => setMode('rent')}>
             Change rent
           </SecondaryButton>

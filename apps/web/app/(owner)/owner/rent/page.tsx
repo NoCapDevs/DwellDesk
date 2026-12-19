@@ -8,6 +8,9 @@ import { loadRentView } from '@/lib/rent-view';
 import { requireOwner } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 import type { Paise } from '@dwelldesk/core';
+import { HandoverCards } from '@/components/HandoverCards';
+import { confirmHandover } from '@/lib/handover-actions';
+import { loadWaitingHandovers, tenancyNames } from '@/lib/handovers';
 import {
   addCharge,
   cancelLine,
@@ -34,10 +37,15 @@ export default async function OwnerRentPage() {
   }
   const supabase = await createClient();
   const today = businessToday();
-  const [view, due] = await Promise.all([
+  const [view, due, handovers] = await Promise.all([
     loadRentView(supabase, ctx.current.id, today),
     findDueBills(supabase, ctx.current.id, today),
+    loadWaitingHandovers(supabase, ctx.current.id),
   ]);
+  const names = await tenancyNames(
+    supabase,
+    handovers.flatMap((h) => h.rows.map((r) => r.tenancyId)),
+  );
   const preview: BillsPreview = due.ready
     ? {
         needsBillingMode: false,
@@ -50,6 +58,7 @@ export default async function OwnerRentPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold text-ink">Rent</h1>
+      <HandoverCards handovers={handovers} names={names} confirm={confirmHandover} />
       <RentScreen
         view={view}
         preview={preview}

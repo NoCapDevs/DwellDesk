@@ -10,6 +10,8 @@ import { loadRentView } from '@/lib/rent-view';
 import { requireOwner } from '@/lib/session';
 import { loadResidentsWeek } from '@/lib/residents-week';
 import { loadRateDecisions } from '@/lib/rate-decisions';
+import { loadWaitingHandovers } from '@/lib/handovers';
+import { loadPgWardens, OwnerWardens } from '@/components/OwnerWardens';
 import { ResidentsWeekCard } from '@/components/ResidentsWeekCard';
 import { createClient } from '@/lib/supabase/server';
 
@@ -167,7 +169,7 @@ export default async function OwnerHome() {
       .eq('status', 'pending'),
     supabase.rpc('id_deletion_due', { p_property_id: ctx.current.id }),
   ]);
-  const [week, rates, { count: newEnquiries }] = await Promise.all([
+  const [week, rates, { count: newEnquiries }, handovers, wardens] = await Promise.all([
     loadResidentsWeek(supabase, ctx.current.id),
     loadRateDecisions(supabase, ctx.current.id),
     supabase
@@ -175,6 +177,8 @@ export default async function OwnerHome() {
       .select('id', { count: 'exact', head: true })
       .eq('property_id', ctx.current.id)
       .eq('status', 'new'),
+    loadWaitingHandovers(supabase, ctx.current.id),
+    loadPgWardens(supabase, ctx.orgId, ctx.current.id),
   ]);
   const { rooms, beds } = countBeds(floors);
   const counts = countBoard(board);
@@ -287,6 +291,16 @@ export default async function OwnerHome() {
       pill: 'Bills',
     });
   }
+  for (const h of handovers) {
+    const waiting = h.rows.filter((r) => r.status === 'pending');
+    todos.push({
+      title: `Cash from ${h.by}: ${formatINR(waiting.reduce((sum, r) => sum + r.amount, 0) as Paise)}`,
+      hint: `${waiting.length} ${waiting.length === 1 ? 'payment' : 'payments'} to confirm`,
+      href: '/owner/rent#handovers',
+      tone: 'warn',
+      pill: 'Cash',
+    });
+  }
   if (newEnquiries) {
     todos.push({
       title: `${newEnquiries} new ${newEnquiries === 1 ? 'enquiry' : 'enquiries'}`,
@@ -364,44 +378,9 @@ export default async function OwnerHome() {
         </section>
       )}
 
-      {counts.occupied > 0 && (
-        <CollectionRing
-          collected={rent.collectedThisMonth}
-          due={rent.totalDue}
-          month={MONTHS[toParts(today).month - 1]!}
-        />
-      )}
-
-      {opening.length > 0 && (
-        <section aria-labelledby="opening-h" className="space-y-2">
-          <h2 id="opening-h" className="text-lg font-bold text-ink">
-            Opening beds
-          </h2>
-          <ul className="space-y-2">
-            {opening.map((b) => (
-              <li key={b.id}>
-                <Link href={`/owner/fill/${b.id}`} className="block">
-                  <Card className="flex items-center justify-between gap-3 p-3">
-                    <div className="min-w-0">
-                      <p className="font-heading text-base font-bold">
-                        Room {b.room} · {b.label}
-                      </p>
-                      <p className="text-base text-ink-muted">
-                        Free from {formatDate(addDays(b.leavingOn!, 1))}
-                      </p>
-                    </div>
-                    <StatusPill tone="warn">Fill this bed</StatusPill>
-                  </Card>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       <section aria-labelledby="todo-h" className="space-y-2">
         <h2 id="todo-h" className="text-lg font-bold text-ink">
-          To do
+          Needs your decision
         </h2>
         {todos.length === 0 ? (
           <Card>
@@ -425,6 +404,50 @@ export default async function OwnerHome() {
           </ul>
         )}
       </section>
+      {counts.occupied > 0 && (
+        <CollectionRing
+          collected={rent.collectedThisMonth}
+          due={rent.totalDue}
+          month={MONTHS[toParts(today).month - 1]!}
+        />
+      )}
+
+      {opening.length > 0 && (
+        <section aria-labelledby="opening-h" className="space-y-2">
+          <h2 id="opening-h" className="text-lg font-bold text-ink">
+            Opening beds
+          </h2>
+          <ul className="space-y-2">
+            {opening.slice(0, 3).map((b) => (
+              <li key={b.id}>
+                <Link href={`/owner/fill/${b.id}`} className="block">
+                  <Card className="flex items-center justify-between gap-3 p-3">
+                    <div className="min-w-0">
+                      <p className="font-heading text-base font-bold">
+                        Room {b.room} · {b.label}
+                      </p>
+                      <p className="text-base text-ink-muted">
+                        Free from {formatDate(addDays(b.leavingOn!, 1))}
+                      </p>
+                    </div>
+                    <StatusPill tone="warn">Fill this bed</StatusPill>
+                  </Card>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {opening.length > 3 && (
+            <Link
+              href="/owner/beds"
+              className="block min-h-tap text-base font-semibold text-primary"
+            >
+              {opening.length - 3} more on Rooms →
+            </Link>
+          )}
+        </section>
+      )}
+
+      <OwnerWardens wardens={wardens} />
       <Link
         href="/owner/complaints"
         className="block min-h-tap text-center text-base font-semibold text-primary"

@@ -42,11 +42,12 @@ test('a last day opens the bed → message opted-in enquiries → ask residents'
   await owner.getByRole('button', { name: 'Save leaving date' }).click();
   await expect(owner.getByText(/^Leaving /).first()).toBeVisible();
 
-  // Home shows it under Opening beds.
+  // Home lists opening beds; the bed itself links to Fill this bed.
   await owner.goto('/owner');
-  await owner
-    .getByRole('link', { name: new RegExp(`Room ${room} · ${label}.*Fill this bed`) })
-    .click();
+  await expect(owner.getByRole('heading', { name: 'Opening beds' })).toBeVisible();
+  await owner.goto('/owner/beds');
+  await owner.getByRole('button', { name: new RegExp(`^Room ${room} bed ${label},`) }).click();
+  await owner.getByRole('link', { name: 'Fill this bed' }).click();
   await expect(owner.getByRole('heading', { name: `Room ${room} · ${label}` })).toBeVisible();
   await noHorizontalScroll(owner);
 

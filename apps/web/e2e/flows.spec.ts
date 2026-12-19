@@ -117,7 +117,7 @@ test.describe.serial('one tenant, joining to leaving', () => {
 
   test('warden cash → owner approve', async () => {
     await warden.goto('/warden/cash');
-    await warden.getByLabel('Resident').selectOption(tenancyId);
+    await warden.getByRole('combobox', { name: /^Resident/ }).selectOption(tenancyId);
     await warden.getByLabel('Amount received').fill('2000');
     await warden.getByRole('button', { name: 'Send to owner' }).click();
     await expect(warden.getByText('Sent to the owner for OK')).toBeVisible();
