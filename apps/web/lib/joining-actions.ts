@@ -75,6 +75,17 @@ export async function createBedLink(
     p_phone: phone.phone ?? '',
   });
   if (error) return fromDb(error);
+  // Made from an enquiry (1.9): the enquiry moves to Link sent.
+  const enquiryId = z.uuid().safeParse(raw.enquiryId);
+  if (enquiryId.success) {
+    const { error: eErr } = await supabase.rpc('attach_enquiry_link', {
+      p_id: enquiryId.data,
+      p_link_token: data,
+    });
+    if (eErr) console.error(JSON.stringify({ msg: 'enquiry.attach_failed', code: eErr.code }));
+    revalidatePath('/owner/enquiries');
+    revalidatePath('/warden/enquiries');
+  }
   const { data: made } = await supabase
     .from('invites')
     .select('needs_ok')

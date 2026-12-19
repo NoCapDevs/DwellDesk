@@ -130,6 +130,7 @@ export function JoiningLinkPanel({
   return (
     <ActionForm action={formAction} className="space-y-4" noValidate>
       <input type="hidden" name="bedId" value={bedId} />
+      {info.enquiry && <input type="hidden" name="enquiryId" value={info.enquiry.id} />}
       <p className="text-sm font-semibold uppercase tracking-wider text-ink-muted">
         Joining link · {sharingLabel(bedsInRoom)}
       </p>
@@ -216,13 +217,20 @@ export function JoiningLinkPanel({
         </div>
       </fieldset>
       <div className="grid grid-cols-2 gap-2">
-        <TextField name="name" label="Tenant’s name" hint="Optional" error={e?.name} />
+        <TextField
+          name="name"
+          label="Tenant’s name"
+          hint="Optional"
+          defaultValue={info.enquiry?.name}
+          error={e?.name}
+        />
         <TextField
           name="phone"
           label="Their mobile"
           hint="Optional"
           type="tel"
           inputMode="numeric"
+          defaultValue={info.enquiry?.phone.replace(/^\+91/, '')}
           error={e?.phone}
         />
       </div>

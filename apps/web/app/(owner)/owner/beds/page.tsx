@@ -6,12 +6,18 @@ import { businessToday, loadBoard, loadLinkInfo, loadTenantDetails } from '@/lib
 import { requireOwner } from '@/lib/session';
 import { createBedLink, stopBedLink } from '@/lib/joining-actions';
 import { createClient } from '@/lib/supabase/server';
+import { EnquiriesLink, EnquiryBanner } from '@/components/EnquiryBanner';
+import { loadEnquiryForLink } from '@/lib/enquiries';
 import { AddRooms } from './AddRooms';
 import { addTenant, changeRent, moveTenant, setLeaving } from './tenant-actions';
 
 export const metadata: Metadata = { title: 'Rooms' };
 
-export default async function OwnerBedsPage() {
+export default async function OwnerBedsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ enquiry?: string }>;
+}) {
   const ctx = await requireOwner();
   if (!ctx.current) {
     return (
@@ -27,7 +33,7 @@ export default async function OwnerBedsPage() {
   const supabase = await createClient();
   const today = businessToday();
   const floors = await loadBoard(supabase, ctx.current.id);
-  const [linkInfo, details, { data: owing, error: owingErr }] = await Promise.all([
+  const [linkInfo, details, { data: owing, error: owingErr }, enquiry] = await Promise.all([
     loadLinkInfo(supabase, ctx.current.id, true),
     loadTenantDetails(supabase, floors, true, today),
     supabase
@@ -35,7 +41,9 @@ export default async function OwnerBedsPage() {
       .select('tenancy_id')
       .eq('property_id', ctx.current.id)
       .gt('due', 0),
+    loadEnquiryForLink(supabase, (await searchParams).enquiry),
   ]);
+  linkInfo.enquiry = enquiry;
   if (owingErr) throw owingErr;
 
   return (
@@ -43,7 +51,9 @@ export default async function OwnerBedsPage() {
       <div>
         <h1 className="text-2xl font-bold text-ink">Rooms</h1>
         <p className="text-base text-ink-muted">Tap a bed to add a resident or see who stays.</p>
+        <EnquiriesLink href="/owner/enquiries" />
       </div>
+      {enquiry && <EnquiryBanner enquiry={enquiry} back="/owner/enquiries" />}
       {floors.length === 0 ? (
         <Card>
           <p className="text-base">

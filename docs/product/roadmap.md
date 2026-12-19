@@ -121,6 +121,7 @@ Newest first.
 | 2026-12-18 | Room amenities are added when the first joining link for that room is made | Keeps setup short |
 | 2026-12-18 | WhatsApp = alerts and quick buttons; website = system of record; no ID photos over WhatsApp | Owners live in WhatsApp, but setup and records need a screen |
 | 2026-12-18 | Bed-filling hook in V1 (notice → opted-in enquiries + referral ask) | Owners pay for filled beds, not reminders |
+| 2026-12-20 | Desk QR drawn by a small pure QR encoder in `packages/core` (byte mode, level M, versions 1–10), tested against ISO reference values | Techstack rule: no new dependency without a proposal; same approach as the ID metadata stripper |
 | 2026-12-18 | Pricing: flat monthly per PG in size tiers | Easy to say yes to; grows with bigger PGs |
 | 2026-12-18 | AI/voice and success fee moved to Phase 2 | Freeze V1 to one loop |
 | 2026-12-15 | Until the worker exists, the owner deletes due ID photos with one button on Privacy (home shows a to-do); the database decides what is due and only lets Storage remove a file while it is stamped for deletion | Same pattern as "Create bills"; Supabase blocks deleting storage rows in SQL, so the Storage API does it with the owner's session |

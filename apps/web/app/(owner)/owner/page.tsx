@@ -167,9 +167,14 @@ export default async function OwnerHome() {
       .eq('status', 'pending'),
     supabase.rpc('id_deletion_due', { p_property_id: ctx.current.id }),
   ]);
-  const [week, rates] = await Promise.all([
+  const [week, rates, { count: newEnquiries }] = await Promise.all([
     loadResidentsWeek(supabase, ctx.current.id),
     loadRateDecisions(supabase, ctx.current.id),
+    supabase
+      .from('enquiries')
+      .select('id', { count: 'exact', head: true })
+      .eq('property_id', ctx.current.id)
+      .eq('status', 'new'),
   ]);
   const { rooms, beds } = countBeds(floors);
   const counts = countBoard(board);
@@ -279,6 +284,15 @@ export default async function OwnerHome() {
       href: '/owner/rent',
       tone: 'warn',
       pill: 'Bills',
+    });
+  }
+  if (newEnquiries) {
+    todos.push({
+      title: `${newEnquiries} new ${newEnquiries === 1 ? 'enquiry' : 'enquiries'}`,
+      hint: 'Call them to fix a visit',
+      href: '/owner/enquiries',
+      tone: 'info',
+      pill: 'Enquiry',
     });
   }
   if (leavingSoon > 0) {

@@ -13,3 +13,4 @@ export * from './idfile';
 export * from './csv';
 export * from './words';
 export * from './layout';
+export * from './qr';

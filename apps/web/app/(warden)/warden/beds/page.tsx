@@ -5,11 +5,17 @@ import { businessToday, loadBoard, loadLinkInfo, loadTenantDetails } from '@/lib
 import { requireWarden } from '@/lib/session';
 import { createBedLink, stopBedLink } from '@/lib/joining-actions';
 import { createClient } from '@/lib/supabase/server';
+import { EnquiriesLink, EnquiryBanner } from '@/components/EnquiryBanner';
+import { loadEnquiryForLink } from '@/lib/enquiries';
 
 export const metadata: Metadata = { title: 'Rooms' };
 
 /** Read-only for wardens, no rent. RLS returns only assigned buildings. */
-export default async function WardenBedsPage() {
+export default async function WardenBedsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ enquiry?: string }>;
+}) {
   const ctx = await requireWarden();
   if (!ctx.current) {
     return (
@@ -23,10 +29,16 @@ export default async function WardenBedsPage() {
   const floors = await loadBoard(supabase, ctx.current.id);
   const details = await loadTenantDetails(supabase, floors, false, today);
   const linkInfo = await loadLinkInfo(supabase, ctx.current.id, false);
+  const enquiry = await loadEnquiryForLink(supabase, (await searchParams).enquiry);
+  linkInfo.enquiry = enquiry;
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-ink">Rooms</h1>
+      <div>
+        <h1 className="text-2xl font-bold text-ink">Rooms</h1>
+        <EnquiriesLink href="/warden/enquiries" />
+      </div>
+      {enquiry && <EnquiryBanner enquiry={enquiry} back="/warden/enquiries" />}
       <BedBoard
         floors={floors}
         today={today}

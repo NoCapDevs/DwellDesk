@@ -116,6 +116,8 @@ export interface LinkInfo {
   depositMonths: number;
   amenities: Record<string, string[]>;
   isOwner: boolean;
+  /** Making the link for an enquiry (1.9): prefill and attach it. */
+  enquiry?: { id: string; name: string; phone: string; beds: number | null } | null;
 }
 
 export async function loadLinkInfo(

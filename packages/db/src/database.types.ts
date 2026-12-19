@@ -841,6 +841,79 @@ export type Database = {
           },
         ];
       };
+      enquiries: {
+        Row: {
+          beds_per_room: number | null;
+          created_at: string;
+          full_name: string;
+          id: string;
+          invite_id: string | null;
+          move_in_month: string;
+          opt_in_at: string | null;
+          opt_in_wording: string | null;
+          org_id: string;
+          phone: string;
+          property_id: string;
+          status: Database['public']['Enums']['enquiry_status'];
+          updated_at: string;
+          visit_on: string | null;
+          visit_time: Database['public']['Enums']['visit_time'];
+          whatsapp_opt_in: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          beds_per_room?: number | null;
+          created_at?: string;
+          full_name: string;
+          id?: string;
+          invite_id?: string | null;
+          move_in_month: string;
+          opt_in_at?: string | null;
+          opt_in_wording?: string | null;
+          org_id: string;
+          phone: string;
+          property_id: string;
+          status?: Database['public']['Enums']['enquiry_status'];
+          updated_at?: string;
+          visit_on?: string | null;
+          visit_time: Database['public']['Enums']['visit_time'];
+          whatsapp_opt_in?: boolean;
+        };
+        Update: {
+          beds_per_room?: number | null;
+          created_at?: string;
+          full_name?: string;
+          id?: string;
+          invite_id?: string | null;
+          move_in_month?: string;
+          opt_in_at?: string | null;
+          opt_in_wording?: string | null;
+          org_id?: string;
+          phone?: string;
+          property_id?: string;
+          status?: Database['public']['Enums']['enquiry_status'];
+          updated_at?: string;
+          visit_on?: string | null;
+          visit_time?: Database['public']['Enums']['visit_time'];
+          whatsapp_opt_in?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'enquiries_invite_id_fkey';
+            columns: ['invite_id'];
+            isOneToOne: false;
+            referencedRelation: 'invites';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'enquiries_org_id_property_id_fkey';
+            columns: ['org_id', 'property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
       floors: {
         Row: {
           created_at: string;
@@ -1411,6 +1484,7 @@ export type Database = {
           area: string | null;
           city: string;
           created_at: string;
+          enquiry_token: string | null;
           id: string;
           live_at: string | null;
           name: string;
@@ -1426,6 +1500,7 @@ export type Database = {
           area?: string | null;
           city: string;
           created_at?: string;
+          enquiry_token?: string | null;
           id?: string;
           live_at?: string | null;
           name: string;
@@ -1440,6 +1515,7 @@ export type Database = {
           area?: string | null;
           city?: string;
           created_at?: string;
+          enquiry_token?: string | null;
           id?: string;
           live_at?: string | null;
           name?: string;
@@ -2434,6 +2510,7 @@ export type Database = {
       };
       assert_rent: { Args: { p_add_ons: Json; p_monthly_rent: number }; Returns: undefined };
       assert_whole_rupees: { Args: { p_amount: number; p_label: string }; Returns: undefined };
+      attach_enquiry_link: { Args: { p_id: string; p_link_token: string }; Returns: undefined };
       auth_is_owner: { Args: { p_org_id: string }; Returns: boolean };
       auth_org_ids: { Args: Record<PropertyKey, never>; Returns: string[] };
       auth_property_ids: { Args: { p_org_id: string }; Returns: string[] };
@@ -2521,6 +2598,9 @@ export type Database = {
       decide_rate: { Args: { p_approve: boolean; p_decision_id: string }; Returns: undefined };
       deposit_held: { Args: { p_tenancy_id: string }; Returns: number };
       dismiss_notice_request: { Args: { p_tenancy_id: string }; Returns: undefined };
+      enquiry_opt_in_wording: { Args: { p_pg_name: string }; Returns: string };
+      enquiry_token: { Args: { p_property_id: string }; Returns: string };
+      enquiry_view: { Args: { p_token: string }; Returns: Json };
       ensure_audit_partition: { Args: { p_month: string }; Returns: undefined };
       finish_id_deletion: { Args: { p_doc_ids: string[] }; Returns: number };
       go_live: { Args: { p_property_id: string }; Returns: undefined };
@@ -2749,6 +2829,14 @@ export type Database = {
         };
         Returns: string;
       };
+      set_enquiry_status: {
+        Args: {
+          p_id: string;
+          p_status: Database['public']['Enums']['enquiry_status'];
+          p_visit_on?: string;
+        };
+        Returns: undefined;
+      };
       set_move_out: { Args: { p_date: string; p_tenancy_id: string }; Returns: undefined };
       set_self_managed: { Args: { p_property_id: string; p_self: boolean }; Returns: undefined };
       set_setup_step: { Args: { p_property_id: string; p_step: number }; Returns: undefined };
@@ -2778,6 +2866,18 @@ export type Database = {
       };
       staff_welcome: { Args: Record<PropertyKey, never>; Returns: Json };
       standard_rent_for_bed: { Args: { p_bed_id: string }; Returns: number };
+      submit_enquiry: {
+        Args: {
+          p_beds_per_room: number;
+          p_full_name: string;
+          p_move_in_month: string;
+          p_opt_in: boolean;
+          p_phone: string;
+          p_token: string;
+          p_visit_time: Database['public']['Enums']['visit_time'];
+        };
+        Returns: undefined;
+      };
       submit_residents_claim: {
         Args: {
           p_accepted: boolean;
@@ -2906,6 +3006,7 @@ export type Database = {
         'electrical' | 'plumbing' | 'cleaning' | 'furniture' | 'wifi' | 'food' | 'other';
       complaint_status: 'open' | 'in_progress' | 'fixed';
       deposit_kind: 'received' | 'deduction' | 'refund' | 'forfeit';
+      enquiry_status: 'new' | 'visit_fixed' | 'visited' | 'link_sent' | 'moved_in' | 'closed';
       id_doc_status:
         'awaiting_file' | 'uploaded' | 'accepted' | 'rejected' | 'replaced' | 'deleted';
       id_doc_type: 'aadhaar' | 'pan' | 'driving_licence' | 'passport' | 'voter_id' | 'other';
@@ -2921,6 +3022,7 @@ export type Database = {
       pg_type: 'boys' | 'girls' | 'coliving' | 'hostel';
       rate_status: 'waiting' | 'approved' | 'flagged';
       tenancy_status: 'pending' | 'active' | 'cancelled';
+      visit_time: 'morning' | 'afternoon' | 'evening';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -3046,6 +3148,7 @@ export const Constants = {
       ],
       complaint_status: ['open', 'in_progress', 'fixed'],
       deposit_kind: ['received', 'deduction', 'refund', 'forfeit'],
+      enquiry_status: ['new', 'visit_fixed', 'visited', 'link_sent', 'moved_in', 'closed'],
       id_doc_status: ['awaiting_file', 'uploaded', 'accepted', 'rejected', 'replaced', 'deleted'],
       id_doc_type: ['aadhaar', 'pan', 'driving_licence', 'passport', 'voter_id', 'other'],
       invite_status: ['pending', 'accepted', 'revoked'],
@@ -3059,6 +3162,7 @@ export const Constants = {
       pg_type: ['boys', 'girls', 'coliving', 'hostel'],
       rate_status: ['waiting', 'approved', 'flagged'],
       tenancy_status: ['pending', 'active', 'cancelled'],
+      visit_time: ['morning', 'afternoon', 'evening'],
     },
   },
 } as const;
