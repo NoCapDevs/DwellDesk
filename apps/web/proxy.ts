@@ -30,5 +30,13 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Staff areas only. Tenant links (/t/…) never carry a staff session.
-  matcher: ['/', '/login', '/welcome', '/owner/:path*', '/warden/:path*'],
+  matcher: [
+    '/',
+    '/login',
+    '/login/:path*',
+    '/welcome',
+    '/hello',
+    '/owner/:path*',
+    '/warden/:path*',
+  ],
 };

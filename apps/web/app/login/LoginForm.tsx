@@ -23,7 +23,8 @@ function TargetFields({ target }: { target: CodeTarget }) {
   );
 }
 
-export function LoginForm() {
+/** intent 'owner' = creating an owner account; 'signin' = the account decides. */
+export function LoginForm({ intent }: { intent: 'signin' | 'owner' }) {
   const [sendState, sendAction, sending] = useActionState<LoginState, FormData>(sendCode, null);
   const [verifyState, verifyAction, verifying] = useActionState<LoginState, FormData>(
     verifyCode,
@@ -64,8 +65,8 @@ export function LoginForm() {
           <input type="hidden" name="channel" value={channel} />
           {channel === 'phone' ? (
             <label className="block">
-              <span className="mb-1 block text-base font-semibold">Your mobile number</span>
-              <span className="flex min-h-12 items-center rounded-xl border border-line bg-surface focus-within:border-ink">
+              <span className="mb-1 block text-base font-semibold">Mobile number</span>
+              <span className="flex min-h-12 items-center rounded-md border border-line-strong bg-surface focus-within:border-ink">
                 <span className="px-3 text-base text-ink-muted">+91</span>
                 <input
                   name="phone"
@@ -83,7 +84,7 @@ export function LoginForm() {
             </label>
           ) : (
             <label className="block">
-              <span className="mb-1 block text-base font-semibold">Your email</span>
+              <span className="mb-1 block text-base font-semibold">Email</span>
               <input
                 name="email"
                 type="email"
@@ -95,7 +96,7 @@ export function LoginForm() {
                 onChange={(ev) => setEmailInput(ev.target.value)}
                 required
                 {...errorProps}
-                className="min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-lg outline-none focus:border-ink"
+                className="min-h-12 w-full rounded-md border border-line-strong bg-surface px-3 text-lg outline-none focus:border-ink"
               />
             </label>
           )}
@@ -127,6 +128,7 @@ export function LoginForm() {
     <div key="verify" className="space-y-4">
       <ActionForm action={verifyAction} className="space-y-4" noValidate>
         <TargetFields target={target} />
+        <input type="hidden" name="intent" value={intent} />
         <label className="block">
           <span className="mb-1 block text-base font-semibold break-words">
             Enter the 6-digit code sent to {sentTo}
@@ -141,7 +143,7 @@ export function LoginForm() {
             autoFocus
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? 'code-error' : undefined}
-            className="min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-center text-2xl tracking-[0.5em] outline-none focus:border-ink"
+            className="min-h-12 w-full rounded-md border border-line-strong bg-surface px-3 text-center text-2xl tracking-[0.5em] outline-none focus:border-ink"
           />
         </label>
         {target.channel === 'email' && (
@@ -153,7 +155,7 @@ export function LoginForm() {
           </p>
         )}
         <PrimaryButton type="submit" disabled={verifying}>
-          {verifying ? 'Checking…' : 'Sign in'}
+          {verifying ? 'Checking…' : intent === 'owner' ? 'Continue' : 'Sign in'}
         </PrimaryButton>
       </ActionForm>
       <div className="flex items-center justify-between text-base">

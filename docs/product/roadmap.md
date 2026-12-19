@@ -111,6 +111,7 @@ Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-19 | An account is a membership (later also a resident's linked stay), not a sign-in identity. A code sent to an unknown email still creates an identity, which sees "No account for this login"; "You already have an account" is shown after the code, never before | Invited wardens can sign in the first time; nobody can find out whether an email has an account without receiving its code |
 | 2026-12-18 | Existing residents join through one link and fill their own details; the owner/warden adds rent, deposit and "paid this month", confirms each, then the owner locks the list | Most owners keep paper registers, not Excel. Typing becomes ticking |
 | 2026-12-18 | Residents never type money amounts | Removes disputes and wrong opening balances |
 | 2026-12-18 | New tenants join through a bed link with terms fixed by the warden/owner; standard rent needs no approval, a different rent goes to the owner (Approve rate / Flag) | Kills "you promised ₹8,500" disputes and unauthorised discounts |

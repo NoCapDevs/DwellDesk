@@ -44,13 +44,18 @@ async function latestCode(email: string, since: number): Promise<string> {
 }
 
 export async function signIn(page: Page, email: string) {
-  await page.goto('/login');
-  await page.getByLabel('Your email').fill(email);
+  await page.goto('/login/sign-in');
+  await sendAndEnterCode(page, email, 'Sign in');
+}
+
+/** Types the email, sends the code, reads it from Mailpit and submits it. */
+export async function sendAndEnterCode(page: Page, email: string, submit: 'Sign in' | 'Continue') {
+  await page.getByLabel('Email', { exact: true }).fill(email);
   const since = Date.now() - 1000;
   await page.getByRole('button', { name: 'Send code' }).click();
   await expect(page.getByText(`code sent to ${email}`)).toBeVisible();
   await page.getByLabel(/Enter the 6-digit code/).fill(await latestCode(email, since));
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: submit }).click();
 }
 
 /** A saved session is reused for 45 minutes: local Supabase sends one code a minute. */

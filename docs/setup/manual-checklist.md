@@ -104,12 +104,13 @@ Full steps: [vercel.md](vercel.md).
 ## E. Check staging on your phone
 
 - [ ] Open the staging address: the sign-in screen shows.
-- [ ] Enter your email → **Send code** → an email with a **6-digit code** arrives within a
-      minute (not a link; if a link, see C).
-- [ ] Enter the code → you're asked to name your PG → you land on the owner home.
+- [ ] **Create an account** → **I own or run a PG** → your email → **Send code** → an email
+      with a **6-digit code** arrives within a minute (not a link; if a link, see C).
+- [ ] Enter the code → **Almost there**: your name, PG name, area and city → you land on
+      the PG settings.
 - [ ] Add a building (Building tab), a room and beds.
-- [ ] Add a warden (Staff) by their email. They open the site, sign in with that email
-      and see only their building.
+- [ ] Add a warden (Staff) by name and email. They open the site, **Sign in** with that
+      email, see "<your name> added you as warden", then only their PG.
 - [ ] Copy a joining link from a free bed, open it on another phone, fill it in with a
       test ID photo until it says "Thanks!", then approve it as the owner.
 - [ ] Rent → Create bills → record a payment → open its receipt.

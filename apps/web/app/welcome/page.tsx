@@ -1,33 +1,86 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Wordmark } from '@dwelldesk/ui';
+import { SecondaryButton } from '@dwelldesk/ui';
+import { AuthLayout } from '@/components/AuthLayout';
+import { signOut } from '@/app/login/actions';
 import { getSession, homeFor } from '@/lib/session';
-import { signOut } from '../login/actions';
-import { WelcomeForm } from './WelcomeForm';
+import { OwnerDetailsForm } from './WelcomeForm';
 
-export const metadata: Metadata = { title: 'Welcome' };
+export const metadata: Metadata = { title: 'Your account' };
 
-/** First login for a new owner: name the PG. */
-export default async function WelcomePage() {
+const button =
+  'flex min-h-12 w-full items-center justify-center rounded-md bg-primary px-4 text-base font-semibold text-white hover:bg-primary-hover';
+
+/**
+ * After a code, when the account can't simply be opened (spec: 2026-12-19-accounts):
+ * owner details, "you already have an account", or "no account for this login".
+ */
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ as?: string }>;
+}) {
   const session = await getSession();
   if (!session) redirect('/login');
-  if (session.context) redirect(homeFor(session.context.role));
+  const asOwner = (await searchParams).as === 'owner';
+  const who = session.email ?? 'this login';
+
+  if (session.context) {
+    if (!asOwner) redirect(homeFor(session.context.role));
+    return (
+      <AuthLayout
+        eyebrow="Create an account · Owner"
+        title="You already have an account"
+        sub={`${who} is ${session.context.fullName || 'already on DwellDesk'}${session.context.fullName ? '’s login' : ''}.`}
+      >
+        <Link href="/" className={button}>
+          Sign in instead
+        </Link>
+        <p className="text-sm text-ink-muted">
+          Adding another PG? Sign in, then use “Add a PG” on the PG tab. One account holds all your
+          PGs.
+        </p>
+      </AuthLayout>
+    );
+  }
+
+  if (asOwner) {
+    return (
+      <AuthLayout
+        eyebrow="Create an account · Owner"
+        title="Almost there"
+        sub="Just the basics. Rooms and rent come next."
+      >
+        <OwnerDetailsForm />
+      </AuthLayout>
+    );
+  }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-screen-sm flex-col justify-center gap-6 px-6 py-10">
-      <Wordmark size={40} />
-      <div>
-        <h1 className="text-3xl font-bold text-ink">Welcome to DwellDesk</h1>
-        <p className="mt-1 text-lg text-ink-muted">
-          Let&apos;s set up your PG. If you&apos;re a warden, ask your owner to add you first.
-        </p>
+    <AuthLayout
+      eyebrow="Sign in"
+      title="No account for this login"
+      sub={
+        <>
+          We couldn’t find anything for <b className="text-ink">{who}</b>.
+        </>
+      }
+    >
+      <div className="space-y-3">
+        <Link href="/welcome?as=owner" className={button}>
+          Create an owner account
+        </Link>
+        <form action={signOut}>
+          <input type="hidden" name="next" value="sign-in" />
+          <SecondaryButton type="submit" className="w-full">
+            Try another email
+          </SecondaryButton>
+        </form>
       </div>
-      <WelcomeForm />
-      <form action={signOut}>
-        <button type="submit" className="min-h-tap text-base font-semibold text-primary">
-          Sign in as someone else
-        </button>
-      </form>
-    </main>
+      <p className="text-sm text-ink-muted">
+        A warden? Ask your owner to add this email. A resident? Open the link your PG sent you.
+      </p>
+    </AuthLayout>
   );
 }

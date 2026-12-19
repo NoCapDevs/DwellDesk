@@ -1,22 +1,35 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { Wordmark } from '@dwelldesk/ui';
+import { AuthLayout, ChoiceCard } from '@/components/AuthLayout';
 import { getSession } from '@/lib/session';
-import { LoginForm } from './LoginForm';
 
-export const metadata: Metadata = { title: 'Sign in' };
+export const metadata: Metadata = { title: 'Welcome' };
 
-export default async function LoginPage() {
-  if (await getSession()) redirect('/');
-
+/** Welcome: Sign in · Create an account (roadmap 1.1). */
+export default async function WelcomePage() {
+  if ((await getSession())?.context) redirect('/');
   return (
-    <main className="mx-auto flex min-h-dvh max-w-screen-sm flex-col justify-center gap-6 px-6 py-10">
-      <Wordmark size={40} />
-      <div>
-        <h1 className="text-3xl font-bold text-ink">Sign in</h1>
-        <p className="mt-1 text-lg text-ink-muted">For PG owners and wardens.</p>
+    <AuthLayout
+      eyebrow="Welcome"
+      title="Welcome to DwellDesk"
+      sub="Rent, rooms and residents for PGs and hostels."
+    >
+      <div className="space-y-3">
+        <ChoiceCard
+          href="/login/sign-in"
+          icon="user"
+          tone="ink"
+          title="Sign in"
+          sub="We’ll recognise you and open the right place"
+        />
+        <ChoiceCard
+          href="/login/create"
+          icon="plus"
+          tone="primary"
+          title="Create an account"
+          sub="Register your PG or hostel"
+        />
       </div>
-      <LoginForm />
-    </main>
+    </AuthLayout>
   );
 }

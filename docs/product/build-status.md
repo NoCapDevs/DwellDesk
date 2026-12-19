@@ -27,8 +27,8 @@ serving yet.
 | 0.2 Supabase projects | Built | Local dev; staging and prod in Mumbai; all migrations applied | — |
 | 0.3 Design and shell | Built (19 Dec) | V4 tokens and fonts, wordmark, top bar, desktop sidebar, bottom nav under 900px, drawer sheet, toast; screens say PG and resident | Interim app icon until the icon question is settled |
 | 0.4 External setup | Waiting on you | Gmail SMTP being set up | WhatsApp Business verification (new); SMS DLT for resident codes |
-| 1.1 Sign in and create an account | Partly | Email code sign-in; naming a PG creates the account | Welcome (Sign in · Create an account), "Who are you?", owner name + PG + area, "Sign in instead", **residents get accounts** (email now, mobile once SMS is live) |
-| 1.2 Owners, PGs and wardens | Mostly | Many PGs per account with a switcher; wardens added by email per PG; removal | Warden name; first sign-in welcome ("Rajesh added you…"); "Not signed in yet" badge; signed out within a minute of removal (to verify) |
+| 1.1 Sign in and create an account | Built (19 Dec) | Welcome (Sign in · Create an account), Who are you?, owner email + code + name, PG, area and city; "You already have an account"; "No account for this login"; the account decides where you land | Resident accounts come with the links (1.6, 1.7); mobile sign-in waits for SMS |
+| 1.2 Owners, PGs and wardens | Built (19 Dec) | Many PGs per account with a switcher; wardens added by name + email + PG; "Not signed in yet"; first sign-in welcome; removal ends access at once and an open screen moves them out within a minute | — |
 | 1.3 Setup in five steps | **Redo** | One setup form; floors, rooms, beds | Five-step wizard; **standard rent per sharing type**; "I manage the PG myself"; summary; **Go live** (app hidden until live) |
 | 1.4 Bed board | Mostly | Board with filters, warden view | "Maintenance" filter; room amenities shown |
 | 1.5 Tenancy model | Mostly | Tenants, tenancies, bed assignments (no double booking), terms | `room_amenities` table |

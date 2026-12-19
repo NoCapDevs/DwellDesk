@@ -30,6 +30,7 @@ export interface Warden {
 }
 export interface PendingInvite {
   id: string;
+  name: string | null;
   phone: string | null;
   email: string | null;
   propertyIds: string[];
@@ -108,12 +109,13 @@ export function StaffScreen({
               <Card className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-base font-bold">{contactOf(i)}</p>
+                    <p className="truncate text-base font-bold">{i.name ?? contactOf(i)}</p>
+                    {i.name && <p className="truncate text-sm text-ink-muted">{contactOf(i)}</p>}
                     <p className="text-sm text-ink-muted">
                       {buildingNames(i.propertyIds, buildings)}
                     </p>
                   </div>
-                  <StatusPill tone="warn">Waiting to sign in</StatusPill>
+                  <StatusPill tone="warn">Not signed in yet</StatusPill>
                 </div>
                 <button
                   type="button"
@@ -174,13 +176,14 @@ function InviteForm({
 
   useEffect(() => {
     if (state?.ok) {
-      toast('Warden added. Ask them to sign in with it.');
+      toast('Warden added. Ask them to sign in with that email.');
       onDone();
     }
   }, [state, toast, onDone]);
 
   return (
     <ActionForm action={action} className="space-y-4" noValidate>
+      <TextField name="fullName" label="Warden's name" autoComplete="off" error={e?.fullName} />
       {PHONE_SIGN_IN_ENABLED ? (
         <fieldset>
           <legend className="mb-2 text-base font-semibold">How will they sign in?</legend>

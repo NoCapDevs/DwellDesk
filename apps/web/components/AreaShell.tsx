@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, type ReactNode } from 'react';
 import { AppHeader, BottomNav, SideNav, type NavItem } from '@dwelldesk/ui';
 import { HeaderMenu, type PropertyOption } from './HeaderMenu';
 
 /** Staff shell: top bar + bottom nav on phones, sidebar on wide screens (Design Lock V4). */
 export function AreaShell({
+  personName,
   orgName,
   roleLabel,
   place,
@@ -16,6 +17,7 @@ export function AreaShell({
   currentPropertyId,
   children,
 }: {
+  personName: string;
   orgName: string;
   roleLabel: string;
   place: string;
@@ -24,6 +26,13 @@ export function AreaShell({
   currentPropertyId: string | null;
   children: ReactNode;
 }) {
+  // Re-check access every minute: a removed warden is moved out without reloading.
+  const router = useRouter();
+  useEffect(() => {
+    const timer = setInterval(() => router.refresh(), 60_000);
+    return () => clearInterval(timer);
+  }, [router]);
+
   // Pages that live under another tab than their URL suggests.
   const raw = usePathname();
   const pathname = raw.startsWith('/owner/privacy') ? '/owner/setup' : raw;
@@ -49,8 +58,10 @@ export function AreaShell({
         renderLink={renderLink}
         footer={
           <div className="rounded-card bg-surface-2 p-3">
-            <p className="truncate text-base font-bold">{orgName}</p>
-            <p className="text-sm text-ink-muted">{roleLabel}</p>
+            <p className="truncate text-base font-bold">{personName || orgName}</p>
+            <p className="truncate text-sm text-ink-muted">
+              {roleLabel} · {orgName}
+            </p>
           </div>
         }
       />

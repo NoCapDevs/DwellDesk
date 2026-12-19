@@ -106,11 +106,13 @@ export async function verifyCode(_prev: LoginState, form: FormData): Promise<Log
   if (acceptError)
     console.error(JSON.stringify({ msg: 'invites.accept_failed', code: acceptError.code }));
 
-  redirect('/');
+  // Creating an owner account goes on to the details form, or to "you already have an
+  // account". Otherwise the account decides where to land (/ routes it).
+  redirect(form.get('intent') === 'owner' ? '/welcome?as=owner' : '/');
 }
 
-export async function signOut(): Promise<void> {
+export async function signOut(form?: FormData): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect('/login');
+  redirect(form?.get('next') === 'sign-in' ? '/login/sign-in' : '/login');
 }

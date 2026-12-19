@@ -2,14 +2,15 @@
 
 import { useActionState } from 'react';
 import { PrimaryButton } from '@dwelldesk/ui';
+import { ActionForm } from '@/components/ActionForm';
 import { TextField } from '@/components/fields';
 import type { ActionResult } from '@/lib/action';
-import { ActionForm } from '@/components/ActionForm';
-import { createOrganization } from './actions';
+import { createOwnerAccount } from './actions';
 
-export function WelcomeForm() {
+/** "Almost there": the owner's name, their PG, and where it is. */
+export function OwnerDetailsForm() {
   const [state, action, pending] = useActionState<ActionResult | null, FormData>(
-    createOrganization,
+    createOwnerAccount,
     null,
   );
   const errors = state && !state.ok ? state.fieldErrors : undefined;
@@ -17,12 +18,25 @@ export function WelcomeForm() {
   return (
     <ActionForm action={action} className="space-y-4" noValidate>
       <TextField
-        name="name"
-        label="What's your PG called?"
-        hint="Residents see this name on their rent page."
-        placeholder="Sunrise PG"
+        name="fullName"
+        label="Your name"
+        autoComplete="name"
+        error={errors?.fullName}
+        required
+      />
+      <TextField
+        name="pgName"
+        label="PG or hostel name"
+        placeholder="e.g. Sunrise Residency"
         autoComplete="organization"
-        error={errors?.name}
+        error={errors?.pgName}
+        required
+      />
+      <TextField
+        name="place"
+        label="Area and city"
+        placeholder="e.g. Wakad, Pune"
+        error={errors?.place}
         required
       />
       {state && !state.ok && !errors && (
@@ -31,8 +45,11 @@ export function WelcomeForm() {
         </p>
       )}
       <PrimaryButton type="submit" disabled={pending}>
-        {pending ? 'Saving…' : 'Continue'}
+        {pending ? 'Setting up…' : 'Set up my PG'}
       </PrimaryButton>
+      <p className="text-sm text-ink-muted">
+        Got more than one PG? Add the others after this one. They all stay under one login.
+      </p>
     </ActionForm>
   );
 }

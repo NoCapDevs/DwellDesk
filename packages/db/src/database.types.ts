@@ -1177,6 +1177,7 @@ export type Database = {
       };
       memberships: {
         Row: {
+          added_by: string | null;
           created_at: string;
           id: string;
           org_id: string;
@@ -1184,9 +1185,11 @@ export type Database = {
           status: Database['public']['Enums']['membership_status'];
           updated_at: string;
           user_id: string;
+          welcomed_at: string | null;
         };
         ComputedFields: never;
         Insert: {
+          added_by?: string | null;
           created_at?: string;
           id?: string;
           org_id: string;
@@ -1194,8 +1197,10 @@ export type Database = {
           status?: Database['public']['Enums']['membership_status'];
           updated_at?: string;
           user_id: string;
+          welcomed_at?: string | null;
         };
         Update: {
+          added_by?: string | null;
           created_at?: string;
           id?: string;
           org_id?: string;
@@ -1203,6 +1208,7 @@ export type Database = {
           status?: Database['public']['Enums']['membership_status'];
           updated_at?: string;
           user_id?: string;
+          welcomed_at?: string | null;
         };
         Relationships: [
           {
@@ -1370,6 +1376,7 @@ export type Database = {
       properties: {
         Row: {
           address: string | null;
+          area: string | null;
           city: string;
           created_at: string;
           id: string;
@@ -1380,6 +1387,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           address?: string | null;
+          area?: string | null;
           city: string;
           created_at?: string;
           id?: string;
@@ -1389,6 +1397,7 @@ export type Database = {
         };
         Update: {
           address?: string | null;
+          area?: string | null;
           city?: string;
           created_at?: string;
           id?: string;
@@ -1641,6 +1650,7 @@ export type Database = {
           created_at: string;
           email: string | null;
           expires_at: string;
+          full_name: string | null;
           id: string;
           invited_by: string;
           org_id: string;
@@ -1657,6 +1667,7 @@ export type Database = {
           created_at?: string;
           email?: string | null;
           expires_at?: string;
+          full_name?: string | null;
           id?: string;
           invited_by: string;
           org_id: string;
@@ -1672,6 +1683,7 @@ export type Database = {
           created_at?: string;
           email?: string | null;
           expires_at?: string;
+          full_name?: string | null;
           id?: string;
           invited_by?: string;
           org_id?: string;
@@ -2092,6 +2104,10 @@ export type Database = {
         Returns: string;
       };
       create_organization: { Args: { p_name: string }; Returns: string };
+      create_owner_account: {
+        Args: { p_area_city: string; p_full_name: string; p_pg_name: string };
+        Returns: string;
+      };
       create_property: {
         Args: { p_address: string; p_city: string; p_name: string; p_org_id: string };
         Returns: string;
@@ -2163,7 +2179,7 @@ export type Database = {
         Returns: string;
       };
       invite_staff_email: {
-        Args: { p_email: string; p_org_id: string; p_property_ids: string[] };
+        Args: { p_email: string; p_full_name?: string; p_org_id: string; p_property_ids: string[] };
         Returns: string;
       };
       is_valid_email: { Args: { p_email: string }; Returns: boolean };
@@ -2175,6 +2191,7 @@ export type Database = {
       log_export: { Args: { p_kind: string; p_property_id: string }; Returns: undefined };
       log_id_view: { Args: { p_doc_id: string }; Returns: string };
       mark_id_uploaded: { Args: { p_doc_id: string; p_token: string }; Returns: undefined };
+      mark_welcomed: { Args: { p_membership_id: string }; Returns: undefined };
       move_tenant: {
         Args: { p_from: string; p_new_bed_id: string; p_tenancy_id: string };
         Returns: string;
@@ -2245,6 +2262,7 @@ export type Database = {
         };
         Returns: string;
       };
+      staff_welcome: { Args: Record<PropertyKey, never>; Returns: Json };
       submit_joining: {
         Args: {
           p_accepted: boolean;

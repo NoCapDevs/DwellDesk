@@ -30,9 +30,11 @@ insert into public.organizations (id, name, created_by)
 values ('33333333-3333-7333-8333-333333333333', 'Sunrise PG', '11111111-1111-7111-8111-111111111111')
 on conflict do nothing;
 
-insert into public.memberships (org_id, user_id, role) values
-  ('33333333-3333-7333-8333-333333333333', '11111111-1111-7111-8111-111111111111', 'owner'),
-  ('33333333-3333-7333-8333-333333333333', '22222222-2222-7222-8222-222222222222', 'warden')
+-- Both have used DwellDesk before: no first-sign-in welcome.
+insert into public.memberships (org_id, user_id, role, added_by, welcomed_at) values
+  ('33333333-3333-7333-8333-333333333333', '11111111-1111-7111-8111-111111111111', 'owner', null, now()),
+  ('33333333-3333-7333-8333-333333333333', '22222222-2222-7222-8222-222222222222', 'warden',
+   '11111111-1111-7111-8111-111111111111', now())
 on conflict do nothing;
 
 insert into public.properties (id, org_id, name, city, address) values

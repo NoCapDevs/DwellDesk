@@ -7,6 +7,7 @@ export default async function OwnerLayout({ children }: { children: ReactNode })
   const ctx = await requireOwner();
   return (
     <AreaShell
+      personName={ctx.fullName}
       orgName={ctx.orgName}
       roleLabel="Owner"
       place={headerLocation(ctx)}

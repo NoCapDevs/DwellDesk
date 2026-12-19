@@ -32,6 +32,16 @@ export async function inviteWarden(
       throw e;
     }
   }
+  const name = z
+    .string()
+    .trim()
+    .min(1, "Enter the warden's name")
+    .max(120, 'Keep it under 120 letters')
+    .safeParse(String(raw.fullName ?? ''));
+  if (!name.success) {
+    const message = name.error.issues[0]!.message;
+    return fail('invalid_input', message, { fullName: message });
+  }
   const parsed = buildings.safeParse(raw.propertyIds ?? []);
   if (!parsed.success) {
     return fail('invalid_input', 'Pick at least one PG', {
@@ -45,6 +55,7 @@ export async function inviteWarden(
         p_org_id: ctx.orgId,
         p_email: contact,
         p_property_ids: parsed.data,
+        p_full_name: name.data,
       })
     : await supabase.rpc('invite_staff', {
         p_org_id: ctx.orgId,

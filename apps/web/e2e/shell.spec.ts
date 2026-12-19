@@ -29,7 +29,8 @@ test.describe('owner', () => {
     await expect(nav).toHaveCount(1);
     await expect(nav.getByRole('link', { name: 'Rent', exact: true })).toBeVisible();
     expect((await nav.boundingBox())!.x).toBe(16);
-    await expect(page.getByText('Sunrise PG', { exact: true })).toBeVisible();
+    await expect(page.getByText('Demo Owner', { exact: true })).toBeVisible();
+    await expect(page.getByText('Owner · Sunrise PG', { exact: true })).toBeVisible();
     await noHorizontalScroll(page);
   });
 });

@@ -18,7 +18,7 @@ export default async function StaffPage() {
       .order('created_at'),
     supabase
       .from('staff_invites')
-      .select('id, phone, email, property_ids')
+      .select('id, full_name, phone, email, property_ids')
       .eq('org_id', ctx.orgId)
       .eq('status', 'pending')
       .gt('expires_at', new Date().toISOString())
@@ -39,6 +39,7 @@ export default async function StaffPage() {
       }))}
       invites={invites.map((i) => ({
         id: i.id,
+        name: i.full_name,
         phone: i.phone,
         email: i.email,
         propertyIds: i.property_ids,
