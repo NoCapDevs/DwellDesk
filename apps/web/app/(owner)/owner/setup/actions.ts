@@ -26,8 +26,8 @@ export async function saveProperty(
       .eq('id', propertyId);
     if (error) {
       if (error.code === '23505')
-        return fail('duplicate', 'You already have a building with this name.', {
-          name: 'You already have a building with this name.',
+        return fail('duplicate', 'You already have a PG with this name.', {
+          name: 'You already have a PG with this name.',
         });
       return fromDb(error);
     }
@@ -41,8 +41,8 @@ export async function saveProperty(
     });
     if (error) {
       if (error.code === '23505')
-        return fail('duplicate', 'You already have a building with this name.', {
-          name: 'You already have a building with this name.',
+        return fail('duplicate', 'You already have a PG with this name.', {
+          name: 'You already have a PG with this name.',
         });
       return fromDb(error);
     }
@@ -55,7 +55,7 @@ export async function saveProperty(
     .update(toSettingsRow(v), { count: 'exact' })
     .eq('property_id', propertyId);
   if (settingsError) return fromDb(settingsError);
-  if (count !== 1) return fail('not_found', 'Building not found.');
+  if (count !== 1) return fail('not_found', 'PG not found.');
 
   revalidatePath('/', 'layout');
   // New building → next step is adding rooms.

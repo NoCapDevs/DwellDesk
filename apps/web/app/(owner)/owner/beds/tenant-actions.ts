@@ -41,7 +41,7 @@ function done(): ActionResult {
 
 const addSchema = z.object({
   bedId: z.uuid(),
-  name: z.string().trim().min(1, "Enter the tenant's name").max(120),
+  name: z.string().trim().min(1, "Enter the resident's name").max(120),
   joinDate: date,
   rent,
   food,

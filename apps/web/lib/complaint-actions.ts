@@ -51,7 +51,7 @@ export async function updateComplaint(_prev: State, form: FormData): Promise<Sta
 export async function logComplaint(_prev: State, form: FormData): Promise<State> {
   if (!(await getSession())?.context) return null;
   const parsed = z
-    .object({ tenancyId: z.uuid('Pick a tenant'), category, note: note(500) })
+    .object({ tenancyId: z.uuid('Pick a resident'), category, note: note(500) })
     .safeParse(formObject(form));
   if (!parsed.success) return fromZod(parsed.error);
   const supabase = await createClient();

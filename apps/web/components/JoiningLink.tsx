@@ -90,7 +90,7 @@ export function JoiningLinkPanel({
     <ActionForm action={formAction} className="space-y-4" noValidate>
       <input type="hidden" name="bedId" value={bedId} />
       <p className="text-base text-ink-muted">
-        The new tenant fills in their details and ID on their phone.
+        The new resident fills in their details and ID on their phone.
         {canSetMoney ? ' You approve them after.' : ' The owner approves them after.'}
       </p>
       {earliest && earliest > today && (

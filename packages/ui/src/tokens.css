@@ -1,31 +1,50 @@
 /*
- * DwellDesk design tokens (Tailwind v4 theme). Import after `@import "tailwindcss";`.
- * Colour is always paired with a word on screen — never rely on colour alone.
+ * DwellDesk design tokens, Design Lock V4 (Tailwind v4 theme).
+ * Import after `@import "tailwindcss";`. Spec: docs/specs/2026-12-19-design-v4/spec.md
+ * Colour is always paired with a word on screen: never rely on colour alone.
  */
 @theme {
-  --color-brand-900: #0b3d34; /* deep green — headers, primary text on light */
-  --color-brand-700: #0e5e4e; /* deep green — primary buttons, active nav */
-  --color-brand-100: #dcebe6;
-  --color-saffron-500: #f2a93b; /* accent — attention, highlights */
-  --color-saffron-100: #fdf0db;
-  --color-ground: #f4f2ec; /* warm page background */
+  --color-ground: #fbf8f3; /* cream page background */
   --color-surface: #ffffff;
-  --color-ink: #1c2422;
-  --color-ink-muted: #5a6662;
-  --color-line: #e3dfd4;
+  --color-surface-2: #f4efe7; /* quiet fills, selected nav */
+  --color-line: #e8e1d6;
+  --color-line-strong: #d9d0c2;
 
-  --color-status-vacant: #5a6662;
-  --color-status-reserved: #8a5a00;
-  --color-status-occupied: #0e5e4e;
-  --color-status-notice: #b4540a;
-  --color-status-blocked: #7a2e2e;
-  --color-danger: #b3261e;
+  --color-ink: #16181d;
+  --color-ink-muted: #65605a;
+  --color-ink-faint: #8a8378;
 
-  --font-heading: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-primary: #c4501a; /* terracotta: buttons and links, white text on it */
+  --color-primary-hover: #ae4614;
+  --color-primary-hi: #f27438; /* highlight: wordmark lintel, focus ring */
+  --color-primary-tint: #fde7da;
 
-  --radius-card: 1rem;
+  --color-ok: #1f6b47;
+  --color-ok-tint: #ddf4ef;
+  --color-mint: #9ce0d8;
+  --color-due: #a8410f;
+  --color-due-tint: #fde3d5;
+  --color-notice: #7a5600;
+  --color-notice-tint: #fdf1cc;
+  --color-mustard: #f6c343;
+  --color-info: #4350d6;
+  --color-info-tint: #e7e9fd;
+  --color-cobalt: #5865f2;
+  --color-maint: #4a453e;
+  --color-maint-tint: #ece8e1;
+  --color-danger: #b42318;
+  --color-danger-tint: #fee4e2;
+
+  --font-heading: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-card: 14px;
   --spacing-tap: 2.75rem; /* 44px minimum tap target */
+
+  --shadow-pop: 0 8px 24px rgb(22 24 29 / 0.12);
+  --shadow-sheet: 0 -8px 32px rgb(22 24 29 / 0.14);
 }
 
 @layer base {
@@ -36,6 +55,8 @@
     background: var(--color-ground);
     color: var(--color-ink);
     font-family: var(--font-sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
   }
   h1,
@@ -43,8 +64,38 @@
   h3,
   .num {
     font-family: var(--font-heading);
+    letter-spacing: -0.01em;
   }
   .num {
     font-variant-numeric: tabular-nums;
   }
+  :focus-visible {
+    outline: 3px solid var(--color-primary-hi);
+    outline-offset: 2px;
+  }
+}
+
+/* The wordmark: a terracotta lintel over "ll" makes a doorway. */
+.wordmark {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+  display: inline-block;
+}
+.wordmark .ll {
+  position: relative;
+  display: inline-block;
+  padding: 0 0.02em;
+}
+.wordmark .ll::before {
+  content: '';
+  position: absolute;
+  left: -0.02em;
+  right: -0.02em;
+  top: 0.06em;
+  height: 0.11em;
+  border-radius: 0.05em;
+  background: var(--color-primary-hi);
 }

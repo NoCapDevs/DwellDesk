@@ -57,7 +57,7 @@ export function ViewIdButton({
             href={url}
             target="_blank"
             rel="noreferrer"
-            className="block text-base font-semibold text-brand-700"
+            className="block text-base font-semibold text-primary"
           >
             Open the PDF →
           </a>

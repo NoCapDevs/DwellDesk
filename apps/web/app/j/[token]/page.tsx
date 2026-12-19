@@ -20,7 +20,7 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
   if (!v) {
     return (
       <>
-        <AppHeader pgName="DwellDesk" location="Your PG" />
+        <AppHeader place="Your PG" />
         <main className="mx-auto max-w-screen-sm space-y-4 px-4 pt-6">
           <Card className="space-y-2">
             <h1 className="text-xl font-bold">This joining link doesn&apos;t work</h1>
@@ -61,10 +61,10 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
 
   return (
     <>
-      <AppHeader pgName={v.pg_name} location={location} />
+      <AppHeader place={location} />
       <main className="mx-auto max-w-screen-sm space-y-4 px-4 pb-16 pt-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-brand-900">
+          <h1 className="text-2xl font-bold text-ink">
             {v.first_name ? `Hi ${v.first_name}` : `Join ${v.pg_name}`}
           </h1>
           <p className="text-base text-ink-muted">

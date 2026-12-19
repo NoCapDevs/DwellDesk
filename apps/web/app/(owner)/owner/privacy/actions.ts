@@ -14,7 +14,7 @@ type State = ActionResult<string | undefined> | null;
  */
 export async function deleteDueIds(_prev: State, _form: FormData): Promise<State> {
   const ctx = await requireOwner();
-  if (!ctx.current) return fail('invalid_input', 'Pick a building first.');
+  if (!ctx.current) return fail('invalid_input', 'Pick a PG first.');
   const supabase = await createClient();
   const { data: docs, error } = await supabase.rpc('begin_id_deletion', {
     p_property_id: ctx.current.id,

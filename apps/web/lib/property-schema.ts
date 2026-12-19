@@ -19,7 +19,7 @@ const optionalText = (max: number) =>
 export const propertySchema = z
   .object({
     propertyId: z.uuid().optional(),
-    name: z.string().trim().min(1, 'Enter the building name').max(120),
+    name: z.string().trim().min(1, 'Enter the PG name').max(120),
     city: z.string().trim().min(1, 'Enter the city').max(80),
     address: optionalText(500),
     upiId: z

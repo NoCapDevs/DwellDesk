@@ -22,7 +22,7 @@ export function TenantPayForm({
 }) {
   const [state, formAction, pending] = useActionState<State, FormData>(action, null);
   const fe = state && !state.ok ? state.fieldErrors : undefined;
-  if (state?.ok) return <p className="text-base font-semibold text-brand-900">{state.data}</p>;
+  if (state?.ok) return <p className="text-base font-semibold text-ink">{state.data}</p>;
   return (
     <ActionForm action={formAction} className="space-y-4" noValidate>
       <input type="hidden" name="token" value={token} />

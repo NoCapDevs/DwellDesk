@@ -16,7 +16,7 @@ export default async function WardenCashPage() {
   if (!ctx.current) {
     return (
       <Card>
-        <p className="text-base">You haven&apos;t been given a building yet. Ask your owner.</p>
+        <p className="text-base">You haven&apos;t been given a PG yet. Ask your owner.</p>
       </Card>
     );
   }
@@ -49,9 +49,9 @@ export default async function WardenCashPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-extrabold text-brand-900">Cash</h1>
+        <h1 className="text-2xl font-bold text-ink">Cash</h1>
         <p className="text-base text-ink-muted">
-          Write down money a tenant gave you. The owner checks it.
+          Write down money a resident gave you. The owner checks it.
         </p>
       </div>
       {tenants.length === 0 ? (
@@ -65,7 +65,7 @@ export default async function WardenCashPage() {
       )}
       {entries.length > 0 && (
         <section aria-labelledby="mine-h" className="space-y-2">
-          <h2 id="mine-h" className="text-lg font-bold text-brand-900">
+          <h2 id="mine-h" className="text-lg font-bold text-ink">
             Your recent entries
           </h2>
           <Card className="p-3">
@@ -74,7 +74,7 @@ export default async function WardenCashPage() {
                 <li key={e.id} className="flex items-center justify-between gap-2">
                   <span className="min-w-0">
                     <span className="block truncate text-base font-semibold">
-                      {names.get(e.tenancy_id) ?? 'Tenant'}
+                      {names.get(e.tenancy_id) ?? 'Resident'}
                     </span>
                     <span className="block text-sm text-ink-muted">
                       {formatINR(e.amount as Paise)} · {methodLabel(e.method, e.upi_ref)} ·{' '}

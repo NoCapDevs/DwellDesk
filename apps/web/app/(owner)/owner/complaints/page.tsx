@@ -13,14 +13,14 @@ export default async function OwnerComplaintsPage() {
   if (!ctx.current) {
     return (
       <Card>
-        <p className="text-base">Add your building first.</p>
+        <p className="text-base">Add your PG first.</p>
       </Card>
     );
   }
   const { complaints, tenants } = await loadStaffComplaints(await createClient(), ctx.current.id);
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-extrabold text-brand-900">Complaints</h1>
+      <h1 className="text-2xl font-bold text-ink">Complaints</h1>
       <ComplaintsBoard
         complaints={complaints}
         tenants={tenants}

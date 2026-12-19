@@ -34,7 +34,7 @@ export async function addRooms(
   form: FormData,
 ): Promise<ActionResult<AddRoomsSummary> | null> {
   const ctx = await requireOwner();
-  if (!ctx.current) return fail('no_property', 'Add a building first.');
+  if (!ctx.current) return fail('no_property', 'Add a PG first.');
 
   const parsed = schema.safeParse({
     floorName: form.get('floorName'),

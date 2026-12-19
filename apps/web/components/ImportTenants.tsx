@@ -64,7 +64,7 @@ export function ImportTenants({
           </Link>
           <Link
             href="/owner/rent"
-            className="flex min-h-12 items-center justify-center rounded-xl bg-brand-700 font-semibold text-white"
+            className="flex min-h-12 items-center justify-center rounded-xl bg-primary font-semibold text-white"
           >
             See rent
           </Link>
@@ -85,7 +85,7 @@ export function ImportTenants({
         </p>
       </Card>
       <label className="block">
-        <span className="mb-1 block text-base font-semibold">Your tenant list</span>
+        <span className="mb-1 block text-base font-semibold">Your resident list</span>
         <textarea
           name="sheet"
           value={text}
@@ -145,7 +145,7 @@ export function ImportTenants({
           >
             {pending
               ? 'Importing…'
-              : `Import ${result.rows.length} ${result.rows.length === 1 ? 'tenant' : 'tenants'}`}
+              : `Import ${result.rows.length} ${result.rows.length === 1 ? 'resident' : 'residents'}`}
           </PrimaryButton>
         </div>
       )}

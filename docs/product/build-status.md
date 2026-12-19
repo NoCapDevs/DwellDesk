@@ -25,7 +25,7 @@ serving yet.
 |---|---|---|---|
 | 0.1 Repo and tooling | Built | Monorepo, strict TS, lint, Vitest, Playwright, CI | Staging deploy from `main` (Vercel setup in progress) |
 | 0.2 Supabase projects | Built | Local dev; staging and prod in Mumbai; all migrations applied | — |
-| 0.3 Design and shell | **Redo** | Old look: deep green, Manrope + Inter, phone-width layout | V4 colours and fonts, "dwelldesk" wordmark with the lintel, desktop sidebar and full width, sheet and toast restyled |
+| 0.3 Design and shell | Built (19 Dec) | V4 tokens and fonts, wordmark, top bar, desktop sidebar, bottom nav under 900px, drawer sheet, toast; screens say PG and resident | Interim app icon until the icon question is settled |
 | 0.4 External setup | Waiting on you | Gmail SMTP being set up | WhatsApp Business verification (new); SMS DLT for resident codes |
 | 1.1 Sign in and create an account | Partly | Email code sign-in; naming a PG creates the account | Welcome (Sign in · Create an account), "Who are you?", owner name + PG + area, "Sign in instead", **residents get accounts** (email now, mobile once SMS is live) |
 | 1.2 Owners, PGs and wardens | Mostly | Many PGs per account with a switcher; wardens added by email per PG; removal | Warden name; first sign-in welcome ("Rajesh added you…"); "Not signed in yet" badge; signed out within a minute of removal (to verify) |

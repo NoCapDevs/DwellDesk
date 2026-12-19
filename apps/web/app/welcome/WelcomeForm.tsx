@@ -19,7 +19,7 @@ export function WelcomeForm() {
       <TextField
         name="name"
         label="What's your PG called?"
-        hint="Tenants see this name on their rent page."
+        hint="Residents see this name on their rent page."
         placeholder="Sunrise PG"
         autoComplete="organization"
         error={errors?.name}

@@ -46,7 +46,7 @@ export default async function TenantPage({ params }: { params: Promise<{ token: 
   if (!v) {
     return (
       <>
-        <AppHeader pgName="DwellDesk" location="Your PG" />
+        <AppHeader place="Your PG" />
         <main className="mx-auto max-w-screen-sm space-y-4 px-4 pt-6">
           <Card className="space-y-2">
             <h1 className="text-xl font-bold">This link doesn&apos;t work</h1>
@@ -72,10 +72,10 @@ export default async function TenantPage({ params }: { params: Promise<{ token: 
 
   return (
     <>
-      <AppHeader pgName={v.pgName} location={v.location} />
+      <AppHeader place={v.location} />
       <main className="mx-auto max-w-screen-sm space-y-4 px-4 pb-32 pt-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-brand-900">Hi {v.firstName}</h1>
+          <h1 className="text-2xl font-bold text-ink">Hi {v.firstName}</h1>
           {v.place && <p className="text-base text-ink-muted">{v.place}</p>}
           {v.moveOut && (
             <p className="text-base text-ink-muted">Leaving on {formatDate(v.moveOut, true)}</p>
@@ -87,7 +87,7 @@ export default async function TenantPage({ params }: { params: Promise<{ token: 
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-base text-ink-muted">Rent due</p>
-                <p className="num text-3xl font-extrabold">{formatINR(v.due)}</p>
+                <p className="num text-3xl font-bold">{formatINR(v.due)}</p>
                 {v.oldestDue && (
                   <p className="text-base text-ink-muted">
                     {late > 0
@@ -104,7 +104,7 @@ export default async function TenantPage({ params }: { params: Promise<{ token: 
             </div>
           ) : (
             <div>
-              <p className="text-2xl font-extrabold text-brand-900">All paid</p>
+              <p className="text-2xl font-bold text-ink">All paid</p>
               {v.advance > 0 && (
                 <p className="text-base">You have {formatINR(v.advance)} paid in advance.</p>
               )}
@@ -129,7 +129,7 @@ export default async function TenantPage({ params }: { params: Promise<{ token: 
         )}
 
         <section aria-labelledby="bills-h" className="space-y-2">
-          <h2 id="bills-h" className="text-lg font-bold text-brand-900">
+          <h2 id="bills-h" className="text-lg font-bold text-ink">
             Bills
           </h2>
           {v.bills.length === 0 && <p className="text-base text-ink-muted">No bills yet.</p>}
@@ -159,7 +159,7 @@ export default async function TenantPage({ params }: { params: Promise<{ token: 
 
         {v.payments.length > 0 && (
           <section aria-labelledby="pay-h" className="space-y-2">
-            <h2 id="pay-h" className="text-lg font-bold text-brand-900">
+            <h2 id="pay-h" className="text-lg font-bold text-ink">
               Your payments
             </h2>
             <Card className="p-3">
@@ -179,7 +179,7 @@ export default async function TenantPage({ params }: { params: Promise<{ token: 
         )}
         {receipts.length > 0 && (
           <section aria-labelledby="receipts-h" className="space-y-2">
-            <h2 id="receipts-h" className="text-lg font-bold text-brand-900">
+            <h2 id="receipts-h" className="text-lg font-bold text-ink">
               Receipts
             </h2>
             <Card className="p-2">
@@ -195,7 +195,7 @@ export default async function TenantPage({ params }: { params: Promise<{ token: 
                         {formatDate(r.paidOn)}
                         {r.cancelled && <span className="text-ink-muted"> · cancelled</span>}
                       </span>
-                      <span className="num font-semibold text-brand-700">
+                      <span className="num font-semibold text-primary">
                         {formatINR(r.amount)} →
                       </span>
                     </Link>
@@ -225,7 +225,7 @@ export default async function TenantPage({ params }: { params: Promise<{ token: 
         <ActionBar aboveNav={false}>
           <a
             href={payLink}
-            className="flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-700 px-4 font-heading text-base font-bold text-white"
+            className="flex min-h-12 w-full items-center justify-center rounded-xl bg-primary px-4 font-heading text-base font-bold text-white"
           >
             Pay {formatINR(v.due)} by UPI
           </a>

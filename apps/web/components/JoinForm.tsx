@@ -46,7 +46,7 @@ function IdFields({ error }: { error?: string | undefined }) {
           {ID_TYPES.map(([value, label]) => (
             <label
               key={value}
-              className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-line px-2 text-center text-base font-semibold has-checked:border-brand-700 has-checked:bg-brand-100"
+              className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-line px-2 text-center text-base font-semibold has-checked:border-ink has-checked:bg-primary-tint"
             >
               <input
                 type="radio"
@@ -70,7 +70,7 @@ function IdFields({ error }: { error?: string | undefined }) {
           name="idFile"
           accept="image/jpeg,image/png,application/pdf"
           onChange={(e) => setPicked(e.target.files?.[0]?.name ?? null)}
-          className="block w-full text-base file:mr-3 file:min-h-12 file:rounded-xl file:border-0 file:bg-brand-100 file:px-4 file:font-semibold file:text-brand-900"
+          className="block w-full text-base file:mr-3 file:min-h-12 file:rounded-xl file:border-0 file:bg-primary-tint file:px-4 file:font-semibold file:text-ink"
         />
         {picked && <span className="mt-1 block text-sm text-ink-muted">Chosen: {picked}</span>}
         {error && <span className="mt-1 block text-base text-danger">{error}</span>}

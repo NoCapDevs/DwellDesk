@@ -124,7 +124,7 @@ async function billsCsv(supabase: Supabase, propertyId: string): Promise<string>
     ];
   });
   return toCsv(
-    ['Tenant', 'Room', 'Bed', 'What', 'From', 'To', 'Due', 'Amount', 'Paid', 'Still owed'],
+    ['Resident', 'Room', 'Bed', 'What', 'From', 'To', 'Due', 'Amount', 'Paid', 'Still owed'],
     rows,
   );
 }
@@ -163,12 +163,12 @@ async function paymentsCsv(supabase: Supabase, propertyId: string): Promise<stri
       methodLabel(p.method),
       p.upi_ref,
       PAYMENT_STATUS[p.status] ?? p.status,
-      p.recorded_role === 'warden' ? 'Warden' : p.recorded_role === 'tenant' ? 'Tenant' : 'Owner',
+      p.recorded_role === 'warden' ? 'Warden' : p.recorded_role === 'tenant' ? 'Resident' : 'Owner',
     ];
   });
   return toCsv(
     [
-      'Tenant',
+      'Resident',
       'Room',
       'Bed',
       'Paid on',

@@ -49,7 +49,7 @@ test('a cancelled booking’s ID is deleted, and the owner downloads their tenan
   // Download: a CSV with the tenant, and nothing about their ID.
   const [download] = await Promise.all([
     owner.waitForEvent('download'),
-    owner.getByRole('link', { name: /Tenants/ }).click(),
+    owner.getByRole('link', { name: /Residents/ }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(
     /^sunrise-koramangala-tenants-\d{4}-\d{2}-\d{2}\.csv$/,

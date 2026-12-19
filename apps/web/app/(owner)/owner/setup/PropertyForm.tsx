@@ -36,7 +36,7 @@ export function PropertyForm({ initial }: { initial: PropertyFormValues }) {
   const e = state && !state.ok ? state.fieldErrors : undefined;
 
   useEffect(() => {
-    if (state?.ok) toast('Building saved');
+    if (state?.ok) toast('PG saved');
   }, [state, toast]);
 
   return (
@@ -44,10 +44,10 @@ export function PropertyForm({ initial }: { initial: PropertyFormValues }) {
       {initial.propertyId && <input type="hidden" name="propertyId" value={initial.propertyId} />}
 
       <Card className="space-y-4">
-        <h2 className="text-lg font-bold">Building</h2>
+        <h2 className="text-lg font-bold">PG</h2>
         <TextField
           name="name"
-          label="Building name"
+          label="PG name"
           defaultValue={initial.name}
           placeholder="Sunrise Koramangala"
           error={e?.name}
@@ -77,7 +77,7 @@ export function PropertyForm({ initial }: { initial: PropertyFormValues }) {
         <TextField
           name="upiId"
           label="Your UPI ID"
-          hint="Tenants pay rent straight to this UPI ID. DwellDesk never holds the money."
+          hint="Residents pay rent straight to this UPI ID. DwellDesk never holds the money."
           placeholder="yourname@okhdfc"
           defaultValue={initial.upiId}
           autoCapitalize="none"
@@ -105,7 +105,7 @@ export function PropertyForm({ initial }: { initial: PropertyFormValues }) {
             {
               value: 'anniversary',
               label: 'From joining date',
-              hint: 'Each tenant’s month starts on the day they joined.',
+              hint: 'Each resident’s month starts on the day they joined.',
             },
           ]}
         />
@@ -148,7 +148,7 @@ export function PropertyForm({ initial }: { initial: PropertyFormValues }) {
         <label className="block">
           <span className="mb-1 block text-base font-semibold">House rules</span>
           <span className="mb-1 block text-sm text-ink-muted">
-            New tenants agree to these on their joining link. One rule per line.
+            New residents agree to these on their joining link. One rule per line.
           </span>
           <textarea
             name="houseRules"
@@ -168,8 +168,8 @@ export function PropertyForm({ initial }: { initial: PropertyFormValues }) {
         <h2 className="text-lg font-bold">ID photos</h2>
         <TextField
           name="idRetentionDays"
-          label="Delete ID photos this many days after a tenant leaves"
-          hint="Between 30 and 3650. Your tenants were told 180 days or less."
+          label="Delete ID photos this many days after a resident leaves"
+          hint="Between 30 and 3650. Your residents were told 180 days or less."
           type="number"
           inputMode="numeric"
           min={30}

@@ -25,9 +25,9 @@ export default async function OwnerRentPage() {
   if (!ctx.current) {
     return (
       <Card className="space-y-3">
-        <p className="text-lg font-bold">Add your building first</p>
-        <Link href="/owner/setup" className="font-semibold text-brand-700">
-          Add a building →
+        <p className="text-lg font-bold">Add your PG first</p>
+        <Link href="/owner/setup" className="font-semibold text-primary">
+          Add a PG →
         </Link>
       </Card>
     );
@@ -49,7 +49,7 @@ export default async function OwnerRentPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-extrabold text-brand-900">Rent</h1>
+      <h1 className="text-2xl font-bold text-ink">Rent</h1>
       <RentScreen
         view={view}
         preview={preview}

@@ -95,7 +95,7 @@ export async function loadMoveOut(
   const s = settlement.data;
   return {
     tenancyId,
-    name: t.tenants?.full_name ?? 'Tenant',
+    name: t.tenants?.full_name ?? 'Resident',
     joinDate: localDate(t.join_date),
     leavingOn: t.move_out_date ? localDate(t.move_out_date) : null,
     noticeGivenOn: t.notice_given_on ? localDate(t.notice_given_on) : null,

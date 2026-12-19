@@ -65,7 +65,7 @@ export function LoginForm() {
           {channel === 'phone' ? (
             <label className="block">
               <span className="mb-1 block text-base font-semibold">Your mobile number</span>
-              <span className="flex min-h-12 items-center rounded-xl border border-line bg-surface focus-within:border-brand-700">
+              <span className="flex min-h-12 items-center rounded-xl border border-line bg-surface focus-within:border-ink">
                 <span className="px-3 text-base text-ink-muted">+91</span>
                 <input
                   name="phone"
@@ -95,7 +95,7 @@ export function LoginForm() {
                 onChange={(ev) => setEmailInput(ev.target.value)}
                 required
                 {...errorProps}
-                className="min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-lg outline-none focus:border-brand-700"
+                className="min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-lg outline-none focus:border-ink"
               />
             </label>
           )}
@@ -111,7 +111,7 @@ export function LoginForm() {
         {PHONE_SIGN_IN_ENABLED && (
           <button
             type="button"
-            className="min-h-tap text-base font-semibold text-brand-700"
+            className="min-h-tap text-base font-semibold text-primary"
             onClick={() => setChannel(channel === 'phone' ? 'email' : 'phone')}
           >
             {channel === 'phone' ? 'Use email instead' : 'Use mobile number instead'}
@@ -141,7 +141,7 @@ export function LoginForm() {
             autoFocus
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? 'code-error' : undefined}
-            className="min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-center text-2xl tracking-[0.5em] outline-none focus:border-brand-700"
+            className="min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-center text-2xl tracking-[0.5em] outline-none focus:border-ink"
           />
         </label>
         {target.channel === 'email' && (
@@ -159,7 +159,7 @@ export function LoginForm() {
       <div className="flex items-center justify-between text-base">
         <button
           type="button"
-          className="min-h-tap font-semibold text-brand-700"
+          className="min-h-tap font-semibold text-primary"
           onClick={() => setEditing(true)}
         >
           {target.channel === 'phone' ? 'Change number' : 'Change email'}
@@ -169,7 +169,7 @@ export function LoginForm() {
           <button
             type="submit"
             disabled={wait > 0 || sending}
-            className="min-h-tap font-semibold text-brand-700 disabled:text-ink-muted"
+            className="min-h-tap font-semibold text-primary disabled:text-ink-muted"
           >
             {wait > 0 ? `Send again in ${wait}s` : 'Send again'}
           </button>

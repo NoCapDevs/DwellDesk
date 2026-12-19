@@ -14,10 +14,22 @@ test.describe('owner', () => {
 
   test('sees their PG at 390px', async ({ page }) => {
     await page.goto('/owner');
-    await expect(page.getByRole('banner')).toContainText('Sunrise PG');
+    await expect(page.getByRole('banner')).toContainText('Sunrise Koramangala');
     const nav = page.getByRole('navigation', { name: 'Main' });
-    for (const label of ['Home', 'Beds', 'Staff', 'Building'])
+    for (const label of ['Home', 'Rooms', 'Rent', 'Staff', 'PG'])
       await expect(nav).toContainText(label);
+    await noHorizontalScroll(page);
+  });
+
+  test('gets the sidebar on a desktop', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/owner');
+    // One "Main" nav is visible at a time: the sidebar here, the bottom bar on phones.
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    await expect(nav).toHaveCount(1);
+    await expect(nav.getByRole('link', { name: 'Rent', exact: true })).toBeVisible();
+    expect((await nav.boundingBox())!.x).toBe(16);
+    await expect(page.getByText('Sunrise PG', { exact: true })).toBeVisible();
     await noHorizontalScroll(page);
   });
 });
@@ -29,7 +41,7 @@ test.describe('warden', () => {
     await page.goto('/warden');
     const nav = page.getByRole('navigation', { name: 'Main' });
     await expect(nav).not.toContainText('Staff');
-    await expect(nav).not.toContainText('Building');
+    await expect(nav).not.toContainText('Rent');
     await expect(page.getByRole('banner')).toContainText('Sunrise Koramangala');
     // Owner URLs bounce back to the warden area ("hide, don't lock").
     for (const url of ['/owner/setup', '/owner/approvals', '/owner/rent']) {

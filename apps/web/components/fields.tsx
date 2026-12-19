@@ -2,7 +2,7 @@ import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
 
 /** Form fields: 16px+ text, 48px tall, label always visible, error tied to the input. */
 const inputClass =
-  'min-h-12 w-full rounded-xl border bg-surface px-3 text-lg outline-none focus:border-brand-700';
+  'min-h-12 w-full rounded-xl border bg-surface px-3 text-lg outline-none focus:border-ink';
 
 interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'className'> {
   name: string;
@@ -76,7 +76,7 @@ export function ChoiceGroup({
         {choices.map((c) => (
           <label
             key={c.value}
-            className="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface p-3 has-[:checked]:border-brand-700 has-[:checked]:bg-brand-100"
+            className="flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface p-3 has-[:checked]:border-ink has-[:checked]:bg-primary-tint"
           >
             <input
               type={multiple ? 'checkbox' : 'radio'}
@@ -85,7 +85,7 @@ export function ChoiceGroup({
               defaultChecked={
                 multiple ? defaultValues?.includes(c.value) : defaultValue === c.value
               }
-              className="mt-1 h-5 w-5 accent-brand-700"
+              className="mt-1 h-5 w-5 accent-primary"
             />
             <span>
               <span className="block text-base font-semibold">{c.label}</span>
@@ -106,7 +106,7 @@ export function ChoiceGroup({
 export function FormError({ message }: { message: string | null | undefined }) {
   if (!message) return null;
   return (
-    <p role="alert" className="rounded-xl bg-red-50 p-3 text-base text-danger">
+    <p role="alert" className="rounded-xl bg-danger-tint p-3 text-base text-danger">
       {message}
     </p>
   );

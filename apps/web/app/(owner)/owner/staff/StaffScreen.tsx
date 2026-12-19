@@ -42,7 +42,7 @@ function buildingNames(ids: readonly string[], all: readonly Building[]): string
     all
       .filter((b) => ids.includes(b.id))
       .map((b) => b.name)
-      .join(', ') || 'No building'
+      .join(', ') || 'No PG'
   );
 }
 
@@ -77,12 +77,12 @@ export function StaffScreen({
   return (
     <>
       <div className="space-y-4">
-        <h1 className="text-2xl font-extrabold text-brand-900">Staff</h1>
+        <h1 className="text-2xl font-bold text-ink">Staff</h1>
         {wardens.length === 0 && invites.length === 0 && (
           <Card>
             <p className="text-base">
               Add your warden&apos;s {PHONE_SIGN_IN_ENABLED ? 'mobile number or email' : 'email'}.
-              They sign in with it and see only the buildings you pick.
+              They sign in with it and see only the PGs you pick.
             </p>
           </Card>
         )}
@@ -193,7 +193,7 @@ function InviteForm({
             ).map(([value, label]) => (
               <label
                 key={value}
-                className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface p-2 text-base font-semibold has-[:checked]:border-brand-700 has-[:checked]:bg-brand-100"
+                className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface p-2 text-base font-semibold has-[:checked]:border-ink has-[:checked]:bg-primary-tint"
               >
                 <input
                   type="radio"
@@ -237,7 +237,7 @@ function InviteForm({
       )}
       <ChoiceGroup
         name="propertyIds"
-        legend="Buildings they look after"
+        legend="PGs they look after"
         multiple
         choices={choices}
         defaultValues={choices.length === 1 ? [choices[0]!.value] : []}
@@ -268,7 +268,7 @@ function EditForm({
 
   useEffect(() => {
     if (state?.ok) {
-      toast('Buildings updated');
+      toast('PGs updated');
       onDone();
     }
   }, [state, toast, onDone]);
@@ -283,7 +283,7 @@ function EditForm({
         <input type="hidden" name="membershipId" value={warden.membershipId} />
         <ChoiceGroup
           name="propertyIds"
-          legend="Buildings they look after"
+          legend="PGs they look after"
           multiple
           choices={choices}
           defaultValues={warden.propertyIds}
@@ -295,7 +295,7 @@ function EditForm({
         </PrimaryButton>
       </ActionForm>
       {confirm ? (
-        <div className="space-y-2 rounded-xl bg-red-50 p-3">
+        <div className="space-y-2 rounded-xl bg-danger-tint p-3">
           <p className="text-base">
             They will be signed out of your PG and lose access right away.
           </p>

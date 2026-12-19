@@ -12,7 +12,7 @@ import { idTypeLabel } from '@/lib/joining';
 import { requireOwner } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
-export const metadata: Metadata = { title: 'New tenant' };
+export const metadata: Metadata = { title: 'New resident' };
 
 const ID_STATUS: Record<
   string,
@@ -50,17 +50,17 @@ export default async function ApplicationPage({
   return (
     <div className="space-y-4">
       <div>
-        <Link href="/owner/approvals" className="text-base font-semibold text-brand-700">
-          ← New tenants
+        <Link href="/owner/approvals" className="text-base font-semibold text-primary">
+          ← New residents
         </Link>
-        <h1 className="text-2xl font-extrabold text-brand-900">{a.name}</h1>
+        <h1 className="text-2xl font-bold text-ink">{a.name}</h1>
         <p className="text-base text-ink-muted">
           {a.place} · from {formatDate(a.joinDate, true)}
         </p>
       </div>
 
       <Card className="space-y-1">
-        <a href={`tel:${a.phone}`} className="block text-base font-semibold text-brand-700">
+        <a href={`tel:${a.phone}`} className="block text-base font-semibold text-primary">
           {safePhone(a.phone)}
         </a>
         {a.email && <p className="text-base">{a.email}</p>}

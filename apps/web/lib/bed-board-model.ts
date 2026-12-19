@@ -105,21 +105,21 @@ export function filterBoard(
 export function statusLabel(bed: BoardBed): { text: string; tone: Tone } {
   switch (bed.status) {
     case 'vacant':
-      return { text: 'Empty', tone: 'warn' };
+      return { text: 'Empty', tone: 'neutral' };
     case 'reserved':
       return {
         text: `Joining ${bed.joiningOn ? formatDate(bed.joiningOn) : ''}`.trim(),
-        tone: 'attention',
+        tone: 'info',
       };
     case 'occupied':
       return { text: 'Occupied', tone: 'good' };
     case 'on_notice':
       return {
         text: `Leaving ${bed.leavingOn ? formatDate(bed.leavingOn) : ''}`.trim(),
-        tone: 'attention',
+        tone: 'warn',
       };
     case 'blocked':
-      return { text: 'Blocked', tone: 'bad' };
+      return { text: 'Blocked', tone: 'maint' };
   }
 }
 

@@ -41,7 +41,7 @@ function done(message?: string): ActionResult<string | undefined> {
 
 export async function createBills(_prev: State, _form: FormData): Promise<State> {
   const ctx = await requireOwner();
-  if (!ctx.current) return fail('invalid_input', 'Add your building first.');
+  if (!ctx.current) return fail('invalid_input', 'Add your PG first.');
   const supabase = await createClient();
   const today = businessToday();
   try {
@@ -218,7 +218,7 @@ export async function prepareReminders(tenancyIds: string[]): Promise<ActionResu
 
 export async function newTenantLink(tenancyId: string): Promise<ActionResult<Reminder[]>> {
   await requireOwner();
-  if (!z.uuid().safeParse(tenancyId).success) return fail('invalid_input', 'Tenant not found.');
+  if (!z.uuid().safeParse(tenancyId).success) return fail('invalid_input', 'Resident not found.');
   const supabase = await createClient();
   const { error } = await supabase.rpc('revoke_tenant_link', { p_tenancy_id: tenancyId });
   if (error) return fromDb(error);

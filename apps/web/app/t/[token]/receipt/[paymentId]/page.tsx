@@ -20,10 +20,10 @@ export default async function TenantReceiptPage({
   return (
     <>
       <div className="print:hidden">
-        <AppHeader pgName={r?.pgName ?? 'DwellDesk'} location={r?.building ?? 'Your PG'} />
+        <AppHeader place={r?.building ?? 'Your PG'} />
       </div>
       <main className="mx-auto max-w-screen-sm space-y-4 px-4 pb-16 pt-4">
-        <Link href={`/t/${token}`} className="text-base font-semibold text-brand-700 print:hidden">
+        <Link href={`/t/${token}`} className="text-base font-semibold text-primary print:hidden">
           ← Your rent
         </Link>
         {r ? (

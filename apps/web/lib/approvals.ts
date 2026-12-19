@@ -60,7 +60,7 @@ function toApplication(r: Row): Application {
   return {
     tenancyId: r.id,
     status: r.status,
-    name: r.tenants?.full_name ?? 'New tenant',
+    name: r.tenants?.full_name ?? 'New resident',
     phone: r.tenants?.phone ?? '',
     email: r.tenants?.email ?? null,
     place: bed ? `Room ${bed.rooms?.name ?? ''} · ${bed.label}` : '',

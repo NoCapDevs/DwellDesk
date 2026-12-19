@@ -74,7 +74,7 @@ export async function loadStaffComplaints(supabase: Supabase, propertyId: string
     return {
       id: c.id,
       tenancyId: c.tenancy_id,
-      tenantName: who.get(c.tenancy_id)?.name ?? 'Former tenant',
+      tenantName: who.get(c.tenancy_id)?.name ?? 'Former resident',
       place: who.get(c.tenancy_id)?.place ?? '',
       category: c.category,
       note: c.note,

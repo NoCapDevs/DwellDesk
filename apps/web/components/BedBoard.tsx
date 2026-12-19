@@ -94,7 +94,7 @@ export function BedBoard({
           ['Occupied', counts.occupied],
         ].map(([label, n]) => (
           <Card key={label} className="p-3 text-center">
-            <p className="num text-2xl font-extrabold text-brand-900">{n}</p>
+            <p className="num text-2xl font-bold text-ink">{n}</p>
             <p className="text-sm text-ink-muted">{label}</p>
           </Card>
         ))}
@@ -107,7 +107,7 @@ export function BedBoard({
             type="button"
             aria-pressed={filter === f.value}
             onClick={() => setFilter(f.value)}
-            className="min-h-tap shrink-0 rounded-full border border-line bg-surface px-4 text-base font-semibold aria-pressed:border-brand-700 aria-pressed:bg-brand-100 aria-pressed:text-brand-900"
+            className="min-h-tap shrink-0 rounded-full border border-line bg-surface px-4 text-base font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
           >
             {f.label}
           </button>
@@ -122,7 +122,7 @@ export function BedBoard({
 
       {shown.map((floor) => (
         <section key={floor.id} aria-labelledby={`floor-${floor.id}`} className="space-y-2">
-          <h2 id={`floor-${floor.id}`} className="text-lg font-bold text-brand-900">
+          <h2 id={`floor-${floor.id}`} className="text-lg font-bold text-ink">
             {floor.name}
           </h2>
           {floor.rooms.map((room) => (
@@ -248,7 +248,7 @@ function EmptyBedPanel({
         {actions && bed.nextTenancyId && (
           <Link
             href={`/owner/approvals/${bed.nextTenancyId}`}
-            className="flex min-h-12 items-center justify-center rounded-xl border border-line text-base font-semibold text-brand-700"
+            className="flex min-h-12 items-center justify-center rounded-xl border border-line text-base font-semibold text-primary"
           >
             See their details →
           </Link>
@@ -274,9 +274,9 @@ function EmptyBedPanel({
           <button
             type="button"
             onClick={() => setMode('add')}
-            className="min-h-tap w-full text-base font-semibold text-brand-700"
+            className="min-h-tap w-full text-base font-semibold text-primary"
           >
-            Or add the tenant yourself
+            Or add the resident yourself
           </button>
         )}
       </div>
@@ -299,7 +299,7 @@ function AddTenantForm({
   onDone: () => void;
 }) {
   const [state, formAction, pending] = useActionState<State, FormData>(action, null);
-  useDone(state, 'Tenant added', onDone);
+  useDone(state, 'Resident added', onDone);
   const e = state && !state.ok ? state.fieldErrors : undefined;
   return (
     <ActionForm action={formAction} className="space-y-4" noValidate>
@@ -310,7 +310,7 @@ function AddTenantForm({
           then.
         </p>
       )}
-      <TextField name="name" label="Tenant's name" autoComplete="off" error={e?.name} />
+      <TextField name="name" label="Resident's name" autoComplete="off" error={e?.name} />
       <TextField
         name="phone"
         label="Mobile number"
@@ -336,7 +336,7 @@ function AddTenantForm({
       />
       <FormError message={state && !state.ok && !e ? state.error.message : null} />
       <PrimaryButton type="submit" disabled={pending}>
-        {pending ? 'Adding…' : 'Add tenant'}
+        {pending ? 'Adding…' : 'Add resident'}
       </PrimaryButton>
     </ActionForm>
   );
@@ -393,7 +393,7 @@ function TenantPanel({
       <div className="space-y-1">
         <p className="text-xl font-bold">{bed.tenantName}</p>
         {detail?.phone && (
-          <a href={`tel:${detail.phone}`} className="block text-base font-semibold text-brand-700">
+          <a href={`tel:${detail.phone}`} className="block text-base font-semibold text-primary">
             {safePhone(detail.phone)}
           </a>
         )}
@@ -406,7 +406,7 @@ function TenantPanel({
           </p>
         )}
         {bed.leavingOn && (
-          <p className="text-base font-semibold text-status-notice">
+          <p className="text-base font-semibold text-notice">
             Leaving {formatDate(bed.leavingOn, true)}
           </p>
         )}
@@ -443,7 +443,7 @@ function TenantPanel({
           </SecondaryButton>
           <Link
             href={`/owner/beds/move-out/${bed.tenancyId}`}
-            className="flex min-h-12 items-center justify-center text-base font-semibold text-brand-700"
+            className="flex min-h-12 items-center justify-center text-base font-semibold text-primary"
           >
             Move-out and deposit →
           </Link>
@@ -501,7 +501,7 @@ function MoveForm({
   onDone: () => void;
 }) {
   const [state, formAction, pending] = useActionState<State, FormData>(action, null);
-  useDone(state, 'Tenant moved', onDone);
+  useDone(state, 'Resident moved', onDone);
   const e = state && !state.ok ? state.fieldErrors : undefined;
   if (beds.length === 0) return <p className="text-base">There are no empty beds to move to.</p>;
   return (
@@ -528,7 +528,7 @@ function MoveForm({
       <TextField name="from" label="Moving on" type="date" defaultValue={today} error={e?.from} />
       <FormError message={state && !state.ok && !e ? state.error.message : null} />
       <PrimaryButton type="submit" disabled={pending}>
-        {pending ? 'Moving…' : 'Move tenant'}
+        {pending ? 'Moving…' : 'Move resident'}
       </PrimaryButton>
     </ActionForm>
   );

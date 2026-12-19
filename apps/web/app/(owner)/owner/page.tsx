@@ -37,7 +37,7 @@ interface Todo {
   title: string;
   hint: string;
   href: string;
-  tone: 'bad' | 'warn' | 'attention' | 'neutral';
+  tone: 'bad' | 'warn' | 'attention' | 'neutral' | 'info';
   pill: string;
 }
 
@@ -76,12 +76,12 @@ function CollectionRing({
           strokeWidth="12"
           strokeLinecap="round"
           strokeDasharray={`${c * share} ${c}`}
-          className="text-brand-700"
+          className="text-primary"
         />
       </svg>
       <div>
         <p className="text-base text-ink-muted">Collected in {month}</p>
-        <p className="num text-2xl font-extrabold text-brand-900">{formatINR(collected)}</p>
+        <p className="num text-2xl font-bold text-ink">{formatINR(collected)}</p>
         <p className="text-base">
           {due > 0 ? (
             <>
@@ -104,11 +104,11 @@ export default async function OwnerHome() {
   if (!ctx.current) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-extrabold text-brand-900">Get started</h1>
+        <h1 className="text-2xl font-bold text-ink">Get started</h1>
         <Link href="/owner/setup" className="block">
           <Card className="flex items-center justify-between gap-3">
             <div>
-              <p className="font-heading text-base font-bold">Add your building</p>
+              <p className="font-heading text-base font-bold">Add your PG</p>
               <p className="text-base text-ink-muted">Name, city and your UPI ID</p>
             </div>
             <StatusPill tone="warn">To do</StatusPill>
@@ -189,7 +189,7 @@ export default async function OwnerHome() {
     },
     {
       done: counts.occupied + counts.joining > 0,
-      title: 'Add your tenants',
+      title: 'Add your residents',
       hint: 'Tap a bed, or import your list',
       href: '/owner/beds/import',
     },
@@ -208,7 +208,7 @@ export default async function OwnerHome() {
   ).length;
   if (toApprove > 0) {
     todos.push({
-      title: `${toApprove} new ${toApprove === 1 ? 'tenant' : 'tenants'} to approve`,
+      title: `${toApprove} new ${toApprove === 1 ? 'resident' : 'residents'} to approve`,
       hint: 'Check their ID and confirm the bed',
       href: '/owner/approvals',
       tone: 'attention',
@@ -227,7 +227,7 @@ export default async function OwnerHome() {
   const late = rent.tenants.filter((t) => t.due > 0 && t.oldestDue && t.oldestDue < today);
   if (late.length > 0) {
     todos.push({
-      title: `${late.length} ${late.length === 1 ? 'tenant is' : 'tenants are'} late`,
+      title: `${late.length} ${late.length === 1 ? 'resident is' : 'residents are'} late`,
       hint: `${formatINR(rent.overdue)} overdue · remind them on WhatsApp`,
       href: '/owner/rent',
       tone: 'bad',
@@ -237,9 +237,9 @@ export default async function OwnerHome() {
   if (notices && notices.length > 0) {
     todos.push({
       title: `${notices.length} ${notices.length === 1 ? 'notice' : 'notices'} to confirm`,
-      hint: 'A tenant wants to leave',
+      hint: 'A resident wants to leave',
       href: `/owner/beds/move-out/${notices[0]!.id}`,
-      tone: 'attention',
+      tone: 'warn',
       pill: 'Notice',
     });
   }
@@ -268,9 +268,9 @@ export default async function OwnerHome() {
   if (leavingSoon > 0) {
     todos.push({
       title: `${leavingSoon} leaving in the next 30 days`,
-      hint: 'Find new tenants for these beds',
+      hint: 'Find new residents for these beds',
       href: '/owner/beds',
-      tone: 'attention',
+      tone: 'warn',
       pill: 'Leaving',
     });
   }
@@ -279,7 +279,7 @@ export default async function OwnerHome() {
       title: `${joiningSoon} joining this week`,
       hint: 'Get the beds ready',
       href: '/owner/beds',
-      tone: 'neutral',
+      tone: 'info',
       pill: 'Joining',
     });
   }
@@ -288,7 +288,7 @@ export default async function OwnerHome() {
       title: `${counts.empty} empty ${counts.empty === 1 ? 'bed' : 'beds'}`,
       hint: `${counts.occupied} of ${beds} beds filled`,
       href: '/owner/beds',
-      tone: 'warn',
+      tone: 'neutral',
       pill: 'Empty',
     });
   }
@@ -297,7 +297,7 @@ export default async function OwnerHome() {
   if (oldIds > 0) {
     todos.push({
       title: `${oldIds} old ID ${oldIds === 1 ? 'photo' : 'photos'} to delete`,
-      hint: 'Tenants who left or never joined',
+      hint: 'Residents who left or never joined',
       href: '/owner/privacy',
       tone: 'neutral',
       pill: 'Privacy',
@@ -307,7 +307,7 @@ export default async function OwnerHome() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-extrabold text-brand-900">Today</h1>
+        <h1 className="text-2xl font-bold text-ink">Today</h1>
         <p className="text-base text-ink-muted">
           {rooms} rooms · {beds} beds
         </p>
@@ -315,7 +315,7 @@ export default async function OwnerHome() {
 
       {setupLeft.length > 0 && (
         <section aria-labelledby="setup-h" className="space-y-2">
-          <h2 id="setup-h" className="text-lg font-bold text-brand-900">
+          <h2 id="setup-h" className="text-lg font-bold text-ink">
             Finish setting up
           </h2>
           <ul className="space-y-2">
@@ -347,7 +347,7 @@ export default async function OwnerHome() {
       )}
 
       <section aria-labelledby="todo-h" className="space-y-2">
-        <h2 id="todo-h" className="text-lg font-bold text-brand-900">
+        <h2 id="todo-h" className="text-lg font-bold text-ink">
           To do
         </h2>
         {todos.length === 0 ? (
@@ -374,7 +374,7 @@ export default async function OwnerHome() {
       </section>
       <Link
         href="/owner/complaints"
-        className="block min-h-tap text-center text-base font-semibold text-brand-700"
+        className="block min-h-tap text-center text-base font-semibold text-primary"
       >
         Complaints ({(openComplaints ?? []).length} open) →
       </Link>

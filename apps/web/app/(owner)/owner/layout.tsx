@@ -7,8 +7,9 @@ export default async function OwnerLayout({ children }: { children: ReactNode })
   const ctx = await requireOwner();
   return (
     <AreaShell
-      pgName={ctx.orgName}
-      location={headerLocation(ctx)}
+      orgName={ctx.orgName}
+      roleLabel="Owner"
+      place={headerLocation(ctx)}
       nav={ownerNav}
       properties={ctx.properties}
       currentPropertyId={ctx.current?.id ?? null}

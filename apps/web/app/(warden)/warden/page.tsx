@@ -13,7 +13,7 @@ interface Todo {
   title: string;
   hint: string;
   href: string;
-  tone: 'bad' | 'warn' | 'attention' | 'neutral';
+  tone: 'bad' | 'warn' | 'attention' | 'neutral' | 'info';
   pill: string;
 }
 
@@ -23,7 +23,7 @@ export default async function WardenHome() {
   if (!ctx.current) {
     return (
       <Card>
-        <p className="text-base">You haven&apos;t been given a building yet. Ask your owner.</p>
+        <p className="text-base">You haven&apos;t been given a PG yet. Ask your owner.</p>
       </Card>
     );
   }
@@ -70,7 +70,7 @@ export default async function WardenHome() {
       title: `${joining} joining this week`,
       hint: 'Get the beds ready',
       href: '/warden/beds',
-      tone: 'neutral',
+      tone: 'info',
       pill: 'Joining',
     });
   }
@@ -79,7 +79,7 @@ export default async function WardenHome() {
       title: `${leaving} leaving this week`,
       hint: 'Check the room on their last day',
       href: '/warden/beds',
-      tone: 'attention',
+      tone: 'warn',
       pill: 'Leaving',
     });
   }
@@ -96,7 +96,7 @@ export default async function WardenHome() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-extrabold text-brand-900">Today</h1>
+        <h1 className="text-2xl font-bold text-ink">Today</h1>
         <p className="text-base text-ink-muted">
           {ctx.current.name} · {counts.occupied} of {beds.length} beds filled
         </p>

@@ -11,7 +11,7 @@ export function ReceiptView({ r }: { r: Receipt }) {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-semibold uppercase tracking-wide text-ink-muted">Receipt</p>
-            <h1 className="text-xl font-extrabold text-brand-900">{r.pgName}</h1>
+            <h1 className="text-xl font-bold text-ink">{r.pgName}</h1>
             <p className="text-base">{r.building}</p>
             {r.address && <p className="text-sm text-ink-muted">{r.address}</p>}
           </div>
@@ -32,7 +32,7 @@ export function ReceiptView({ r }: { r: Receipt }) {
             Received from <span className="font-semibold">{r.tenantName}</span>
             {r.place ? ` (${r.place})` : ''}
           </p>
-          <p className={`num text-3xl font-extrabold ${r.cancelled ? 'line-through' : ''}`}>
+          <p className={`num text-3xl font-bold ${r.cancelled ? 'line-through' : ''}`}>
             {formatINR(r.amount)}
           </p>
           <p className="text-base">{rupeesInWords(r.amount)}</p>

@@ -121,7 +121,7 @@ export function TenantLeaving({
 
   return (
     <section aria-labelledby="leaving-h" className="space-y-2">
-      <h2 id="leaving-h" className="text-lg font-bold text-brand-900">
+      <h2 id="leaving-h" className="text-lg font-bold text-ink">
         Leaving
       </h2>
       {body}

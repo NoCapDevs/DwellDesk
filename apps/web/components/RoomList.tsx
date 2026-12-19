@@ -31,7 +31,7 @@ export function RoomList({ floors }: { floors: Floors }) {
     <div className="space-y-4">
       {floors.map((floor) => (
         <section key={floor.id} aria-labelledby={`floor-${floor.id}`}>
-          <h2 id={`floor-${floor.id}`} className="mb-2 text-lg font-bold text-brand-900">
+          <h2 id={`floor-${floor.id}`} className="mb-2 text-lg font-bold text-ink">
             {floor.name}{' '}
             <span className="text-base font-normal text-ink-muted">
               · {floor.rooms.length} {floor.rooms.length === 1 ? 'room' : 'rooms'}

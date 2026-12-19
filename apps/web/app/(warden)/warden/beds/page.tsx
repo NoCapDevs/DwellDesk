@@ -6,7 +6,7 @@ import { requireWarden } from '@/lib/session';
 import { createInvite } from '@/lib/joining-actions';
 import { createClient } from '@/lib/supabase/server';
 
-export const metadata: Metadata = { title: 'Beds' };
+export const metadata: Metadata = { title: 'Rooms' };
 
 /** Read-only for wardens, no rent. RLS returns only assigned buildings. */
 export default async function WardenBedsPage() {
@@ -14,7 +14,7 @@ export default async function WardenBedsPage() {
   if (!ctx.current) {
     return (
       <Card>
-        <p className="text-base">You haven&apos;t been given a building yet. Ask your owner.</p>
+        <p className="text-base">You haven&apos;t been given a PG yet. Ask your owner.</p>
       </Card>
     );
   }
@@ -25,7 +25,7 @@ export default async function WardenBedsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-extrabold text-brand-900">Beds</h1>
+      <h1 className="text-2xl font-bold text-ink">Rooms</h1>
       <BedBoard
         floors={floors}
         today={today}

@@ -9,16 +9,16 @@ import { createClient } from '@/lib/supabase/server';
 import { AddRooms } from './AddRooms';
 import { addTenant, changeRent, moveTenant, setLeaving } from './tenant-actions';
 
-export const metadata: Metadata = { title: 'Beds' };
+export const metadata: Metadata = { title: 'Rooms' };
 
 export default async function OwnerBedsPage() {
   const ctx = await requireOwner();
   if (!ctx.current) {
     return (
       <Card className="space-y-3">
-        <p className="text-lg font-bold">Add your building first</p>
-        <Link href="/owner/setup" className="font-semibold text-brand-700">
-          Add a building →
+        <p className="text-lg font-bold">Add your PG first</p>
+        <Link href="/owner/setup" className="font-semibold text-primary">
+          Add a PG →
         </Link>
       </Card>
     );
@@ -40,8 +40,8 @@ export default async function OwnerBedsPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-extrabold text-brand-900">Beds</h1>
-        <p className="text-base text-ink-muted">Tap a bed to add a tenant or see who stays.</p>
+        <h1 className="text-2xl font-bold text-ink">Rooms</h1>
+        <p className="text-base text-ink-muted">Tap a bed to add a resident or see who stays.</p>
       </div>
       {floors.length === 0 ? (
         <Card>
@@ -63,9 +63,9 @@ export default async function OwnerBedsPage() {
       {floors.length > 0 && (
         <Link
           href="/owner/beds/import"
-          className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-surface text-base font-semibold text-brand-900"
+          className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-surface text-base font-semibold text-ink"
         >
-          Import tenants already staying
+          Import residents already staying
         </Link>
       )}
       <AddRooms floorNames={floors.map((f) => f.name)} openInitially={floors.length === 0} />

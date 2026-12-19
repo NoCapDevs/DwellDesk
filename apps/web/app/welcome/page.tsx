@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { Logo } from '@dwelldesk/ui';
+import { Wordmark } from '@dwelldesk/ui';
 import { getSession, homeFor } from '@/lib/session';
 import { signOut } from '../login/actions';
 import { WelcomeForm } from './WelcomeForm';
@@ -15,16 +15,16 @@ export default async function WelcomePage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-screen-sm flex-col justify-center gap-6 px-6 py-10">
-      <Logo size={40} />
+      <Wordmark size={40} />
       <div>
-        <h1 className="text-3xl font-extrabold text-brand-900">Welcome to DwellDesk</h1>
+        <h1 className="text-3xl font-bold text-ink">Welcome to DwellDesk</h1>
         <p className="mt-1 text-lg text-ink-muted">
           Let&apos;s set up your PG. If you&apos;re a warden, ask your owner to add you first.
         </p>
       </div>
       <WelcomeForm />
       <form action={signOut}>
-        <button type="submit" className="min-h-tap text-base font-semibold text-brand-700">
+        <button type="submit" className="min-h-tap text-base font-semibold text-primary">
           Sign in as someone else
         </button>
       </form>

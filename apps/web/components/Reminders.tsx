@@ -26,7 +26,7 @@ export function ReminderList({ reminders }: { reminders: Reminder[] }) {
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => setSent((s) => new Set(s).add(r.tenancyId))}
-            className="flex min-h-tap shrink-0 items-center rounded-xl bg-brand-700 px-4 text-base font-bold text-white aria-[current=true]:bg-brand-100 aria-[current=true]:text-brand-900"
+            className="flex min-h-tap shrink-0 items-center rounded-xl bg-primary px-4 text-base font-bold text-white aria-[current=true]:bg-primary-tint aria-[current=true]:text-ink"
             aria-current={sent.has(r.tenancyId)}
           >
             {sent.has(r.tenancyId) ? 'Opened ✓' : 'Send on WhatsApp'}
@@ -94,7 +94,7 @@ export function TenantLinkTools({
           disabled={pending}
           onClick={() => start(async () => copy(await prepare([tenancyId]), 'Link copied'))}
         >
-          Copy tenant link
+          Copy resident link
         </SecondaryButton>
         <SecondaryButton
           disabled={pending}

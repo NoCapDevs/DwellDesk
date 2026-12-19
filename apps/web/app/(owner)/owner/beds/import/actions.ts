@@ -12,12 +12,12 @@ type State = ActionResult<string | undefined> | null;
 /** Re-parses on the server (never trust the preview), then imports all rows or none. */
 export async function importTenants(_prev: State, form: FormData): Promise<State> {
   const ctx = await requireOwner();
-  if (!ctx.current) return fail('invalid_input', 'Add your building first.');
+  if (!ctx.current) return fail('invalid_input', 'Add your PG first.');
   const text = String(form.get('sheet') ?? '');
   const today = businessToday();
   const { rows, errors } = parseTenantSheet(text, today);
   if (errors.length > 0) return fail('invalid_input', errors[0]!.message);
-  if (rows.length === 0) return fail('invalid_input', 'Paste at least one tenant.');
+  if (rows.length === 0) return fail('invalid_input', 'Paste at least one resident.');
 
   const supabase = await createClient();
   const { data: settings, error: sErr } = await supabase
@@ -27,8 +27,7 @@ export async function importTenants(_prev: State, form: FormData): Promise<State
     .maybeSingle();
   if (sErr) return fromDb(sErr);
   const mode = settings?.billing_mode;
-  if (!mode)
-    return fail('invalid_input', 'Choose how rent months work in Building settings first.');
+  if (!mode) return fail('invalid_input', 'Choose how rent months work in PG settings first.');
 
   const payload = rows.map((r) => {
     // Bill from the next period: the owner already collected for the current one.
@@ -53,5 +52,5 @@ export async function importTenants(_prev: State, form: FormData): Promise<State
   if (error) return fromDb(error);
   revalidatePath('/owner/beds');
   revalidatePath('/owner/rent');
-  return ok(data === 1 ? '1 tenant imported' : `${data} tenants imported`);
+  return ok(data === 1 ? '1 resident imported' : `${data} residents imported`);
 }

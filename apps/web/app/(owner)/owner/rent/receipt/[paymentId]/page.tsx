@@ -19,7 +19,7 @@ export default async function OwnerReceiptPage({
   if (!r) notFound();
   return (
     <div className="space-y-4">
-      <Link href="/owner/rent" className="text-base font-semibold text-brand-700 print:hidden">
+      <Link href="/owner/rent" className="text-base font-semibold text-primary print:hidden">
         ← Rent
       </Link>
       <ReceiptView r={r} />

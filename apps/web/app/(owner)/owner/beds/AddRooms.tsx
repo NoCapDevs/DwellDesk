@@ -91,7 +91,7 @@ export function AddRooms({
             />
             {summary && (
               <p
-                className="rounded-xl bg-brand-100 p-3 text-base font-semibold text-brand-900"
+                className="rounded-xl bg-primary-tint p-3 text-base font-semibold text-ink"
                 aria-live="polite"
               >
                 {summary}

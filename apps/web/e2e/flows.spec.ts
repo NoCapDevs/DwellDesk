@@ -77,7 +77,7 @@ test.describe.serial('one tenant, joining to leaving', () => {
 
     // Owner: approve from the home to-do.
     await owner.goto('/owner');
-    await owner.getByText(/new tenants? to approve/).click();
+    await owner.getByText(/new residents? to approve/).click();
     await owner.getByText(fullName).click();
     await expect(owner).toHaveURL(/\/owner\/approvals\/[0-9a-f-]{36}$/);
     tenancyId = owner.url().split('/').pop()!;
@@ -107,7 +107,7 @@ test.describe.serial('one tenant, joining to leaving', () => {
 
   test('warden cash → owner approve', async () => {
     await warden.goto('/warden/cash');
-    await warden.getByLabel('Tenant').selectOption(tenancyId);
+    await warden.getByLabel('Resident').selectOption(tenancyId);
     await warden.getByLabel('Amount received').fill('2000');
     await warden.getByRole('button', { name: 'Send to owner' }).click();
     await expect(warden.getByText('Sent to the owner for OK')).toBeVisible();
@@ -130,7 +130,7 @@ test.describe.serial('one tenant, joining to leaving', () => {
     await expect(tenant.getByText(/A payment is waiting for your PG/)).toBeVisible();
 
     await owner.goto('/owner/rent');
-    const card = waitingCard(owner, 'Sent by the tenant');
+    const card = waitingCard(owner, 'Sent by the resident');
     await expect(card).toContainText(ref);
     await card.getByRole('button', { name: 'Confirm' }).click();
     await expect(card).toHaveCount(0);

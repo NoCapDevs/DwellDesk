@@ -8,7 +8,7 @@ import { PHONE_SIGN_IN_ENABLED } from '@/lib/auth-config';
 import { requireOwner } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
-const buildings = z.array(z.uuid()).min(1, 'Pick at least one building');
+const buildings = z.array(z.uuid()).min(1, 'Pick at least one PG');
 const EMAIL_ERROR = 'Enter a valid email address';
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email(EMAIL_ERROR).max(254));
 
@@ -34,8 +34,8 @@ export async function inviteWarden(
   }
   const parsed = buildings.safeParse(raw.propertyIds ?? []);
   if (!parsed.success) {
-    return fail('invalid_input', 'Pick at least one building', {
-      propertyIds: 'Pick at least one building',
+    return fail('invalid_input', 'Pick at least one PG', {
+      propertyIds: 'Pick at least one PG',
     });
   }
 
@@ -66,8 +66,8 @@ export async function updateWardenBuildings(
   const parsed = buildings.safeParse(raw.propertyIds ?? []);
   if (!membershipId.success) return fail('invalid_input', 'Staff member not found.');
   if (!parsed.success)
-    return fail('invalid_input', 'Pick at least one building', {
-      propertyIds: 'Pick at least one building',
+    return fail('invalid_input', 'Pick at least one PG', {
+      propertyIds: 'Pick at least one PG',
     });
 
   const supabase = await createClient();

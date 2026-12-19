@@ -7,8 +7,9 @@ export default async function WardenLayout({ children }: { children: ReactNode }
   const ctx = await requireWarden();
   return (
     <AreaShell
-      pgName={ctx.orgName}
-      location={headerLocation(ctx)}
+      orgName={ctx.orgName}
+      roleLabel="Warden"
+      place={headerLocation(ctx)}
       nav={wardenNav}
       properties={ctx.properties}
       currentPropertyId={ctx.current?.id ?? null}

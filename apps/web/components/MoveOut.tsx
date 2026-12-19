@@ -56,7 +56,7 @@ export function NoticeAdvice({
             {c.shortBy} days short of {v.noticeDays}.
           </span>
         ) : (
-          <span className="font-semibold text-status-occupied">Enough notice.</span>
+          <span className="font-semibold text-ok">Enough notice.</span>
         )}
       </li>
       {c.lockInLastDay && (
@@ -178,7 +178,7 @@ export function SettleForm({
       </Card>
 
       <fieldset className="space-y-2">
-        <legend className="mb-1 text-lg font-bold text-brand-900">Deductions</legend>
+        <legend className="mb-1 text-lg font-bold text-ink">Deductions</legend>
         {rows.map((r, i) => (
           <div key={r.key} className="grid grid-cols-[1fr_7rem] gap-2">
             <input
@@ -208,7 +208,7 @@ export function SettleForm({
           <button
             type="button"
             onClick={() => setRows([...rows, { key: Date.now(), reason: '', amount: '' }])}
-            className="min-h-tap text-base font-semibold text-brand-700"
+            className="min-h-tap text-base font-semibold text-primary"
           >
             + Add a deduction
           </button>
@@ -232,7 +232,7 @@ export function SettleForm({
             ].map(([value, label]) => (
               <label
                 key={value}
-                className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-line text-base font-semibold has-checked:border-brand-700 has-checked:bg-brand-100"
+                className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-line text-base font-semibold has-checked:border-ink has-checked:bg-primary-tint"
               >
                 <input
                   type="radio"
@@ -262,10 +262,10 @@ export function SettleForm({
       )}
 
       {blocked ? (
-        <Card className="border-status-notice">
+        <Card className="border-notice">
           <p className="text-base font-semibold">{blocked}</p>
           {leavingOn <= today && (
-            <Link href="/owner/rent" className="mt-1 block text-base font-semibold text-brand-700">
+            <Link href="/owner/rent" className="mt-1 block text-base font-semibold text-primary">
               Go to Rent →
             </Link>
           )}

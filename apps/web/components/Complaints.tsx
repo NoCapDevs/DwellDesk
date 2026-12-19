@@ -41,7 +41,7 @@ function CategoryPicker({ error }: { error?: string | undefined }) {
         {CATEGORIES.map(([value, label]) => (
           <label
             key={value}
-            className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-line px-2 text-center text-base font-semibold has-checked:border-brand-700 has-checked:bg-brand-100"
+            className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-line px-2 text-center text-base font-semibold has-checked:border-ink has-checked:bg-primary-tint"
           >
             <input type="radio" name="category" value={value} className="sr-only" />
             {label}
@@ -254,7 +254,7 @@ function LogForm({
           className="min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-lg"
         >
           <option value="" disabled>
-            Pick a tenant
+            Pick a resident
           </option>
           {tenants.map((t) => (
             <option key={t.tenancyId} value={t.tenancyId}>
@@ -263,7 +263,7 @@ function LogForm({
           ))}
         </select>
         {fe(state)?.tenancyId && (
-          <span className="mt-1 block text-base text-danger">Pick a tenant</span>
+          <span className="mt-1 block text-base text-danger">Pick a resident</span>
         )}
       </label>
       <CategoryPicker error={fe(state)?.category} />
@@ -295,7 +295,7 @@ export function TenantComplaints({
   useDone(state, () => setRound((n) => n + 1));
   return (
     <section aria-labelledby="complaints-h" className="space-y-2">
-      <h2 id="complaints-h" className="text-lg font-bold text-brand-900">
+      <h2 id="complaints-h" className="text-lg font-bold text-ink">
         Complaints
       </h2>
       <details className="rounded-card border border-line bg-surface p-4">
@@ -371,7 +371,7 @@ function TenantComplaintRow({
           <button
             type="button"
             onClick={() => setAsking(true)}
-            className="min-h-tap text-base font-semibold text-brand-700"
+            className="min-h-tap text-base font-semibold text-primary"
           >
             Still not fixed?
           </button>

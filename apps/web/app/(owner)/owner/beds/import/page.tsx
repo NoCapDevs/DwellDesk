@@ -7,15 +7,15 @@ import { requireOwner } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 import { importTenants } from './actions';
 
-export const metadata: Metadata = { title: 'Import tenants' };
+export const metadata: Metadata = { title: 'Import residents' };
 
 export default async function ImportTenantsPage() {
   const ctx = await requireOwner();
   if (!ctx.current) {
     return (
       <Card>
-        <Link href="/owner/setup" className="font-semibold text-brand-700">
-          Add your building first →
+        <Link href="/owner/setup" className="font-semibold text-primary">
+          Add your PG first →
         </Link>
       </Card>
     );
@@ -30,10 +30,10 @@ export default async function ImportTenantsPage() {
   return (
     <div className="space-y-4">
       <div>
-        <Link href="/owner/beds" className="text-base font-semibold text-brand-700">
+        <Link href="/owner/beds" className="text-base font-semibold text-primary">
           ← Beds
         </Link>
-        <h1 className="text-2xl font-extrabold text-brand-900">Import tenants</h1>
+        <h1 className="text-2xl font-bold text-ink">Import residents</h1>
         <p className="text-base text-ink-muted">
           For people already staying. Paste your list once.
         </p>

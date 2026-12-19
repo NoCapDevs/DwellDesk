@@ -12,7 +12,7 @@ type State = ActionResult<string | undefined> | null;
 
 const schema = z
   .object({
-    tenancyId: z.uuid('Pick a tenant'),
+    tenancyId: z.uuid('Pick a resident'),
     amount: z.string().transform((v, ctx) => {
       const p = parseRupeesInput(v);
       if (p === null) {

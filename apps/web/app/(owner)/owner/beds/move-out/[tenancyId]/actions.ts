@@ -48,7 +48,7 @@ export async function dismissNotice(_prev: State, form: FormData): Promise<State
 export async function settleMoveOut(_prev: State, form: FormData): Promise<State> {
   await requireOwner();
   const tenancyId = String(form.get('tenancyId') ?? '');
-  if (!z.uuid().safeParse(tenancyId).success) return fail('invalid_input', 'Tenant not found.');
+  if (!z.uuid().safeParse(tenancyId).success) return fail('invalid_input', 'Resident not found.');
   const reasons = form.getAll('reason').map((v) => String(v).trim());
   const amounts = form.getAll('amount').map((v) => String(v).trim());
   const deductions: { description: string; amount: number }[] = [];

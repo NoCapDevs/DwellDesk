@@ -4,7 +4,7 @@ import { requireOwner } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 import { PropertyForm, type PropertyFormValues } from './PropertyForm';
 
-export const metadata: Metadata = { title: 'Building' };
+export const metadata: Metadata = { title: 'PG' };
 
 const blank: PropertyFormValues = {
   propertyId: null,
@@ -65,20 +65,18 @@ export default async function SetupPage({
   return (
     <div className="space-y-4">
       <div className="flex items-end justify-between gap-3">
-        <h1 className="text-2xl font-extrabold text-brand-900">
-          {creating ? 'Add a building' : 'Building settings'}
-        </h1>
+        <h1 className="text-2xl font-bold text-ink">{creating ? 'Add a PG' : 'PG settings'}</h1>
         {!creating && (
           <Link
             href="/owner/setup?new=1"
-            className="min-h-tap content-center text-base font-semibold text-brand-700"
+            className="min-h-tap content-center text-base font-semibold text-primary"
           >
-            + Add building
+            + Add PG
           </Link>
         )}
       </div>
       {!creating && (
-        <Link href="/owner/privacy" className="block text-base font-semibold text-brand-700">
+        <Link href="/owner/privacy" className="block text-base font-semibold text-primary">
           Privacy: old ID photos and downloads →
         </Link>
       )}

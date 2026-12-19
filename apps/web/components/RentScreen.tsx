@@ -97,7 +97,7 @@ export function RentScreen({
           ] as const
         ).map(([label, n]) => (
           <Card key={label} className="p-3 text-center">
-            <p className="num text-lg font-extrabold text-brand-900">{formatINR(n)}</p>
+            <p className="num text-lg font-bold text-ink">{formatINR(n)}</p>
             <p className="text-sm text-ink-muted">{label}</p>
           </Card>
         ))}
@@ -107,10 +107,10 @@ export function RentScreen({
         <Card className="space-y-2">
           <p className="text-lg font-bold">Choose how rent months work</p>
           <p className="text-base text-ink-muted">
-            Pick calendar month or joining date in Building settings first.
+            Pick calendar month or joining date in PG settings first.
           </p>
-          <a href="/owner/setup" className="font-semibold text-brand-700">
-            Open Building settings →
+          <a href="/owner/setup" className="font-semibold text-primary">
+            Open PG settings →
           </a>
         </Card>
       ) : (
@@ -140,7 +140,7 @@ export function RentScreen({
 
       {view.pending.length > 0 && (
         <section aria-labelledby="pending-h" className="space-y-2">
-          <h2 id="pending-h" className="text-lg font-bold text-brand-900">
+          <h2 id="pending-h" className="text-lg font-bold text-ink">
             Waiting for your OK
           </h2>
           {view.pending.map((p) => (
@@ -150,7 +150,7 @@ export function RentScreen({
       )}
 
       <section aria-labelledby="owes-h" className="space-y-2">
-        <h2 id="owes-h" className="text-lg font-bold text-brand-900">
+        <h2 id="owes-h" className="text-lg font-bold text-ink">
           Who owes
         </h2>
         {owing.length === 0 ? (
@@ -246,11 +246,11 @@ function PendingCard({ payment: p, action }: { payment: RentPayment; action: Act
             {p.place} · {methodLabel(p.method, p.upiRef)} · {formatDate(p.paidOn)}
           </p>
           <p className="text-sm text-ink-muted">
-            {p.recordedRole === 'warden' ? 'Entered by your warden' : 'Sent by the tenant'}
+            {p.recordedRole === 'warden' ? 'Entered by your warden' : 'Sent by the resident'}
             {p.note ? ` · “${p.note}”` : ''}
           </p>
         </div>
-        <p className="num text-lg font-extrabold">{formatINR(p.amount)}</p>
+        <p className="num text-lg font-bold">{formatINR(p.amount)}</p>
       </div>
       {rejecting ? (
         <ActionForm action={formAction} className="space-y-2" noValidate>
@@ -313,7 +313,7 @@ function TenantMoney({
     <div className="space-y-4">
       <div>
         <p className="text-base text-ink-muted">{t.place}</p>
-        <p className="text-2xl font-extrabold">
+        <p className="text-2xl font-bold">
           {t.due > 0
             ? `${formatINR(t.due)} due`
             : t.advance > 0
@@ -393,7 +393,7 @@ function TenantMoney({
                 {p.receiptNo && (
                   <Link
                     href={`/owner/rent/receipt/${p.id}`}
-                    className="block text-sm font-semibold text-brand-700"
+                    className="block text-sm font-semibold text-primary"
                   >
                     Receipt {p.receiptNo}
                   </Link>
@@ -430,7 +430,7 @@ function MethodPicker({
         {(['cash', 'upi'] as const).map((m) => (
           <label
             key={m}
-            className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-line text-base font-semibold has-checked:border-brand-700 has-checked:bg-brand-100"
+            className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-line text-base font-semibold has-checked:border-ink has-checked:bg-primary-tint"
           >
             <input
               type="radio"
@@ -474,14 +474,14 @@ export function PaymentForm({
         <input type="hidden" name="tenancyId" value={tenant.tenancyId} />
       ) : (
         <label className="block">
-          <span className="mb-1 block text-base font-semibold">Tenant</span>
+          <span className="mb-1 block text-base font-semibold">Resident</span>
           <select
             name="tenancyId"
             defaultValue=""
             className="min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-lg"
           >
             <option value="" disabled>
-              Pick a tenant
+              Pick a resident
             </option>
             {tenants?.map((t) => (
               <option key={t.tenancyId} value={t.tenancyId}>
@@ -489,7 +489,9 @@ export function PaymentForm({
               </option>
             ))}
           </select>
-          {fe?.tenancyId && <span className="mt-1 block text-base text-danger">Pick a tenant</span>}
+          {fe?.tenancyId && (
+            <span className="mt-1 block text-base text-danger">Pick a resident</span>
+          )}
         </label>
       )}
       <TextField

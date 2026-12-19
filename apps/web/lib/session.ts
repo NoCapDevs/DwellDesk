@@ -90,7 +90,7 @@ export const requireWarden = () => requireRole('warden');
 
 /** Header line under the PG name: "Sunrise Koramangala · Bengaluru". */
 export function headerLocation(ctx: StaffContext): string {
-  if (!ctx.current) return 'Add your first building';
+  if (!ctx.current) return 'Add your first PG';
   return `${ctx.current.name} · ${ctx.current.city}`;
 }
 

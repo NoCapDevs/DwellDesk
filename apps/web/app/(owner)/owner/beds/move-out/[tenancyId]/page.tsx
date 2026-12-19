@@ -23,10 +23,10 @@ export default async function MoveOutPage({ params }: { params: Promise<{ tenanc
   return (
     <div className="space-y-4">
       <div>
-        <Link href="/owner/beds" className="text-base font-semibold text-brand-700">
+        <Link href="/owner/beds" className="text-base font-semibold text-primary">
           ← Beds
         </Link>
-        <h1 className="text-2xl font-extrabold text-brand-900">{v.name}: move-out</h1>
+        <h1 className="text-2xl font-bold text-ink">{v.name}: move-out</h1>
         <p className="text-base text-ink-muted">Joined {formatDate(v.joinDate, true)}</p>
       </div>
 

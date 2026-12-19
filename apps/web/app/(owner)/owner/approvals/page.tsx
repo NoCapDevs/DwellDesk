@@ -6,7 +6,7 @@ import { loadApplications } from '@/lib/approvals';
 import { requireOwner } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
-export const metadata: Metadata = { title: 'New tenants' };
+export const metadata: Metadata = { title: 'New residents' };
 
 export default async function ApprovalsPage() {
   const ctx = await requireOwner();
@@ -14,10 +14,10 @@ export default async function ApprovalsPage() {
   return (
     <div className="space-y-4">
       <div>
-        <Link href="/owner" className="text-base font-semibold text-brand-700">
+        <Link href="/owner" className="text-base font-semibold text-primary">
           ← Home
         </Link>
-        <h1 className="text-2xl font-extrabold text-brand-900">New tenants</h1>
+        <h1 className="text-2xl font-bold text-ink">New residents</h1>
         <p className="text-base text-ink-muted">People who filled in a joining link.</p>
       </div>
       {apps.length === 0 ? (

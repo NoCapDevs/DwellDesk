@@ -17,7 +17,7 @@ function why(d: DueId): string {
 }
 
 const DOWNLOADS = [
-  ['tenants', 'Tenants', 'Names, mobiles, rooms, dates, rent'],
+  ['tenants', 'Residents', 'Names, mobiles, rooms, dates, rent'],
   ['bills', 'Bills', 'Every bill, what was paid and what is owed'],
   ['payments', 'Payments', 'Every payment, cash and UPI'],
 ] as const;
@@ -27,7 +27,7 @@ export default async function PrivacyPage() {
   if (!ctx.current) {
     return (
       <Card>
-        <p className="text-base">Set up a building first.</p>
+        <p className="text-base">Set up a PG first.</p>
       </Card>
     );
   }
@@ -45,20 +45,20 @@ export default async function PrivacyPage() {
   return (
     <div className="space-y-4">
       <div>
-        <Link href="/owner/setup" className="text-base font-semibold text-brand-700">
-          ← Building
+        <Link href="/owner/setup" className="text-base font-semibold text-primary">
+          ← PG
         </Link>
-        <h1 className="text-2xl font-extrabold text-brand-900">Privacy</h1>
+        <h1 className="text-2xl font-bold text-ink">Privacy</h1>
         <p className="text-base text-ink-muted">ID photos and your data.</p>
       </div>
 
       <section aria-labelledby="ids-h" className="space-y-2">
-        <h2 id="ids-h" className="text-lg font-bold text-brand-900">
+        <h2 id="ids-h" className="text-lg font-bold text-ink">
           Old ID photos
         </h2>
         <p className="text-base">
-          ID photos are deleted {days} days after a tenant leaves, and straight away when a booking
-          is cancelled or a photo is replaced. You can change the days in Building settings.
+          ID photos are deleted {days} days after a resident leaves, and straight away when a
+          booking is cancelled or a photo is replaced. You can change the days in PG settings.
         </p>
         {due.length === 0 ? (
           <Card>
@@ -80,7 +80,7 @@ export default async function PrivacyPage() {
       </section>
 
       <section aria-labelledby="dl-h" className="space-y-2">
-        <h2 id="dl-h" className="text-lg font-bold text-brand-900">
+        <h2 id="dl-h" className="text-lg font-bold text-ink">
           Download your data
         </h2>
         <p className="text-base">
@@ -96,7 +96,7 @@ export default async function PrivacyPage() {
                     <span className="block text-base font-semibold">{title}</span>
                     <span className="block text-sm text-ink-muted">{hint}</span>
                   </span>
-                  <span className="shrink-0 text-base font-semibold text-brand-700">Download</span>
+                  <span className="shrink-0 text-base font-semibold text-primary">Download</span>
                 </Card>
               </a>
             </li>
