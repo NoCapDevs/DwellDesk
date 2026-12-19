@@ -1,12 +1,12 @@
 'use client';
 
-import { startTransition, useActionState, useRef, useState } from 'react';
-import { Card, PrimaryButton, SecondaryButton } from '@dwelldesk/ui';
-import { FormError, TextField } from '@/components/fields';
+import { startTransition, useActionState, useState } from 'react';
+import { Card, PrimaryButton } from '@dwelldesk/ui';
+import { FormError } from '@/components/fields';
 import type { ActionResult } from '@/lib/action';
 import { ID_TYPES } from '@/lib/joining';
 
-type State = ActionResult<string | undefined> | null;
+type State = ActionResult | null;
 type Action = (prev: State, form: FormData) => Promise<State>;
 
 /**
@@ -79,142 +79,14 @@ export function IdFields({ error }: { error?: string | undefined }) {
   );
 }
 
-export function JoinForm({
-  token,
-  houseRules,
-  notice,
-  action,
-}: {
-  token: string;
-  houseRules: string | null;
-  notice: readonly string[];
-  action: Action;
-}) {
-  const [state, dispatch, pending] = useActionState<State, FormData>(action, null);
-  const [step, setStep] = useState(1);
-  const [stepError, setStepError] = useState<string | null>(null);
-  const formRef = useRef<HTMLFormElement>(null);
-  const fe = state && !state.ok ? state.fieldErrors : undefined;
-
-  const next = () => {
-    const f = formRef.current;
-    if (!f) return;
-    const data = new FormData(f);
-    if (
-      step === 1 &&
-      (!String(data.get('name') ?? '').trim() ||
-        String(data.get('phone') ?? '').replace(/\D/g, '').length < 10)
-    )
-      return setStepError('Enter your name and 10-digit mobile number.');
-    if (
-      step === 2 &&
-      !(data.get('idFile') instanceof File && (data.get('idFile') as File).size > 0)
-    )
-      return setStepError('Add a photo of your ID.');
-    setStepError(null);
-    setStep(step + 1);
-  };
-
-  return (
-    <form
-      ref={formRef}
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        void send(e.currentTarget, dispatch);
-      }}
-      className="space-y-4"
-    >
-      <input type="hidden" name="token" value={token} />
-      <p className="text-base font-semibold text-ink-muted" aria-live="polite">
-        Step {step} of 3
-      </p>
-
-      <div className={step === 1 ? 'space-y-4' : 'hidden'}>
-        <h2 className="text-xl font-bold">Your details</h2>
-        <TextField name="name" label="Full name" autoComplete="name" error={fe?.name} />
-        <TextField
-          name="phone"
-          label="Mobile number"
-          type="tel"
-          inputMode="numeric"
-          leading="+91"
-          placeholder="98765 43210"
-          autoComplete="tel-national"
-          error={fe?.phone}
-        />
-        <TextField
-          name="email"
-          label="Email (optional)"
-          type="email"
-          autoComplete="email"
-          error={fe?.email}
-        />
-      </div>
-
-      <div className={step === 2 ? 'space-y-4' : 'hidden'}>
-        <h2 className="text-xl font-bold">Your ID</h2>
-        <IdFields error={fe?.idFile} />
-      </div>
-
-      <div className={step === 3 ? 'space-y-4' : 'hidden'}>
-        <h2 className="text-xl font-bold">Agree</h2>
-        <Card className="space-y-2">
-          <p className="text-base font-semibold">How your details are used</p>
-          <ul className="list-disc space-y-1 pl-5 text-base">
-            {notice.map((n) => (
-              <li key={n}>{n}</li>
-            ))}
-          </ul>
-        </Card>
-        {houseRules && (
-          <Card className="space-y-2">
-            <p className="text-base font-semibold">House rules</p>
-            <p className="whitespace-pre-line text-base">{houseRules}</p>
-          </Card>
-        )}
-        <label className="flex min-h-12 items-start gap-3 text-base">
-          <input type="checkbox" name="accepted" value="yes" className="mt-1 h-6 w-6 shrink-0" />
-          <span>
-            I agree to how my details are used{houseRules ? ' and to the house rules' : ''}.
-          </span>
-        </label>
-        {fe?.accepted && <p className="text-base text-danger">{fe.accepted}</p>}
-      </div>
-
-      <FormError message={stepError ?? (state && !state.ok && !fe ? state.error.message : null)} />
-      {state && !state.ok && fe && step === 3 && (fe.name || fe.phone || fe.email || fe.idFile) && (
-        <p className="text-base text-danger">Please go back and check the highlighted fields.</p>
-      )}
-
-      <div className="grid grid-cols-[auto_1fr] gap-2">
-        {step > 1 ? (
-          <SecondaryButton onClick={() => setStep(step - 1)} disabled={pending}>
-            Back
-          </SecondaryButton>
-        ) : (
-          <span />
-        )}
-        {step < 3 ? (
-          <PrimaryButton onClick={next}>Next</PrimaryButton>
-        ) : (
-          <PrimaryButton type="submit" disabled={pending}>
-            {pending ? 'Sending…' : 'Send to my PG'}
-          </PrimaryButton>
-        )}
-      </div>
-    </form>
-  );
-}
-
-/** After the owner asked for a new ID (or the first upload failed). */
+/** When the first ID upload did not arrive. */
 export function ReuploadForm({
   token,
   reason,
   action,
 }: {
   token: string;
-  reason: string | null;
+  reason: string;
   action: Action;
 }) {
   const [state, dispatch, pending] = useActionState<State, FormData>(action, null);
@@ -231,7 +103,7 @@ export function ReuploadForm({
       <input type="hidden" name="token" value={token} />
       <Card className="space-y-1">
         <p className="text-lg font-bold">Please send your ID again</p>
-        {reason && <p className="text-base">Your PG says: {reason}</p>}
+        <p className="text-base">{reason}</p>
       </Card>
       <IdFields error={fe?.idFile} />
       <FormError message={state && !state.ok && !fe ? state.error.message : null} />

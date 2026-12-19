@@ -23,7 +23,7 @@ export function businessToday(): LocalDate {
 
 /** Floors → rooms → beds with derived status (RLS limits wardens to their buildings). */
 export async function loadBoard(supabase: Supabase, propertyId: string): Promise<BoardFloor[]> {
-  const [floors, { data: statuses, error }] = await Promise.all([
+  const [floors, { data: statuses, error }, { data: held }] = await Promise.all([
     loadFloors(supabase, propertyId),
     supabase
       .from('bed_status')
@@ -31,9 +31,18 @@ export async function loadBoard(supabase: Supabase, propertyId: string): Promise
         'bed_id, status, tenancy_id, tenant_name, join_date, in_bed_since, leaving_on, next_tenancy_id, next_tenant_name, joining_on',
       )
       .eq('property_id', propertyId),
+    // Open joining links hold their bed for 48 hours (1.7).
+    supabase
+      .from('invites')
+      .select('bed_id, expires_at')
+      .eq('property_id', propertyId)
+      .is('used_at', null)
+      .is('revoked_at', null)
+      .gt('expires_at', new Date().toISOString()),
   ]);
   if (error) throw error;
   const byBed = new Map(statuses.map((s) => [s.bed_id, s]));
+  const heldUntil = new Map((held ?? []).map((h) => [h.bed_id, h.expires_at]));
 
   return floors.map((f) => ({
     id: f.id,
@@ -55,6 +64,7 @@ export async function loadBoard(supabase: Supabase, propertyId: string): Promise
           nextTenancyId: s?.next_tenancy_id ?? null,
           nextTenantName: s?.next_tenant_name ?? null,
           joiningOn: asDate(s?.joining_on ?? null),
+          heldUntil: heldUntil.get(b.id) ?? null,
         };
       }),
     })),
@@ -97,4 +107,35 @@ export async function loadTenantDetails(
     };
   }
   return out;
+}
+
+/** What a joining link is prefilled with (1.7): standard rent by room size, deposit rule, amenities. */
+export interface LinkInfo {
+  /** rupees per bed, by beds in the room */
+  standardRent: Record<number, number>;
+  depositMonths: number;
+  amenities: Record<string, string[]>;
+  isOwner: boolean;
+}
+
+export async function loadLinkInfo(
+  supabase: Supabase,
+  propertyId: string,
+  isOwner: boolean,
+): Promise<LinkInfo> {
+  const [{ data: rents, error: rErr }, { data: amen, error: aErr }, months] = await Promise.all([
+    supabase.from('standard_rents').select('beds_per_room, rent').eq('property_id', propertyId),
+    supabase.from('room_amenities').select('room_id, amenity').eq('property_id', propertyId),
+    supabase.rpc('residents_week_deposit_months', { p_property_id: propertyId }),
+  ]);
+  if (rErr) throw rErr;
+  if (aErr) throw aErr;
+  const amenities: Record<string, string[]> = {};
+  for (const a of amen) (amenities[a.room_id] ??= []).push(a.amenity);
+  return {
+    standardRent: Object.fromEntries(rents.map((r) => [r.beds_per_room, r.rent / 100])),
+    depositMonths: months.data ?? 0,
+    amenities,
+    isOwner,
+  };
 }

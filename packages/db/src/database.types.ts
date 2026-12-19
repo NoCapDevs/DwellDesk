@@ -959,12 +959,16 @@ export type Database = {
           created_role: string;
           deposit: number | null;
           expires_at: string;
+          full_name: string | null;
           id: string;
           join_date: string;
           monthly_rent: number | null;
+          needs_ok: boolean;
           org_id: string;
+          phone: string | null;
           property_id: string;
           revoked_at: string | null;
+          standard_rent: number | null;
           tenancy_id: string | null;
           token_hash: string;
           used_at: string | null;
@@ -977,12 +981,16 @@ export type Database = {
           created_role: string;
           deposit?: number | null;
           expires_at: string;
+          full_name?: string | null;
           id?: string;
           join_date: string;
           monthly_rent?: number | null;
+          needs_ok?: boolean;
           org_id: string;
+          phone?: string | null;
           property_id: string;
           revoked_at?: string | null;
+          standard_rent?: number | null;
           tenancy_id?: string | null;
           token_hash: string;
           used_at?: string | null;
@@ -994,12 +1002,16 @@ export type Database = {
           created_role?: string;
           deposit?: number | null;
           expires_at?: string;
+          full_name?: string | null;
           id?: string;
           join_date?: string;
           monthly_rent?: number | null;
+          needs_ok?: boolean;
           org_id?: string;
+          phone?: string | null;
           property_id?: string;
           revoked_at?: string | null;
+          standard_rent?: number | null;
           tenancy_id?: string | null;
           token_hash?: string;
           used_at?: string | null;
@@ -1513,6 +1525,74 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'properties';
             referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
+      rate_decisions: {
+        Row: {
+          asked_by: string;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          id: string;
+          invite_id: string;
+          offered_rent: number;
+          org_id: string;
+          property_id: string;
+          standard_rent: number | null;
+          status: Database['public']['Enums']['rate_status'];
+          tenancy_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          asked_by: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          invite_id: string;
+          offered_rent: number;
+          org_id: string;
+          property_id: string;
+          standard_rent?: number | null;
+          status?: Database['public']['Enums']['rate_status'];
+          tenancy_id: string;
+        };
+        Update: {
+          asked_by?: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          invite_id?: string;
+          offered_rent?: number;
+          org_id?: string;
+          property_id?: string;
+          standard_rent?: number | null;
+          status?: Database['public']['Enums']['rate_status'];
+          tenancy_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'rate_decisions_invite_id_fkey';
+            columns: ['invite_id'];
+            isOneToOne: false;
+            referencedRelation: 'invites';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'rate_decisions_org_id_property_id_tenancy_id_fkey';
+            columns: ['org_id', 'property_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancies';
+            referencedColumns: ['org_id', 'property_id', 'id'];
+          },
+          {
+            foreignKeyName: 'rate_decisions_org_id_property_id_tenancy_id_fkey';
+            columns: ['org_id', 'property_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancy_balances';
+            referencedColumns: ['org_id', 'property_id', 'tenancy_id'];
           },
         ];
       };
@@ -2143,35 +2223,50 @@ export type Database = {
           created_at: string;
           created_by: string;
           email: string | null;
+          family_name: string | null;
+          family_phone: string | null;
+          family_relation: string | null;
           full_name: string;
+          home_town: string | null;
           id: string;
           org_id: string;
           phone: string;
           updated_at: string;
           user_id: string | null;
+          work: string | null;
         };
         ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by: string;
           email?: string | null;
+          family_name?: string | null;
+          family_phone?: string | null;
+          family_relation?: string | null;
           full_name: string;
+          home_town?: string | null;
           id?: string;
           org_id: string;
           phone: string;
           updated_at?: string;
           user_id?: string | null;
+          work?: string | null;
         };
         Update: {
           created_at?: string;
           created_by?: string;
           email?: string | null;
+          family_name?: string | null;
+          family_phone?: string | null;
+          family_relation?: string | null;
           full_name?: string;
+          home_town?: string | null;
           id?: string;
           org_id?: string;
           phone?: string;
           updated_at?: string;
           user_id?: string | null;
+          work?: string | null;
         };
         Relationships: [
           {
@@ -2388,12 +2483,15 @@ export type Database = {
         };
         Returns: undefined;
       };
-      create_invite: {
+      create_bed_link: {
         Args: {
+          p_amenities?: string[];
           p_bed_id: string;
-          p_deposit?: number;
+          p_deposit: number;
+          p_full_name?: string;
           p_join_date: string;
-          p_monthly_rent?: number;
+          p_monthly_rent: number;
+          p_phone?: string;
         };
         Returns: string;
       };
@@ -2420,6 +2518,7 @@ export type Database = {
         Args: { p_confirm: boolean; p_payment_id: string; p_reason?: string };
         Returns: undefined;
       };
+      decide_rate: { Args: { p_approve: boolean; p_decision_id: string }; Returns: undefined };
       deposit_held: { Args: { p_tenancy_id: string }; Returns: number };
       dismiss_notice_request: { Args: { p_tenancy_id: string }; Returns: undefined };
       ensure_audit_partition: { Args: { p_month: string }; Returns: undefined };
@@ -2437,10 +2536,6 @@ export type Database = {
         }[];
       };
       id_upload_allowed: { Args: { p_name: string }; Returns: boolean };
-      id_upload_slot: {
-        Args: { p_doc_type: Database['public']['Enums']['id_doc_type']; p_token: string };
-        Returns: Json;
-      };
       id_view_allowed: { Args: { p_name: string }; Returns: boolean };
       invite_for_token: {
         Args: { p_token: string };
@@ -2451,12 +2546,16 @@ export type Database = {
           created_role: string;
           deposit: number | null;
           expires_at: string;
+          full_name: string | null;
           id: string;
           join_date: string;
           monthly_rent: number | null;
+          needs_ok: boolean;
           org_id: string;
+          phone: string | null;
           property_id: string;
           revoked_at: string | null;
+          standard_rent: number | null;
           tenancy_id: string | null;
           token_hash: string;
           used_at: string | null;
@@ -2477,6 +2576,22 @@ export type Database = {
         Returns: string;
       };
       is_valid_email: { Args: { p_email: string }; Returns: boolean };
+      join_bed: {
+        Args: {
+          p_accepted: boolean;
+          p_doc_type: Database['public']['Enums']['id_doc_type'];
+          p_family_name: string;
+          p_family_phone: string;
+          p_family_relation: string;
+          p_full_name: string;
+          p_home_town: string;
+          p_notice_version: string;
+          p_phone: string;
+          p_token: string;
+          p_work: string;
+        };
+        Returns: Json;
+      };
       join_view: { Args: { p_token: string }; Returns: Json };
       link_token_for: {
         Args: { p_org_id: string; p_tenancy_id: string; p_version: number };
@@ -2487,7 +2602,7 @@ export type Database = {
       log_id_view: { Args: { p_doc_id: string }; Returns: string };
       mark_bed_empty: { Args: { p_bed_id: string; p_empty: boolean }; Returns: undefined };
       mark_claim_id_uploaded: { Args: { p_doc_id: string }; Returns: undefined };
-      mark_id_uploaded: { Args: { p_doc_id: string; p_token: string }; Returns: undefined };
+      mark_join_id_uploaded: { Args: { p_doc_id: string }; Returns: undefined };
       mark_welcomed: { Args: { p_membership_id: string }; Returns: undefined };
       move_tenant: {
         Args: { p_from: string; p_new_bed_id: string; p_tenancy_id: string };
@@ -2574,6 +2689,10 @@ export type Database = {
       require_owner: { Args: { p_org_id: string }; Returns: undefined };
       require_pg_owner: { Args: { p_property_id: string }; Returns: string };
       require_pg_staff: { Args: { p_property_id: string }; Returns: string };
+      resend_join_id: {
+        Args: { p_doc_type: Database['public']['Enums']['id_doc_type']; p_token: string };
+        Returns: Json;
+      };
       residents_link_for_token: {
         Args: { p_token: string };
         Returns: {
@@ -2645,18 +2764,7 @@ export type Database = {
         Returns: string;
       };
       staff_welcome: { Args: Record<PropertyKey, never>; Returns: Json };
-      submit_joining: {
-        Args: {
-          p_accepted: boolean;
-          p_doc_type: Database['public']['Enums']['id_doc_type'];
-          p_email: string;
-          p_full_name: string;
-          p_notice_version: string;
-          p_phone: string;
-          p_token: string;
-        };
-        Returns: Json;
-      };
+      standard_rent_for_bed: { Args: { p_bed_id: string }; Returns: number };
       submit_residents_claim: {
         Args: {
           p_accepted: boolean;
@@ -2798,6 +2906,7 @@ export type Database = {
       payment_method: 'upi' | 'cash' | 'deposit';
       payment_status: 'pending' | 'confirmed' | 'rejected';
       pg_type: 'boys' | 'girls' | 'coliving' | 'hostel';
+      rate_status: 'waiting' | 'approved' | 'flagged';
       tenancy_status: 'pending' | 'active' | 'cancelled';
     };
     CompositeTypes: {
@@ -2935,6 +3044,7 @@ export const Constants = {
       payment_method: ['upi', 'cash', 'deposit'],
       payment_status: ['pending', 'confirmed', 'rejected'],
       pg_type: ['boys', 'girls', 'coliving', 'hostel'],
+      rate_status: ['waiting', 'approved', 'flagged'],
       tenancy_status: ['pending', 'active', 'cancelled'],
     },
   },

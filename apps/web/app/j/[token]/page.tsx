@@ -1,85 +1,207 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { formatDate, formatINR, localDate, type Paise } from '@dwelldesk/core';
-import { AppHeader, Card } from '@dwelldesk/ui';
-import { JoinForm, ReuploadForm } from '@/components/JoinForm';
-import { loadJoinView } from '@/lib/joining';
-import { reuploadId, submitJoining } from '@/lib/joining-actions';
+import { Card } from '@dwelldesk/ui';
+import { AuthLayout } from '@/components/AuthLayout';
+import { ReuploadForm } from '@/components/JoinForm';
+import { ResidentForm } from '@/components/ResidentForm';
+import { LoginForm } from '@/app/login/LoginForm';
+import { joinBed, resendJoinId } from '@/lib/joining-actions';
+import { loadJoinView, type OpenJoinView } from '@/lib/joining';
 import { PRIVACY_NOTICE } from '@/lib/privacy-notice';
+import { sharingLabel } from '@dwelldesk/core';
+import { getSession } from '@/lib/session';
+import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = {
-  title: 'Join your PG',
+  title: 'Your bed',
   referrer: 'no-referrer',
   robots: { index: false, follow: false },
 };
 
-/** Joining link (roadmap 1.7): no app, no login. */
-export default async function JoinPage({ params }: { params: Promise<{ token: string }> }) {
+const cta =
+  'flex min-h-12 w-full items-center justify-center rounded-md bg-primary px-4 text-base font-semibold text-white hover:bg-primary-hover';
+
+const rupees = (n: number) => formatINR(n as Paise);
+
+function Terms({ v }: { v: OpenJoinView }) {
+  const rows: [string, string][] = [
+    ['Moving in', formatDate(localDate(v.join_date), true)],
+    ['Room', sharingLabel(v.beds_in_room)],
+    ['Notice', `${v.notice_days} days`],
+    ['Lock-in', v.lock_in_months ? `${v.lock_in_months} months` : 'None'],
+  ];
+  return (
+    <Card className="space-y-4">
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <span className="block text-sm text-ink-muted">Rent</span>
+          <b className="font-display text-2xl">
+            {rupees(v.monthly_rent)}
+            <small className="text-sm font-normal text-ink-muted">/month</small>
+          </b>
+        </div>
+        <div>
+          <span className="block text-sm text-ink-muted">Deposit</span>
+          <b className="font-display text-2xl">{rupees(v.deposit)}</b>
+        </div>
+        {rows.map(([k, val]) => (
+          <div key={k}>
+            <span className="block text-sm text-ink-muted">{k}</span>
+            <b className="text-base">{val}</b>
+          </div>
+        ))}
+      </div>
+      {v.amenities.length > 0 && (
+        <ul className="flex flex-wrap gap-2" aria-label="In this room">
+          {v.amenities.map((a) => (
+            <li key={a} className="rounded-full bg-surface-2 px-3 py-1 text-sm font-semibold">
+              ✓ {a}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-sm text-ink-muted">
+        These terms are fixed. If anything looks wrong, call {v.sent_by || 'your PG'} before you
+        continue.
+      </p>
+    </Card>
+  );
+}
+
+/** Bed joining link (roadmap 1.7): fixed terms first, then sign in, then a short form. */
+export default async function JoinPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ token: string }>;
+  searchParams: Promise<{ step?: string }>;
+}) {
   const { token } = await params;
-  const v = await loadJoinView(token);
+  const { step } = await searchParams;
+  const v = await loadJoinView(await createClient(), token);
 
   if (!v) {
     return (
-      <>
-        <AppHeader place="Your PG" />
-        <main className="mx-auto max-w-screen-sm space-y-4 px-4 pt-6">
-          <Card className="space-y-2">
-            <h1 className="text-xl font-bold">This joining link doesn&apos;t work</h1>
-            <p className="text-base">
-              It may have expired (links last 7 days). Ask your PG to send a new one.
-            </p>
-          </Card>
-        </main>
-      </>
+      <AuthLayout
+        eyebrow="Joining link"
+        title="This link doesn’t work any more"
+        sub="Joining links last 48 hours. Ask your PG to send a new one."
+      >
+        {null}
+      </AuthLayout>
+    );
+  }
+  if (v.state === 'used') {
+    return (
+      <AuthLayout
+        eyebrow="Joining link"
+        title="This link was already used"
+        sub="Each joining link is for one person. If it was meant for you, sign in with the email you used, or ask your PG."
+      >
+        <Link href={`/j/${token}?step=form`} className={cta}>
+          Sign in
+        </Link>
+      </AuthLayout>
     );
   }
 
-  const location = v.property ? `${v.property.name} · ${v.property.city}` : '';
-  let body: React.ReactNode;
-  if (v.state === 'open') {
-    body = (
-      <JoinForm
-        token={token}
-        houseRules={v.house_rules}
-        notice={PRIVACY_NOTICE}
-        action={submitJoining}
-      />
+  const place = [v.area, v.city].filter(Boolean).join(', ');
+  const first = (v.name ?? '').split(' ')[0];
+  const bed = `${v.room}-${v.bed}`;
+
+  if (v.state === 'joined') {
+    return (
+      <AuthLayout
+        eyebrow="All set"
+        title={`You’re in, ${first}!`}
+        sub={`Room ${bed} at ${v.pg_name} is yours from ${formatDate(localDate(v.join_date), true)}.`}
+      >
+        {v.id_missing && (
+          <ReuploadForm
+            token={token}
+            reason="Your ID photo didn’t reach us. Please send it again."
+            action={resendJoinId}
+          />
+        )}
+        <Card className="space-y-3">
+          <h2 className="text-lg font-bold">What happens next</h2>
+          {[
+            [
+              `Move in on ${formatDate(localDate(v.join_date), true)}`,
+              `${v.sent_by || 'Your warden'} hands you the keys.`,
+            ],
+            [
+              `Pay ${rupees(v.deposit)} deposit and your first rent`,
+              'By UPI from your DwellDesk page. Receipt comes straight away.',
+            ],
+            ['Add DwellDesk to your home screen', 'Rent, receipts and repairs in one place.'],
+          ].map(([t, d], i) => (
+            <div key={t} className="flex items-start gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-tint font-display font-bold text-primary">
+                {i + 1}
+              </span>
+              <span>
+                <b className="block text-base">{t}</b>
+                <span className="block text-sm text-ink-muted">{d}</span>
+              </span>
+            </div>
+          ))}
+        </Card>
+      </AuthLayout>
     );
-  } else if (v.state === 'needs_id') {
-    body = <ReuploadForm token={token} reason={v.reject_reason} action={reuploadId} />;
-  } else {
-    const text = {
-      submitted: 'Thanks! Your PG has your details and will confirm your bed soon.',
-      approved: 'You’re all set. Your PG will send you your page for rent and complaints.',
-      cancelled: 'This booking was cancelled. Talk to your PG.',
-    }[v.state];
-    body = (
-      <Card>
-        <p className="text-lg">{text}</p>
-      </Card>
+  }
+
+  if (step === 'form') {
+    const session = await getSession();
+    if (!session) {
+      return (
+        <AuthLayout
+          eyebrow="Step 1 · your account"
+          title="First, sign in"
+          sub="New to DwellDesk? We’ll create your account. Been here before? We’ll sign you in."
+          back={{ href: `/j/${token}` }}
+        >
+          <LoginForm intent="signin" next={`/j/${token}?step=form`} />
+          <p className="text-sm text-ink-muted">
+            Use the email you’ll keep. Rent reminders and receipts come here.
+          </p>
+        </AuthLayout>
+      );
+    }
+    return (
+      <main className="mx-auto w-full max-w-md px-5 py-6">
+        <p className="mb-4 text-sm font-semibold uppercase tracking-wider text-ink-muted">
+          {v.pg_name} · Room {bed}
+        </p>
+        <ResidentForm
+          token={token}
+          view={{ pg_name: v.pg_name, house_rules: v.house_rules, notice_days: v.notice_days }}
+          notice={PRIVACY_NOTICE}
+          defaultName={v.name ?? session.context?.fullName ?? ''}
+          defaultPhone={v.phone ?? ''}
+          action={joinBed}
+          submitLabel="Join"
+        />
+      </main>
     );
   }
 
   return (
-    <>
-      <AppHeader place={location} />
-      <main className="mx-auto max-w-screen-sm space-y-4 px-4 pb-16 pt-4">
-        <div>
-          <h1 className="text-2xl font-bold text-ink">
-            {v.first_name ? `Hi ${v.first_name}` : `Join ${v.pg_name}`}
-          </h1>
-          <p className="text-base text-ink-muted">
-            {v.place} · from {formatDate(localDate(v.join_date), true)}
-          </p>
-          {(v.monthly_rent || v.deposit) && (
-            <p className="text-base text-ink-muted">
-              {v.monthly_rent ? `Rent ${formatINR(v.monthly_rent as Paise)} a month` : ''}
-              {v.monthly_rent && v.deposit ? ' · ' : ''}
-              {v.deposit ? `Deposit ${formatINR(v.deposit as Paise)}` : ''}
-            </p>
-          )}
-        </div>
-        {body}
-      </main>
-    </>
+    <AuthLayout
+      eyebrow={`${v.sent_by || 'Your PG'} sent you this`}
+      title={first ? `${first}, your bed is ready` : 'Your bed is ready'}
+      sub={`Room ${v.room} · Bed ${v.bed} at ${v.pg_name}${place ? `, ${place}` : ''}`}
+    >
+      <Terms v={v} />
+      <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
+        <span>⏱ 3 minutes</span>
+        <span>🪪 Your ID</span>
+        <span>📞 A parent’s number</span>
+      </p>
+      <Link href={`/j/${token}?step=form`} className={cta}>
+        Looks good, let’s go
+      </Link>
+    </AuthLayout>
   );
 }

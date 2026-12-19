@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { digits, idPhoto, letters, newPhone, noHorizontalScroll, todayInKolkata } from './helpers';
+import {
+  digits,
+  idPhoto,
+  letters,
+  newPhone,
+  noHorizontalScroll,
+  sendAndEnterCode,
+  todayInKolkata,
+} from './helpers';
 
 // The four critical flows (techstack.md), told as one tenant's stay: joins by link, pays
 // cash to the warden and the rest by UPI, then gives notice and is settled.
@@ -39,66 +47,68 @@ test.describe.serial('one tenant, joining to leaving', () => {
     for (const p of [owner, warden, tenant]) await p?.context().close();
   });
 
-  test('onboarding → approval', async () => {
-    // Owner: joining link for the first empty bed.
+  test('joining link → the resident joins', async () => {
+    // Owner: joining link for the first empty bed, at their own rent.
     await owner.goto('/owner/beds');
     const bed = owner.getByRole('button', { name: /, Empty$/ }).first();
     const [, room, label] = /^Room (\S+) bed (\S+),/.exec((await bed.getAttribute('aria-label'))!)!;
     await bed.click();
-    await owner.getByLabel('Monthly rent (optional)').fill('8500');
-    await owner.getByLabel('Deposit (optional)').fill('5000');
-    await owner.getByRole('button', { name: 'Make joining link' }).click();
-    await expect(owner.getByText('Joining link ready')).toBeVisible();
-    const link = await owner.getByText(/\/j\/[\w-]{43}$/).innerText();
+    await expect(owner.getByLabel('Rent / month (₹)')).toHaveValue('9000');
+    await owner.getByLabel('Rent / month (₹)').fill('8500');
+    await owner.getByLabel('Deposit (₹)').fill('5000');
+    await owner.getByRole('button', { name: 'Create joining link' }).click();
+    await expect(owner.getByText('Link ready')).toBeVisible();
+    await expect(owner.getByTestId('join-link')).toHaveText(/^https?:\/\/.+\/j\/[\w-]{43}$/);
+    const link = (await owner.getByTestId('join-link').textContent())!.trim();
 
-    // Tenant: no login, three steps, a real image file.
+    // Tenant: the terms first, then an account, then four short steps.
     await tenant.goto(new URL(link).pathname);
-    await expect(tenant.getByText(`Room ${room} · ${label}`)).toBeVisible();
-    await expect(tenant.getByText('Rent ₹8,500 a month · Deposit ₹5,000')).toBeVisible();
+    await expect(tenant.getByText(`Room ${room} · Bed ${label}`, { exact: false })).toBeVisible();
+    await expect(tenant.getByText(/₹8,500/).first()).toBeVisible();
+    await tenant.getByRole('link', { name: 'Looks good, let’s go' }).click();
+    await sendAndEnterCode(tenant, `esha-${letters(6)}@example.test`, 'Sign in');
     await tenant.getByLabel('Full name').fill(fullName);
     await tenant.getByLabel('Mobile number').fill(mobile);
-    await tenant.getByRole('button', { name: 'Next' }).click();
-
-    await tenant.getByText('Aadhaar', { exact: true }).click();
+    await tenant.getByRole('button', { name: 'Continue' }).click();
+    await tenant.getByLabel('Their name').fill('Sunita Testcase');
+    await tenant.getByLabel('Their mobile').fill(`97${digits(8)}`);
+    await tenant.getByRole('button', { name: 'Continue' }).click();
     await tenant.locator('input[name=idFile]').setInputFiles(await idPhoto(tenant));
-    await tenant.getByRole('button', { name: 'Next' }).click();
-
-    await expect(tenant.getByText('How your details are used')).toBeVisible();
-    await tenant.getByLabel(/I agree/).check();
+    await tenant.getByRole('button', { name: 'Continue' }).click();
+    await tenant.getByLabel(/house rules/).check();
+    await tenant.getByLabel(/can keep my details/).check();
     await noHorizontalScroll(tenant);
-    await tenant.getByRole('button', { name: 'Send to my PG' }).click();
-    await expect(tenant.getByText(/will confirm your bed soon/)).toBeVisible();
+    await tenant.getByRole('button', { name: 'Join' }).click();
+    await expect(tenant.getByRole('heading', { name: `You’re in, ${first}!` })).toBeVisible();
 
-    // Bed is held for them (the board says "Joining <date>").
+    // The owner set the rent, so no approval: the bed is taken.
     await owner.goto('/owner/beds');
-    await expect(
-      owner.getByRole('button', { name: new RegExp(`^Room ${room} bed ${label}, Joining`) }),
-    ).toBeVisible();
+    await owner
+      .getByRole('button', { name: new RegExp(`^Room ${room} bed ${label}, Occupied`) })
+      .click();
+    const moveOut = await owner
+      .getByRole('link', { name: 'Move-out and deposit →' })
+      .getAttribute('href');
+    tenancyId = moveOut!.split('/').pop()!;
 
-    // Owner: approve from the home to-do.
-    await owner.goto('/owner');
-    await owner.getByText(/new residents? to approve/).click();
-    await owner.getByText(fullName).click();
-    await expect(owner).toHaveURL(/\/owner\/approvals\/[0-9a-f-]{36}$/);
-    tenancyId = owner.url().split('/').pop()!;
-    await expect(owner.getByLabel('Monthly rent')).toHaveValue('8500');
-    await expect(owner.getByLabel('Deposit')).toHaveValue('5000');
+    // Bills are made by the owner pressing Create bills (until the worker exists).
+    await owner.goto('/owner/rent');
+    await owner.getByRole('button', { name: 'Create bills' }).click();
+    await expect(owner.getByText('Bills ready')).toHaveCount(0);
 
+    await owner.goto(`/owner/approvals/${tenancyId}`);
     await owner.getByRole('button', { name: 'View ID' }).click();
     const id = owner.getByRole('img', { name: 'ID document' });
     await expect(id).toBeVisible();
     await expect
       .poll(() => id.evaluate((i) => (i as HTMLImageElement).naturalWidth))
       .toBeGreaterThan(0);
-
-    await owner.getByRole('button', { name: 'Approve' }).click();
-    await expect(owner.getByText('Send them their page for rent and complaints.')).toBeVisible();
     await owner.getByRole('button', { name: 'Send their page on WhatsApp' }).click();
     const wa = await owner.getByRole('link', { name: 'Send on WhatsApp' }).getAttribute('href');
     tenantLink = /\/t\/[\w-]+/.exec(decodeURIComponent(wa!))![0];
     await noHorizontalScroll(owner);
 
-    // Tenant: their page has the deposit and first rent bills.
+    // Tenant: their page has the first rent and the deposit bill.
     await tenant.goto(tenantLink);
     await expect(tenant.getByRole('heading', { name: `Hi ${first}` })).toBeVisible();
     await expect(tenant.getByText('Rent due')).toBeVisible();

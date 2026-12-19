@@ -6,7 +6,8 @@ import { formatDate, formatINR, formatPhone, type LocalDate } from '@dwelldesk/c
 import { Card, PrimaryButton, SecondaryButton, Sheet, StatusPill, useToast } from '@dwelldesk/ui';
 import { ActionForm } from '@/components/ActionForm';
 import { FormError, TextField } from '@/components/fields';
-import { JoiningLinkPanel, type InviteAction } from '@/components/JoiningLink';
+import { JoiningLinkPanel, type InviteAction, type StopLinkAction } from '@/components/JoiningLink';
+import type { LinkInfo } from '@/lib/bed-board';
 import type { ActionResult } from '@/lib/action';
 import type { TenantDetail } from '@/lib/bed-board';
 import {
@@ -55,6 +56,8 @@ export function BedBoard({
   actions,
   owingTenancyIds,
   invite,
+  stopLink,
+  linkInfo,
   pgName = 'your PG',
 }: {
   floors: BoardFloor[];
@@ -63,6 +66,8 @@ export function BedBoard({
   actions?: OwnerActions;
   /** Owner and warden: send a joining link for an empty bed (1.7). */
   invite?: InviteAction;
+  stopLink?: StopLinkAction;
+  linkInfo?: LinkInfo;
   pgName?: string;
   /** Owner only: tenancies with rent due, for the "Rent due" filter. */
   owingTenancyIds?: string[];
@@ -79,11 +84,13 @@ export function BedBoard({
     [floors, filter, today, owing],
   );
   const roomOf = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const f of floors) for (const r of f.rooms) for (const b of r.beds) m.set(b.id, r.name);
+    const m = new Map<string, { id: string; name: string; beds: number }>();
+    for (const f of floors)
+      for (const r of f.rooms)
+        for (const b of r.beds) m.set(b.id, { id: r.id, name: r.name, beds: r.beds.length });
     return m;
   }, [floors]);
-  const bedName = (b: BoardBed) => `Room ${roomOf.get(b.id) ?? ''} · ${b.label}`;
+  const bedName = (b: BoardBed) => `Room ${roomOf.get(b.id)?.name ?? ''} · ${b.label}`;
 
   return (
     <>
@@ -131,7 +138,7 @@ export function BedBoard({
               <ul className="space-y-2">
                 {room.beds.map((b) => {
                   const s = statusLabel(b);
-                  const clickable = Boolean(actions) || b.tenancyId !== null;
+                  const clickable = Boolean(actions) || Boolean(invite) || b.tenancyId !== null;
                   const body = (
                     <span className="flex min-h-12 items-center justify-between gap-2">
                       <span className="min-w-0">
@@ -190,7 +197,12 @@ export function BedBoard({
               bed={selected}
               name={bedName(selected)}
               actions={actions}
-              invite={invite}
+              invite={
+                invite && stopLink && linkInfo
+                  ? { action: invite, stop: stopLink, info: linkInfo }
+                  : undefined
+              }
+              room={roomOf.get(selected.id) ?? { id: '', name: '', beds: 1 }}
               pgName={pgName}
               today={today}
               onDone={() => setSelected(null)}
@@ -226,6 +238,7 @@ function EmptyBedPanel({
   name,
   actions,
   invite,
+  room,
   pgName,
   today,
   onDone,
@@ -233,7 +246,8 @@ function EmptyBedPanel({
   bed: BoardBed;
   name: string;
   actions: OwnerActions | undefined;
-  invite: InviteAction | undefined;
+  invite: { action: InviteAction; stop: StopLinkAction; info: LinkInfo } | undefined;
+  room: { id: string; name: string; beds: number };
   pgName: string;
   today: LocalDate;
   onDone: () => void;
@@ -265,10 +279,14 @@ function EmptyBedPanel({
         <JoiningLinkPanel
           bedId={bed.id}
           bedName={name}
+          roomId={room.id}
+          bedsInRoom={room.beds}
           pgName={pgName}
           today={today}
-          canSetMoney={Boolean(actions)}
-          action={invite}
+          heldUntil={bed.heldUntil}
+          info={invite.info}
+          action={invite.action}
+          stop={invite.stop}
         />
         {actions && (
           <button

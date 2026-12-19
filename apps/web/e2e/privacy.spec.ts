@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { digits, idPhoto, letters, newPhone } from './helpers';
+import { digits, idPhoto, letters, newPhone, sendAndEnterCode } from './helpers';
 
 // 1.19 part 1: a cancelled booking's ID photo is deleted; the owner downloads their data;
 // wardens can't reach either.
@@ -12,28 +12,38 @@ test('a cancelled booking’s ID is deleted, and the owner downloads their tenan
   const owner = await newPhone(browser, 'owner');
   const tenant = await newPhone(browser);
 
-  // A booking with an ID photo…
+  // A booking for next week, with an ID photo…
   await owner.goto('/owner/beds');
-  await owner
-    .getByRole('button', { name: /, Empty$/ })
-    .first()
-    .click();
-  await owner.getByRole('button', { name: 'Make joining link' }).click();
-  const link = await owner.getByText(/\/j\/[\w-]{43}$/).innerText();
+  const bed = owner.getByRole('button', { name: /, Empty$/ }).first();
+  const [, room, label] = /^Room (\S+) bed (\S+),/.exec((await bed.getAttribute('aria-label'))!)!;
+  await bed.click();
+  const inAWeek = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+  await owner.getByLabel('Moving in').fill(inAWeek);
+  await owner.getByRole('button', { name: 'Create joining link' }).click();
+  await expect(owner.getByTestId('join-link')).toHaveText(/^https?:\/\/.+\/j\/[\w-]{43}$/);
+  const link = (await owner.getByTestId('join-link').textContent())!.trim();
   await tenant.goto(new URL(link).pathname);
+  await tenant.getByRole('link', { name: 'Looks good, let’s go' }).click();
+  await sendAndEnterCode(tenant, `nisha-${letters(6)}@example.test`, 'Sign in');
   await tenant.getByLabel('Full name').fill(fullName);
   await tenant.getByLabel('Mobile number').fill(`9${digits(9)}`);
-  await tenant.getByRole('button', { name: 'Next' }).click();
-  await tenant.getByText('Aadhaar', { exact: true }).click();
+  await tenant.getByRole('button', { name: 'Continue' }).click();
+  await tenant.getByLabel('Their name').fill('Ravi Testcase');
+  await tenant.getByLabel('Their mobile').fill(`97${digits(8)}`);
+  await tenant.getByRole('button', { name: 'Continue' }).click();
   await tenant.locator('input[name=idFile]').setInputFiles(await idPhoto(tenant));
-  await tenant.getByRole('button', { name: 'Next' }).click();
-  await tenant.getByLabel(/I agree/).check();
-  await tenant.getByRole('button', { name: 'Send to my PG' }).click();
-  await expect(tenant.getByText(/will confirm your bed soon/)).toBeVisible();
+  await tenant.getByRole('button', { name: 'Continue' }).click();
+  await tenant.getByLabel(/house rules/).check();
+  await tenant.getByLabel(/can keep my details/).check();
+  await tenant.getByRole('button', { name: 'Join' }).click();
+  await expect(tenant.getByRole('heading', { name: /^You’re in/ })).toBeVisible();
 
-  // …that the owner cancels.
-  await owner.goto('/owner/approvals');
-  await owner.getByText(fullName).click();
+  // …that is cancelled before they move in.
+  await owner.goto('/owner/beds');
+  await owner
+    .getByRole('button', { name: new RegExp(`^Room ${room} bed ${label}, Joining`) })
+    .click();
+  await owner.getByRole('link', { name: 'See their details →' }).click();
   await owner.getByRole('button', { name: 'Cancel this booking' }).click();
   await expect(owner.getByText('This booking was cancelled.')).toBeVisible();
 

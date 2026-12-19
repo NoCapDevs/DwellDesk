@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Card } from '@dwelldesk/ui';
 import { BedBoard } from '@/components/BedBoard';
-import { businessToday, loadBoard, loadTenantDetails } from '@/lib/bed-board';
+import { businessToday, loadBoard, loadLinkInfo, loadTenantDetails } from '@/lib/bed-board';
 import { requireOwner } from '@/lib/session';
-import { createInvite } from '@/lib/joining-actions';
+import { createBedLink, stopBedLink } from '@/lib/joining-actions';
 import { createClient } from '@/lib/supabase/server';
 import { AddRooms } from './AddRooms';
 import { addTenant, changeRent, moveTenant, setLeaving } from './tenant-actions';
@@ -27,7 +27,8 @@ export default async function OwnerBedsPage() {
   const supabase = await createClient();
   const today = businessToday();
   const floors = await loadBoard(supabase, ctx.current.id);
-  const [details, { data: owing, error: owingErr }] = await Promise.all([
+  const [linkInfo, details, { data: owing, error: owingErr }] = await Promise.all([
+    loadLinkInfo(supabase, ctx.current.id, true),
     loadTenantDetails(supabase, floors, true, today),
     supabase
       .from('tenancy_balances')
@@ -56,8 +57,10 @@ export default async function OwnerBedsPage() {
           details={details}
           owingTenancyIds={owing.map((o) => o.tenancy_id!)}
           actions={{ addTenant, changeRent, moveTenant, setLeaving }}
-          invite={createInvite}
-          pgName={ctx.orgName}
+          invite={createBedLink}
+          stopLink={stopBedLink}
+          linkInfo={linkInfo}
+          pgName={ctx.current.name}
         />
       )}
       <AddRooms floorNames={floors.map((f) => f.name)} openInitially={floors.length === 0} />

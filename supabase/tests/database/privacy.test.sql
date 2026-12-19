@@ -9,7 +9,9 @@ select plan(25);
 insert into auth.users (id, email, email_confirmed_at, aud, role) values
   ('00000000-0000-0000-0000-0000000000f1', 'owner.a@p.test', now(), 'authenticated', 'authenticated'),
   ('00000000-0000-0000-0000-0000000000f2', 'owner.b@p.test', now(), 'authenticated', 'authenticated'),
-  ('00000000-0000-0000-0000-0000000000f3', 'warden@p.test',  now(), 'authenticated', 'authenticated');
+  ('00000000-0000-0000-0000-0000000000f3', 'warden@p.test',  now(), 'authenticated', 'authenticated'),
+  ('00000000-0000-0000-0000-0000000000f4', 'riya@p.test',    now(), 'authenticated', 'authenticated'),
+  ('00000000-0000-0000-0000-0000000000f5', 'meera@p.test',   now(), 'authenticated', 'authenticated');
 
 create function pg_temp.as_user(p_id uuid) returns void language sql as $$
   select set_config('role', 'authenticated', true),
@@ -22,11 +24,11 @@ create function pg_temp.bed(p_label text) returns uuid language sql as $$
   select b.id from public.beds b join public.rooms r on r.id = b.room_id
   where r.name = '101' and b.label = p_label and b.org_id = current_setting('t.org')::uuid;
 $$;
--- Upload a file into a fresh slot for an application (as the tenant would).
-create function pg_temp.upload(p_tok text, p_slot jsonb) returns uuid language plpgsql as $$
+-- Upload a file into an issued slot (as the signed-in tenant would).
+create function pg_temp.upload(p_slot jsonb) returns uuid language plpgsql as $$
 begin
   insert into storage.objects (bucket_id, name) values ('ids', p_slot ->> 'path');
-  perform public.mark_id_uploaded(p_tok, (p_slot ->> 'doc_id')::uuid);
+  perform public.mark_join_id_uploaded((p_slot ->> 'doc_id')::uuid);
   return (p_slot ->> 'doc_id')::uuid;
 end;
 $$;
@@ -41,6 +43,7 @@ select set_config('t.p1', public.create_property(current_setting('t.org')::uuid,
 select public.add_rooms_bulk(current_setting('t.p1')::uuid, 'Floor 1', '[{"name":"101","beds":2}]'::jsonb);
 set local role postgres;
 update public.property_settings set billing_mode = 'calendar' where property_id = current_setting('t.p1')::uuid;
+update public.properties set live_at = now() where id = current_setting('t.p1')::uuid;
 insert into public.memberships (org_id, user_id, role)
   values (current_setting('t.org')::uuid, '00000000-0000-0000-0000-0000000000f3', 'warden');
 insert into public.membership_properties (org_id, membership_id, property_id)
@@ -50,33 +53,31 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
 select public.create_organization('Lotus Hostel');
 set local role postgres;
 
--- Tenant 1 (bed A): first photo replaced, then approved, then moves out today and is settled.
+-- Tenant 1 (bed A): first photo never confirmed and replaced; moves out today and is settled.
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
-select set_config('t.tok1', public.create_invite(pg_temp.bed('A'), public.today_ist(), 900000, 0), true);
-select pg_temp.as_anon();
-select set_config('t.old', pg_temp.upload(current_setting('t.tok1'),
-  public.submit_joining(current_setting('t.tok1'), 'Riya Sen', '+919800000801', null, 'aadhaar', '2026-12-14', true))::text, true);
+select set_config('t.tok1', public.create_bed_link(pg_temp.bed('A'), public.today_ist(), 900000, 0), true);
+select set_config('t.tok2', public.create_bed_link(pg_temp.bed('B'), public.today_ist(), 900000, 0), true);
+set local role postgres;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000f4');
+select set_config('t.slot1', public.join_bed(current_setting('t.tok1'), 'Riya Sen', '+919800000801', '', '', 'Sunita', 'Mother',
+  '+919700000801', 'aadhaar', '2026-12-14', true)::text, true);
+insert into storage.objects (bucket_id, name) values ('ids', current_setting('t.slot1')::jsonb ->> 'path');
+select set_config('t.old', current_setting('t.slot1')::jsonb ->> 'doc_id', true);
+select set_config('t.t1', current_setting('t.slot1')::jsonb ->> 'tenancy_id', true);
+select set_config('t.cur', pg_temp.upload(public.resend_join_id(current_setting('t.tok1'), 'passport'))::text, true);
 set local role postgres;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
-select set_config('t.t1', (select tenancy_id::text from public.invites where bed_id = pg_temp.bed('A') and used_at is not null), true);
-select public.request_id_reupload(current_setting('t.t1')::uuid, 'Blurry');
-select pg_temp.as_anon();
-select set_config('t.cur', pg_temp.upload(current_setting('t.tok1'),
-  public.id_upload_slot(current_setting('t.tok1'), 'passport'))::text, true);
-set local role postgres;
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
-select public.approve_tenancy(current_setting('t.t1')::uuid, 900000, 0);
 select public.set_move_out(current_setting('t.t1')::uuid, public.today_ist());
 select public.settle_move_out(current_setting('t.t1')::uuid, '[]', 'none');
--- Tenant 2 (bed B): booking cancelled.
-select set_config('t.tok2', public.create_invite(pg_temp.bed('B'), public.today_ist(), 900000, 0), true);
-select pg_temp.as_anon();
-select set_config('t.can', pg_temp.upload(current_setting('t.tok2'),
-  public.submit_joining(current_setting('t.tok2'), 'Meera Nair', '+919800000802', null, 'pan', '2026-12-14', true))::text, true);
 set local role postgres;
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
-select public.cancel_application((select tenancy_id from public.invites where bed_id = pg_temp.bed('B') and used_at is not null));
+-- Tenant 2 (bed B): the stay is cancelled.
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000f5');
+select set_config('t.slot2', public.join_bed(current_setting('t.tok2'), 'Meera Nair', '+919800000802', '', '', 'Ravi', 'Father',
+  '+919700000802', 'pan', '2026-12-14', true)::text, true);
+select set_config('t.can', pg_temp.upload(current_setting('t.slot2')::jsonb)::text, true);
 set local role postgres;
+update public.bed_assignments set status = 'cancelled' where tenancy_id = (current_setting('t.slot2')::jsonb ->> 'tenancy_id')::uuid;
+update public.tenancies set status = 'cancelled' where id = (current_setting('t.slot2')::jsonb ->> 'tenancy_id')::uuid;
 
 -- ---------- what is due ----------
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');

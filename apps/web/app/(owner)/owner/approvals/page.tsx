@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { formatDate } from '@dwelldesk/core';
 import { Card, StatusPill } from '@dwelldesk/ui';
+import { RateDecisionCard } from '@/components/RateDecisionCard';
 import { loadApplications } from '@/lib/approvals';
+import { decideRate } from '@/lib/joining-actions';
+import { loadRateDecisions } from '@/lib/rate-decisions';
 import { requireOwner } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
@@ -10,7 +13,13 @@ export const metadata: Metadata = { title: 'New residents' };
 
 export default async function ApprovalsPage() {
   const ctx = await requireOwner();
-  const apps = ctx.current ? await loadApplications(await createClient(), ctx.current.id) : [];
+  const supabase = await createClient();
+  const [apps, rates] = ctx.current
+    ? await Promise.all([
+        loadApplications(supabase, ctx.current.id),
+        loadRateDecisions(supabase, ctx.current.id),
+      ])
+    : [[], []];
   return (
     <div className="space-y-4">
       <div>
@@ -18,11 +27,24 @@ export default async function ApprovalsPage() {
           ← Home
         </Link>
         <h1 className="text-2xl font-bold text-ink">New residents</h1>
-        <p className="text-base text-ink-muted">People who filled in a joining link.</p>
+        <p className="text-base text-ink-muted">Rents to OK, and older applications.</p>
       </div>
-      {apps.length === 0 ? (
+      {rates.length > 0 && (
+        <section aria-labelledby="rates-h" className="space-y-2">
+          <h2 id="rates-h" className="text-lg font-bold">
+            Rent to OK · {rates.length}
+          </h2>
+          {rates.map((d) => (
+            <RateDecisionCard key={d.id} d={d} decide={decideRate} />
+          ))}
+        </section>
+      )}
+      {apps.length === 0 && rates.length > 0 ? null : apps.length === 0 ? (
         <Card>
-          <p className="text-base">Nobody is waiting. Send a joining link from an empty bed.</p>
+          <p className="text-base">
+            Nothing waiting. New residents join through a bed’s joining link; at your standard rent
+            they need no approval.
+          </p>
         </Card>
       ) : (
         <ul className="space-y-2">

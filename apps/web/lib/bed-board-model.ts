@@ -24,6 +24,8 @@ export interface BoardBed {
   nextTenancyId: string | null;
   nextTenantName: string | null;
   joiningOn: LocalDate | null;
+  /** An open joining link holds this empty bed until then (ISO time). */
+  heldUntil?: string | null;
 }
 export interface BoardRoom {
   id: string;
@@ -105,7 +107,9 @@ export function filterBoard(
 export function statusLabel(bed: BoardBed): { text: string; tone: Tone } {
   switch (bed.status) {
     case 'vacant':
-      return { text: 'Empty', tone: 'neutral' };
+      return bed.heldUntil
+        ? { text: 'Link sent · held', tone: 'attention' }
+        : { text: 'Empty', tone: 'neutral' };
     case 'reserved':
       return {
         text: `Joining ${bed.joiningOn ? formatDate(bed.joiningOn) : ''}`.trim(),

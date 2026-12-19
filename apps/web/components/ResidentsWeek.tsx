@@ -116,7 +116,7 @@ export function ShareLink({ week, pgName }: { week: Week; pgName: string }) {
         <p className="text-sm font-semibold uppercase tracking-wider text-ink-muted">
           Message for your WhatsApp group
         </p>
-        <p className="mt-1.5">“{message}”</p>
+        <p className="mt-1.5 [overflow-wrap:anywhere]">“{message}”</p>
       </div>
       <div className="flex gap-2">
         <a

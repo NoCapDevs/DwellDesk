@@ -27,20 +27,33 @@ const FIELD_STEP: Record<string, number> = {
   consent: 4,
 };
 
-/** The residents' link form, one short step at a time (V4 prototype "stay" link). */
+type Action = (prev: State, form: FormData) => Promise<State>;
+
+/**
+ * The links' form, one short step at a time (V4 prototype). The residents' link starts with
+ * "Your room"; a bed link's room is fixed, so it starts at "About you".
+ */
 export function ResidentForm({
   token,
   view,
   notice,
   defaultName,
+  defaultPhone = '',
+  action = submitClaim,
+  submitLabel = 'Send to my warden',
 }: {
   token: string;
-  view: LinkView;
+  view: Pick<LinkView, 'pg_name' | 'house_rules' | 'notice_days'> & { floors?: LinkView['floors'] };
   notice: readonly string[];
   defaultName: string;
+  defaultPhone?: string;
+  action?: Action;
+  submitLabel?: string;
 }) {
-  const [state, dispatch, pending] = useActionState<State, FormData>(submitClaim, null);
-  const [step, setStep] = useState(0);
+  const [state, dispatch, pending] = useActionState<State, FormData>(action, null);
+  const firstStep = view.floors ? 0 : 1;
+  const shown = STEPS.slice(firstStep);
+  const [step, setStep] = useState(firstStep);
   const [floor, setFloor] = useState(0);
   const [bed, setBed] = useState<{ id: string; label: string } | null>(null);
   const [stepError, setStepError] = useState<string | null>(null);
@@ -74,7 +87,7 @@ export function ResidentForm({
     window.scrollTo(0, 0);
   };
 
-  const f = view.floors[floor];
+  const f = view.floors?.[floor];
   return (
     <form
       ref={formRef}
@@ -87,74 +100,81 @@ export function ResidentForm({
       }}
     >
       <input type="hidden" name="token" value={token} />
-      <input type="hidden" name="bedId" value={bed?.id ?? ''} />
+      {view.floors && <input type="hidden" name="bedId" value={bed?.id ?? ''} />}
       <ol
         className="flex gap-1.5"
-        aria-label={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`}
+        aria-label={`Step ${step - firstStep + 1} of ${shown.length}: ${STEPS[step]}`}
       >
-        {STEPS.map((s, i) => (
-          <li key={s} className="flex-1">
-            <span className={`block h-1.5 rounded-full ${i <= step ? 'bg-primary' : 'bg-line'}`} />
-            <span
-              className={`mt-1 block truncate text-xs ${i === step ? 'font-semibold text-ink' : 'text-ink-muted'}`}
-            >
-              {s}
-            </span>
-          </li>
-        ))}
+        {shown.map((s, j) => {
+          const i = j + firstStep;
+          return (
+            <li key={s} className="flex-1">
+              <span
+                className={`block h-1.5 rounded-full ${i <= step ? 'bg-primary' : 'bg-line'}`}
+              />
+              <span
+                className={`mt-1 block truncate text-xs ${i === step ? 'font-semibold text-ink' : 'text-ink-muted'}`}
+              >
+                {s}
+              </span>
+            </li>
+          );
+        })}
       </ol>
 
-      <section hidden={step !== 0} className="space-y-4">
-        <h1 className="text-[1.75rem] font-bold leading-tight">Where do you stay?</h1>
-        <p className="text-base text-ink-muted">
-          Pick your room, then your bed. Ask your roommate if you’re not sure which bed is A or B.
-        </p>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Floor">
-          {view.floors.map((fl, i) => (
-            <button
-              key={fl.name}
-              type="button"
-              aria-pressed={i === floor}
-              onClick={() => setFloor(i)}
-              className="min-h-11 rounded-full border border-line-strong bg-surface px-4 text-base font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
-            >
-              {fl.name}
-            </button>
-          ))}
-        </div>
-        <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-3">
-          {f?.rooms.map((r) => (
-            <div key={r.name} className="rounded-card border border-line bg-surface p-3">
-              <b className="block font-display text-lg">{r.name}</b>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {(r.beds ?? []).map((b) => {
-                  const on = bed?.id === b.id;
-                  return (
-                    <button
-                      key={b.id}
-                      type="button"
-                      disabled={b.taken}
-                      aria-pressed={b.taken ? undefined : on}
-                      aria-label={`Room ${r.name}, bed ${b.label}${b.taken ? ', taken' : ''}`}
-                      onClick={() => setBed({ id: b.id, label: `${r.name}-${b.label}` })}
-                      className="flex min-h-11 min-w-11 flex-col items-center justify-center rounded-md border border-line-strong bg-surface px-2 text-base font-bold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white disabled:border-dashed disabled:bg-surface-2 disabled:text-ink-faint"
-                    >
-                      {b.label}
-                      {b.taken && <small className="text-[0.65rem] font-normal">taken</small>}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-        {bed && (
-          <p className="rounded-card bg-ok-tint p-3 text-base font-semibold text-ok">
-            ✓ Room {bed.label}
+      {view.floors && (
+        <section hidden={step !== 0} className="space-y-4">
+          <h1 className="text-[1.75rem] font-bold leading-tight">Where do you stay?</h1>
+          <p className="text-base text-ink-muted">
+            Pick your room, then your bed. Ask your roommate if you’re not sure which bed is A or B.
           </p>
-        )}
-        <FormError message={fe?.bedId} />
-      </section>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Floor">
+            {view.floors.map((fl, i) => (
+              <button
+                key={fl.name}
+                type="button"
+                aria-pressed={i === floor}
+                onClick={() => setFloor(i)}
+                className="min-h-11 rounded-full border border-line-strong bg-surface px-4 text-base font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
+              >
+                {fl.name}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-3">
+            {f?.rooms.map((r) => (
+              <div key={r.name} className="rounded-card border border-line bg-surface p-3">
+                <b className="block font-display text-lg">{r.name}</b>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {(r.beds ?? []).map((b) => {
+                    const on = bed?.id === b.id;
+                    return (
+                      <button
+                        key={b.id}
+                        type="button"
+                        disabled={b.taken}
+                        aria-pressed={b.taken ? undefined : on}
+                        aria-label={`Room ${r.name}, bed ${b.label}${b.taken ? ', taken' : ''}`}
+                        onClick={() => setBed({ id: b.id, label: `${r.name}-${b.label}` })}
+                        className="flex min-h-11 min-w-11 flex-col items-center justify-center rounded-md border border-line-strong bg-surface px-2 text-base font-bold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white disabled:border-dashed disabled:bg-surface-2 disabled:text-ink-faint"
+                      >
+                        {b.label}
+                        {b.taken && <small className="text-[0.65rem] font-normal">taken</small>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+          {bed && (
+            <p className="rounded-card bg-ok-tint p-3 text-base font-semibold text-ok">
+              ✓ Room {bed.label}
+            </p>
+          )}
+          <FormError message={fe?.bedId} />
+        </section>
+      )}
 
       <section hidden={step !== 1} className="space-y-4">
         <h1 className="text-[1.75rem] font-bold leading-tight">About you</h1>
@@ -173,6 +193,7 @@ export function ResidentForm({
           autoComplete="tel-national"
           leading="+91"
           placeholder="98765 43210"
+          defaultValue={defaultPhone.replace(/^\+91/, '')}
           error={fe?.phone}
         />
         <TextField
@@ -276,7 +297,7 @@ export function ResidentForm({
 
       <FormError message={stepError ?? (state && !state.ok && !fe ? state.error.message : null)} />
       <div className="flex gap-2">
-        {step > 0 && (
+        {step > firstStep && (
           <SecondaryButton
             type="button"
             onClick={() => setStep((s) => s - 1)}
@@ -286,7 +307,7 @@ export function ResidentForm({
           </SecondaryButton>
         )}
         <PrimaryButton type="submit" disabled={pending} className="flex-1">
-          {step < STEPS.length - 1 ? 'Continue' : pending ? 'Sending…' : 'Send to my warden'}
+          {step < STEPS.length - 1 ? 'Continue' : pending ? 'Sending…' : submitLabel}
         </PrimaryButton>
       </div>
     </form>

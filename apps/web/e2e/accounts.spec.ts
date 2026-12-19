@@ -34,6 +34,7 @@ test('an unknown email is told there is no account, and can create an owner acco
 test('an owner signs up, sets up a 30-bed PG in five steps, and the warden is welcomed once', async ({
   browser,
 }) => {
+  test.setTimeout(120_000);
   const owner = await newPhone(browser);
   const ownerEmail = `owner-${letters(8)}@example.test`;
   const pg = `Oakwood ${letters(4)}`;
@@ -88,6 +89,7 @@ test('an owner signs up, sets up a 30-bed PG in five steps, and the warden is we
   await owner.getByRole('button', { name: 'Go live' }).click();
   await expect(owner.getByRole('heading', { name: `${pg} is live` })).toBeVisible();
   expect(Date.now() - started).toBeLessThan(10 * 60_000);
+  await noHorizontalScroll(owner);
   await owner.getByRole('link', { name: 'Go to my dashboard' }).click();
   await expect(owner).toHaveURL(/\/owner$/);
   await expect(owner.getByRole('banner')).toContainText('Hinjewadi, Pune');

@@ -114,7 +114,7 @@ export async function verifyCode(_prev: LoginState, form: FormData): Promise<Log
   redirect(form.get('intent') === 'owner' ? '/welcome?as=owner' : '/');
 }
 
-const RESIDENTS_NEXT = /^\/r\/[A-Za-z0-9_-]{43}(\?step=form)?$/;
+const RESIDENTS_NEXT = /^\/[rj]\/[A-Za-z0-9_-]{43}(\?step=form)?$/;
 
 export async function signOut(form?: FormData): Promise<void> {
   const supabase = await createClient();

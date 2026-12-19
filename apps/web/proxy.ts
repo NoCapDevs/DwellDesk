@@ -39,6 +39,7 @@ export const config = {
     '/setup',
     '/setup/:path*',
     '/r/:path*',
+    '/j/:path*',
     '/owner/:path*',
     '/warden/:path*',
   ],

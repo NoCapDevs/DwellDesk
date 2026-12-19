@@ -9,6 +9,7 @@ import { findDueBills } from '@/lib/rent';
 import { loadRentView } from '@/lib/rent-view';
 import { requireOwner } from '@/lib/session';
 import { loadResidentsWeek } from '@/lib/residents-week';
+import { loadRateDecisions } from '@/lib/rate-decisions';
 import { ResidentsWeekCard } from '@/components/ResidentsWeekCard';
 import { createClient } from '@/lib/supabase/server';
 
@@ -166,7 +167,10 @@ export default async function OwnerHome() {
       .eq('status', 'pending'),
     supabase.rpc('id_deletion_due', { p_property_id: ctx.current.id }),
   ]);
-  const week = await loadResidentsWeek(supabase, ctx.current.id);
+  const [week, rates] = await Promise.all([
+    loadResidentsWeek(supabase, ctx.current.id),
+    loadRateDecisions(supabase, ctx.current.id),
+  ]);
   const { rooms, beds } = countBeds(floors);
   const counts = countBoard(board);
   const soon = addDays(today, 30);
@@ -216,6 +220,15 @@ export default async function OwnerHome() {
       href: '/owner/approvals',
       tone: 'attention',
       pill: 'Approve',
+    });
+  }
+  for (const d of rates) {
+    todos.push({
+      title: `Approve rate: ${d.name}, Room ${d.bed}`,
+      hint: `${d.askedBy} set ₹${d.offered.toLocaleString('en-IN')}${d.standard ? ` (standard ₹${d.standard.toLocaleString('en-IN')})` : ''}`,
+      href: '/owner/approvals',
+      tone: 'attention',
+      pill: 'Decide',
     });
   }
   if (rent.pending.length > 0) {

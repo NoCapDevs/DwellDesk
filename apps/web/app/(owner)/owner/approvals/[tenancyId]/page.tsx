@@ -8,6 +8,7 @@ import { prepareReminders } from '@/app/(owner)/owner/rent/actions';
 import { ApproveForm, AskAgainForm, CancelForm, ViewIdButton } from '@/components/Approval';
 import { RemindButton } from '@/components/Reminders';
 import { loadApplication } from '@/lib/approvals';
+import { businessToday } from '@/lib/bed-board';
 import { idTypeLabel } from '@/lib/joining';
 import { requireOwner } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
@@ -109,16 +110,21 @@ export default async function ApplicationPage({
           <CancelForm tenancyId={a.tenancyId} action={cancelApplication} />
         </>
       ) : a.status === 'active' ? (
-        <Card className="space-y-3">
-          <p className="text-lg font-bold">Approved</p>
-          <p className="text-base">Send them their page for rent and complaints.</p>
-          <RemindButton
-            tenancyIds={[a.tenancyId]}
-            prepare={prepareReminders}
-            label="Send their page on WhatsApp"
-            primary
-          />
-        </Card>
+        <>
+          <Card className="space-y-3">
+            <p className="text-lg font-bold">On DwellDesk</p>
+            <p className="text-base">Send them their page for rent and complaints.</p>
+            <RemindButton
+              tenancyIds={[a.tenancyId]}
+              prepare={prepareReminders}
+              label="Send their page on WhatsApp"
+              primary
+            />
+          </Card>
+          {a.joinDate > businessToday() && (
+            <CancelForm tenancyId={a.tenancyId} action={cancelApplication} />
+          )}
+        </>
       ) : (
         <Card>
           <p className="text-base">This booking was cancelled.</p>

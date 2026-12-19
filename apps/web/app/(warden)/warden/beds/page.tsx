@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { Card } from '@dwelldesk/ui';
 import { BedBoard } from '@/components/BedBoard';
-import { businessToday, loadBoard, loadTenantDetails } from '@/lib/bed-board';
+import { businessToday, loadBoard, loadLinkInfo, loadTenantDetails } from '@/lib/bed-board';
 import { requireWarden } from '@/lib/session';
-import { createInvite } from '@/lib/joining-actions';
+import { createBedLink, stopBedLink } from '@/lib/joining-actions';
 import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: 'Rooms' };
@@ -22,6 +22,7 @@ export default async function WardenBedsPage() {
   const today = businessToday();
   const floors = await loadBoard(supabase, ctx.current.id);
   const details = await loadTenantDetails(supabase, floors, false, today);
+  const linkInfo = await loadLinkInfo(supabase, ctx.current.id, false);
 
   return (
     <div className="space-y-4">
@@ -30,8 +31,10 @@ export default async function WardenBedsPage() {
         floors={floors}
         today={today}
         details={details}
-        invite={createInvite}
-        pgName={ctx.orgName}
+        invite={createBedLink}
+        stopLink={stopBedLink}
+        linkInfo={linkInfo}
+        pgName={ctx.current.name}
       />
     </div>
   );
