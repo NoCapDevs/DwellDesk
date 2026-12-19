@@ -160,11 +160,17 @@ Tell Claude each answer; it gets recorded and built.
 - [ ] An **uptime monitor** pinging the live address every few minutes.
 - [ ] A **restore drill** on staging once on Pro: restore a backup and check the app works.
 
-## K. SMS (only if phone sign-in comes back)
+## K. SMS and WhatsApp (new plan, 18 Dec)
+
+Residents sign in with their mobile number or email. Until SMS is live they use email.
 
 - [ ] DLT registration: sender ID and the sign-in message template.
 - [ ] An Indian SMS provider account; then Claude wires it in
       ([supabase-hosted.md](supabase-hosted.md) step 5b).
+- [ ] **WhatsApp Business account verification** started (Meta Business Manager), for the
+      alerts with quick buttons (roadmap 1.15). Verification can take days to weeks.
+- [ ] Choose how WhatsApp is sent: Meta's Cloud API directly, or a provider such as Gupshup
+      or Interakt. Tell Claude which.
 
 ## L. Timing checks and launch (pilot target 25 Jan 2027)
 

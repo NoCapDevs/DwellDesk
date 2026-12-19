@@ -24,20 +24,24 @@ DwellDesk is a simple, mobile-first web app that runs the monthly cycle of an In
 ## Differentiators
 
 1. **Only what's necessary.** Every feature must pass: "does an owner need this in month one?" Fewer screens, each action in a few taps.
-2. **No app for tenants.** A personal link opens a fast mobile web page.
+2. **No app to install.** Residents join through a link and use a fast mobile web page, signed in with a code.
 3. **Owner owns the data.** Strict isolation between businesses, wardens see only what they need, every ID view is logged, nothing is sold or shared.
 4. **Money is exact.** Every rupee is traceable from charge to payment to receipt.
 
 ## Core features (Phase 1)
 
-1. Property setup: buildings, floors, rooms, beds; import existing tenants
-2. Tenant onboarding by WhatsApp link, ID upload, consent, owner approval
-3. Monthly invoices, pro-rata first month, one-off charges
-4. Payments: UPI link to owner's UPI ID, tenant submits UPI reference, warden records cash, owner confirms, receipts
-5. Bed board (vacant / reserved / occupied / on notice / blocked) and overdue list
-6. Complaints with status
-7. Notice, lock-in check, deposit settlement, move-out
-8. Owner home: today's to-dos and month's collection
+1. Sign in and create an account; one owner account can hold many PGs; wardens added by email
+2. PG setup in five steps (rooms, beds, standard rent per sharing type), then go live
+3. Existing residents join through one residents' link; staff fill rent and deposit, confirm, and the owner locks the list
+4. New residents join through a bed link with fixed terms, ID photo and consent; a rent different from the standard goes to the owner
+5. Desk QR enquiries, and "Fill this bed" when someone gives notice (opted-in enquiries and referrals only)
+6. Monthly bills, pro-rata first month, one-off charges
+7. Payments: UPI link to the owner's UPI ID, resident submits the UPI reference, warden records cash, owner confirms, receipts
+8. Bed board (vacant / reserved / occupied / on notice / blocked) and overdue list
+9. Complaints with status
+10. Notice, lock-in check, deposit settlement, move-out
+11. WhatsApp alerts with quick buttons that update the same records as the website
+12. Owner home: decisions waiting, the month's collection, beds opening
 
 Later phases are in `roadmap.md`.
 
@@ -70,30 +74,34 @@ Later phases are in `roadmap.md`.
 
 | Term | Meaning |
 |---|---|
-| Organization (org) | One PG business; the isolation boundary |
-| Property | A building |
+| Organization (org) | One owner account; the isolation boundary. Holds one or more PGs |
+| Property | One PG (shown as "PG" on screen) |
 | Bed | The unit that is rented |
-| Tenancy | One tenant's stay, from joining to move-out |
+| Tenant / resident | A person staying at the PG (screens say "resident") |
+| Tenancy | One resident's stay, from joining to move-out |
 | Bed assignment | A tenancy on a specific bed for a date range (status reserved or active) |
 | Tenancy term | The rent and add-ons agreed from a date |
 | Invoice / invoice line | A bill for a period / one charge or credit on it |
 | Payment / allocation | Money received / the part of it applied to an invoice line |
 | Deposit ledger | Movements of the security deposit (received, deduction, refund, forfeit) |
-| Joining link (invite) | One-time link for a vacant bed that starts onboarding |
-| Tenant link | A tenant's personal page link for rent and complaints |
+| Joining link (invite) | One-time link for a vacant bed with fixed terms, held for 48 hours |
+| Residents' link | One link per PG for existing residents during the switch-over week |
+| Enquiry | Someone interested in a bed, from the desk QR |
+| Resident page | A resident's own page for rent, receipts, complaints and notice |
 | Rush window | 25th to 5th of each month, when most move-ins and payments happen |
 
 ## Business model
 
-SaaS per PG: ₹699 (onboarding, payments, complaints), ₹1,299 (+ operations), ₹1,899 (complete, incl. insights and AI later), plus GST and a ₹5,000–10,000 one-time setup fee. Owners pre-commit, then get a 1-month free trial. Pricing is a hypothesis; keep plan gating configurable.
+A flat monthly price per PG in size tiers (for example up to 50 beds, 50–150, 150+), plus GST. Tiers and prices are still open; keep plan gating configurable. A success fee for filled beds may come in Phase 2.
 
 ## Success measures for the pilot
 
 - Pilot owners run the February rent cycle (25 Jan – 5 Feb 2027) in DwellDesk.
-- A 30-bed property is set up, existing tenants included, in under 30 minutes.
+- A 30-bed PG goes live in under 10 minutes on a phone.
+- A 60-bed PG's existing residents are confirmed and locked within one week, with under 15 minutes of the owner's own time.
 - A new tenant finishes onboarding in under 3 minutes.
 - At least 3 owners agree to pay after the trial.
 
 ## Non-goals
 
-Payment gateway or auto-reconciliation (Phase 1.1) · WhatsApp Business API (1.1) · AI assistant (Phase 2) · native apps · Aadhaar e-KYC / OCR · mess inventory · biometric or lock hardware · visitor passes · accounting/GST filing · marketplace or lead reselling · Hindi (Phase 2).
+Payment gateway or auto-reconciliation (Phase 1.1) · AI assistant and voice notes (Phase 2) · ID photos over WhatsApp · public PG search (Phase 1.1) · native apps · Aadhaar e-KYC / OCR · mess inventory · biometric or lock hardware · visitor passes · accounting/GST filing · marketplace or lead reselling · Hindi (Phase 2).

@@ -1,0 +1,2066 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DwellDesk · Interactive prototype (Design Lock V4)</title>
+<meta name="description" content="Isolated, interactive UI prototype for DwellDesk. Fictional demo data; all actions are simulated.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%2316181D'/%3E%3Crect x='14' y='16' width='7' height='22' rx='1.5' fill='%23FBF8F3'/%3E%3Crect x='27' y='16' width='7' height='22' rx='1.5' fill='%23FBF8F3'/%3E%3Crect x='11' y='10' width='26' height='4.5' rx='2' fill='%23F27438'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* ===== Design tokens ===== */
+:root{
+  /* colour: neutrals dominate */
+  --bg:#FBF8F3; --surface:#FFFFFF; --surface-2:#F4EFE7; --line:#E8E1D6; --line-2:#D9D0C2;
+  --ink:#16181D; --ink-2:#65605A; --ink-3:#8A8378;
+  /* meaning */
+  --primary:#C4501A;          /* terracotta, AA on white for text/buttons */
+  --primary-hi:#F27438;       /* terracotta highlight (illustration, focus) */
+  --primary-tint:#FDE7DA;
+  --ok:#1F6B47;  --ok-tint:#DDF4EF;  --mint:#9CE0D8; --sage:#2F855A;
+  --due:#A8410F; --due-tint:#FDE3D5;
+  --notice:#7A5600; --notice-tint:#FDF1CC; --mustard:#F6C343;
+  --info:#4350D6; --info-tint:#E7E9FD; --cobalt:#5865F2;
+  --danger:#B42318;
+  /* type */
+  --f-ui:"Plus Jakarta Sans",system-ui,sans-serif;
+  --f-display:"Space Grotesk","Plus Jakarta Sans",sans-serif;
+  --t-xs:12px; --t-sm:14px; --t-md:16px; --t-lg:18px; --t-xl:22px; --t-2xl:28px; --t-3xl:36px;
+  /* space, radius, shadow, motion */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+  --r-sm:6px; --r-md:10px; --r-lg:14px; --r-pill:999px;
+  --shadow-sheet:0 -8px 32px rgba(22,24,29,.14);
+  --shadow-pop:0 8px 24px rgba(22,24,29,.12);
+  --ease:cubic-bezier(.2,.7,.2,1); --dur-1:120ms; --dur-2:220ms; --dur-3:320ms;
+}
+@media (prefers-reduced-motion: reduce){ :root{ --dur-1:0ms; --dur-2:0ms; --dur-3:0ms; } }
+
+/* ===== Base ===== */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:400 var(--t-md)/1.5 var(--f-ui);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--f-display);margin:0;letter-spacing:-.01em;line-height:1.2}
+h1{font-size:var(--t-2xl);font-weight:700} h2{font-size:var(--t-xl);font-weight:700} h3{font-size:var(--t-lg);font-weight:600}
+p{margin:0}
+a{color:var(--primary)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--primary-hi);outline-offset:2px;border-radius:6px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.muted{color:var(--ink-2)} .small{font-size:var(--t-sm)} .xs{font-size:var(--t-xs)}
+.num{font-family:var(--f-display);font-variant-numeric:tabular-nums}
+.stack{display:flex;flex-direction:column;gap:var(--s3)} .stack-lg{display:flex;flex-direction:column;gap:var(--s5)}
+.row{display:flex;align-items:center;gap:var(--s3)} .between{justify-content:space-between} .wrap{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.eyebrow{font:600 var(--t-xs)/1 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.icon{width:20px;height:20px;flex:none}
+
+/* ===== Layout shell ===== */
+.shell{min-height:100%;display:flex}
+.side{display:none}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:100vh}
+.topbar{position:sticky;top:0;z-index:10;background:rgba(251,248,243,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:var(--s3) var(--s4);display:flex;align-items:center;gap:var(--s3)}
+.content{width:100%;max-width:1120px;margin:0 auto;padding:var(--s4) var(--s4) 112px}
+.page-enter{animation:pageIn var(--dur-3) var(--ease)}
+@keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.navbtn{flex:1;min-height:56px;background:none;border:0;border-radius:var(--r-md);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:var(--t-xs);font-weight:600;color:var(--ink-3);cursor:pointer;text-decoration:none}
+.navbtn[aria-current="page"]{color:var(--ink)}
+.navbtn[aria-current="page"] .icon{color:var(--primary)}
+.demo-flag{font-size:var(--t-xs);font-weight:600;color:var(--info);background:var(--info-tint);border-radius:var(--r-pill);padding:3px 10px;white-space:nowrap}
+
+@media (min-width:900px){
+  .side{display:flex;flex-direction:column;gap:var(--s2);width:248px;flex:none;position:sticky;top:0;height:100vh;padding:var(--s5) var(--s4);border-right:1px solid var(--line);background:var(--bg)}
+  .side .navbtn{flex:none;flex-direction:row;justify-content:flex-start;gap:var(--s3);font-size:var(--t-md);padding:0 var(--s3);min-height:44px;color:var(--ink-2)}
+  .side .navbtn[aria-current="page"]{background:var(--surface-2);color:var(--ink)}
+  .bottomnav{display:none}
+  .content{padding:var(--s6) var(--s6) var(--s7)}
+  .topbar{padding:var(--s3) var(--s6)}
+}
+
+/* ===== Components ===== */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s4)}
+.card.flat{background:var(--surface-2);border-color:transparent}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);margin:var(--s2) 0 var(--s1)}
+.grid-2{display:grid;gap:var(--s4)}
+@media (min-width:900px){.grid-2{grid-template-columns:1fr 1fr}.grid-2 .span-2{grid-column:1 / -1}}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:44px;padding:0 var(--s4);border-radius:var(--r-md);border:1px solid transparent;font-weight:600;font-size:var(--t-md);cursor:pointer;text-decoration:none;transition:transform var(--dur-1) var(--ease),background var(--dur-1)}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:#AE4614}
+.btn-secondary{background:var(--surface);color:var(--ink);border-color:var(--line-2)}
+.btn-secondary:hover{background:var(--surface-2)}
+.btn-ghost{background:none;color:var(--ink-2)}
+.btn-ghost:hover{background:var(--surface-2);color:var(--ink)}
+.btn-sm{min-height:36px;padding:0 var(--s3);font-size:var(--t-sm)}
+.btn-block{width:100%}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.iconbtn{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--ink)}
+
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 var(--s3);border-radius:var(--r-pill);border:1px solid var(--line-2);background:var(--surface);font-size:var(--t-sm);font-weight:600;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chips{display:flex;gap:var(--s2);overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-xs);font-weight:700;padding:3px 8px;border-radius:var(--r-pill);white-space:nowrap}
+.b-paid{background:var(--ok-tint);color:var(--ok)} .b-due{background:var(--due-tint);color:var(--due)}
+.b-notice{background:var(--notice-tint);color:var(--notice)} .b-vacant{background:var(--surface-2);color:var(--ink-2)}
+.b-info{background:var(--info-tint);color:var(--info)} .b-maint{background:#ECE8E1;color:#4A453E}
+
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.li:last-child{border-bottom:0}
+.li-btn{width:100%;background:none;border:0;text-align:left;cursor:pointer;border-radius:var(--r-md)}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font:700 var(--t-sm) var(--f-display);flex:none;color:var(--ink)}
+
+.field{display:flex;flex-direction:column;gap:6px;font-size:var(--t-sm);font-weight:600}
+.field small{font-weight:400;color:var(--ink-2)}
+.input,select.input,textarea.input{min-height:48px;padding:10px 12px;border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--surface);font-size:var(--t-md);font-weight:400;width:100%}
+.input:focus{border-color:var(--ink);outline:none;box-shadow:0 0 0 3px rgba(242,116,56,.25)}
+
+.bar{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden;display:flex}
+.bar > span{height:100%;display:block;transition:width var(--dur-3) var(--ease)}
+
+.kpi{font:700 var(--t-3xl)/1 var(--f-display);letter-spacing:-.02em}
+
+/* toast + sheet */
+.toast-wrap{position:fixed;left:0;right:0;bottom:84px;display:flex;justify-content:center;z-index:60;pointer-events:none;padding:0 var(--s4)}
+.toast{pointer-events:auto;background:var(--ink);color:#fff;border-radius:var(--r-md);padding:12px 16px;font-size:var(--t-sm);font-weight:500;display:flex;gap:var(--s2);align-items:center;max-width:480px;box-shadow:var(--shadow-pop);animation:toastIn var(--dur-2) var(--ease)}
+.toast .tag{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--mint);text-transform:uppercase}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (min-width:900px){.toast-wrap{bottom:24px}}
+.scrim{position:fixed;inset:0;background:rgba(22,24,29,.42);z-index:40;animation:fade var(--dur-2) ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--bg);border-radius:20px 20px 0 0;max-height:88vh;overflow-y:auto;padding:var(--s2) var(--s4) var(--s5);box-shadow:var(--shadow-sheet);animation:sheetUp var(--dur-3) var(--ease)}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line-2);margin:4px auto var(--s3)}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+@media (min-width:900px){
+  .sheet{left:auto;top:0;width:460px;max-height:none;border-radius:0;padding:var(--s5);animation:drawerIn var(--dur-3) var(--ease)}
+  .sheet .grab{display:none}
+  @keyframes drawerIn{from{transform:translateX(40px);opacity:.6}to{transform:none;opacity:1}}
+}
+
+/* ===== Rooms page ===== */
+.floor-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s2)}
+.stat{display:flex;flex-direction:column;gap:2px}
+.stat b{font:700 var(--t-xl)/1.1 var(--f-display)}
+.stat span{font-size:var(--t-xs);color:var(--ink-2);font-weight:600}
+.wing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}
+@media (min-width:640px){.wing{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1100px){.wing{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.corridor{display:flex;align-items:center;gap:var(--s3);color:var(--ink-3);font-size:var(--t-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin:var(--s3) 0}
+.corridor::before,.corridor::after{content:"";flex:1;border-top:2px dashed var(--line-2)}
+.room{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s3);text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:var(--s2);transition:opacity var(--dur-2),border-color var(--dur-1),transform var(--dur-1)}
+.room:hover{border-color:var(--ink-3)}
+.room:active{transform:scale(.98)}
+.room.dim{opacity:.3}
+.room .no{font:700 var(--t-lg)/1 var(--f-display)}
+.beds{display:flex;gap:6px}
+.pip{width:30px;height:36px;border-radius:7px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;font:700 11px/1 var(--f-display);position:relative}
+.pip::before{content:"";position:absolute;top:5px;left:6px;right:6px;height:5px;border-radius:2px;background:currentColor;opacity:.35}
+.p-paid{background:var(--mint);color:#0E4D3A}
+.p-due{background:var(--primary-hi);color:#3D1504}
+.p-notice{background:var(--mustard);color:#3D2B00}
+.p-vacant{background:var(--surface);color:var(--ink-3);border:1.5px dashed var(--line-2)}
+.p-reserved{background:var(--info-tint);color:var(--info);border:1.5px solid var(--cobalt)}
+.p-maint{background:repeating-linear-gradient(135deg,#E2DCD2 0 4px,#F4EFE7 4px 8px);color:#4A453E}
+.legend{display:flex;flex-wrap:wrap;gap:var(--s3);font-size:var(--t-xs);color:var(--ink-2);font-weight:600}
+.legend i{display:inline-block;width:12px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+
+/* leads */
+.pipeline{display:flex;gap:var(--s3);overflow-x:auto;padding-bottom:var(--s3);scroll-snap-type:x mandatory}
+.stage{flex:0 0 78%;max-width:300px;scroll-snap-align:start;background:var(--surface-2);border-radius:var(--r-lg);padding:var(--s3);display:flex;flex-direction:column;gap:var(--s2);min-height:180px}
+@media (min-width:900px){.stage{flex:0 0 230px}}
+.lead{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s3);text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:4px;width:100%}
+
+/* stepper */
+.steps{display:flex;gap:6px}
+.steps span{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.steps span.on{background:var(--primary)}
+
+/* boarding pass */
+.pass{background:var(--ink);color:#fff;border-radius:18px;overflow:hidden;position:relative}
+.pass-top{padding:var(--s4) var(--s4) var(--s3)}
+.pass-cut{position:relative;height:20px}
+.pass-cut::before{content:"";position:absolute;left:16px;right:16px;top:9px;border-top:2px dashed rgba(255,255,255,.25)}
+.pass-cut i{position:absolute;top:0;width:20px;height:20px;border-radius:50%;background:var(--bg)}
+.pass-cut i:first-child{left:-10px} .pass-cut i:last-child{right:-10px}
+.pass-bottom{padding:var(--s3) var(--s4) var(--s4);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3)}
+.pass label{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#B9B3AA;font-weight:600}
+.pass b{font:700 var(--t-lg)/1.2 var(--f-display)}
+
+/* otp */
+.otp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--s2)}
+.otp input{text-align:center;font:700 var(--t-xl) var(--f-display);min-height:56px;padding:0}
+
+/* login */
+.auth{min-height:100vh;display:grid;grid-template-rows:auto 1fr}
+@media (min-width:900px){.auth{grid-template-columns:1.1fr 1fr;grid-template-rows:none}}
+.auth-art{background:var(--surface-2);display:flex;flex-direction:column;justify-content:space-between;padding:var(--s5);gap:var(--s4)}
+.auth-form{display:flex;flex-direction:column;justify-content:center;padding:var(--s5) var(--s4) var(--s6);max-width:460px;width:100%;margin:0 auto}
+
+/* brand page */
+.logo-tile{display:flex;flex-direction:column;gap:var(--s3)}
+.logo-tile .stage-box{background:var(--surface-2);border-radius:var(--r-lg);padding:var(--s5);display:flex;align-items:center;justify-content:center;gap:var(--s5);min-height:150px}
+.swatch{display:flex;flex-direction:column;gap:6px;font-size:var(--t-xs)}
+.swatch i{display:block;height:48px;border-radius:var(--r-md);border:1px solid rgba(0,0,0,.06)}
+
+/* wordmark: one font, one tweak (terracotta lintel over "ll") */
+.wordmark{font-family:var(--f-display);font-weight:700;line-height:1;letter-spacing:-.045em;color:var(--ink);white-space:nowrap;display:inline-block}
+.wordmark .ll{position:relative;display:inline-block;padding:0 .02em}
+.wordmark .ll::before{content:"";position:absolute;left:-.02em;right:-.02em;top:.06em;height:.11em;border-radius:.05em;background:var(--primary-hi)}
+
+/* helpers added */
+@media (min-width:900px){.mobile-only{display:none!important}}
+.chip:has(input:checked){background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip:has(input:focus-visible){outline:3px solid var(--primary-hi);outline-offset:2px}
+details > summary{min-height:28px}
+
+.card.li-btn{background:var(--surface);border:1px solid var(--line);padding:var(--s3) var(--s4)}
+.prop-name{display:inline-block;max-width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.topbar{flex-wrap:wrap}
+.topbar-place{flex:1;min-width:0}
+@media (max-width:899px){.topbar{row-gap:4px;padding-bottom:8px}.topbar-place{order:5;flex:0 0 100%}}
+@media (max-width:899px){
+  .toast-wrap{bottom:auto;top:68px}
+  .hide-mobile{display:none!important}
+}
+@media (min-width:900px){
+  .wing{grid-template-columns:repeat(var(--n,3),minmax(0,240px))}
+  .prop-name{max-width:none}
+}
+
+/* ===== residents' week: bed states ===== */
+.p-confirmed{background:var(--mint);color:#0E4D3A}
+.p-pending{background:var(--mustard);color:#3D2B00}
+.p-unclaimed{background:repeating-linear-gradient(135deg,#EFEAE2 0 5px,#F8F5F0 5px 10px);color:var(--ink-3);border:1.5px dashed var(--line-2)}
+.join-card{border:2px solid var(--ink);box-shadow:4px 4px 0 var(--mustard)}
+.sub-grid{display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.filled{display:grid;gap:6px;color:var(--ink-2)}
+.filled span{display:flex;gap:6px;align-items:center}
+.filled .icon{width:16px;height:16px;flex:none}
+.you-fill{background:var(--notice-tint);border-radius:var(--r-md,10px);padding:12px}
+.lock-card{background:var(--surface-2);border:0}
+.poster{border:2px solid var(--ink);border-radius:16px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:var(--surface)}
+
+/* ===== resident's link pages: energetic, still calm ===== */
+.tl{min-height:100vh;background:radial-gradient(circle at 10% 0%,#FFE7D6 0,transparent 40%),radial-gradient(circle at 100% 30%,#DDF4EF 0,transparent 35%),var(--bg)}
+.tl-wrap{max-width:560px;margin:0 auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:16px}
+.tl-pg{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+.tl-pg .icon{width:14px;height:14px}
+.tl-hero{position:relative;overflow:hidden;border-radius:24px;padding:22px 20px 0;background:linear-gradient(140deg,#F27438 0%,#F59A4C 55%,#F6C343 100%);color:#1B0E05;border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.tl-hero::before{content:"";position:absolute;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.18);right:-50px;top:-60px}
+.tl-hero h1{font:700 32px/1.05 var(--f-display);letter-spacing:-.02em;margin:10px 0 6px;position:relative}
+.tl-hero p{font-weight:500;position:relative;max-width:420px}
+.tl-hero-mint{background:linear-gradient(140deg,#9CE0D8 0%,#BDEBDF 50%,#F6E3A3 100%)}
+.tl-tag{display:inline-block;background:var(--ink);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;position:relative}
+.tl-key{display:flex;justify-content:center;margin-top:8px;position:relative}
+.tl-key svg{max-height:170px;width:auto}
+.tl-done{padding-bottom:24px}
+.tl-terms{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tl-terms span{display:block;font-size:12px;color:var(--ink-2);font-weight:600}
+.tl-terms b{font:700 17px var(--f-display)}
+.tl-big b{font-size:28px}.tl-big small{font-size:13px;color:var(--ink-2);font-weight:600;margin-left:2px}
+.tl-amen{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.tl-amen span{display:inline-flex;gap:4px;align-items:center;background:var(--ok-tint);color:var(--ok);font-size:13px;font-weight:600;border-radius:999px;padding:4px 10px}
+.tl-amen .icon{width:14px;height:14px}
+.tl-need{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.tl-need span{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:600;color:var(--ink-2)}
+.tl-need .icon{width:16px;height:16px}
+.tl-cta{min-height:56px;font-size:17px;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.tl-cta:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.tl-progress{display:flex;gap:6px}
+.tl-progress span{flex:1;display:flex;flex-direction:column;gap:6px}
+.tl-progress i{height:6px;border-radius:3px;background:var(--line)}
+.tl-progress .on i{background:var(--primary-hi)}.tl-progress .done i{background:var(--sage)}
+.tl-progress b{font-size:11px;font-weight:700;color:var(--ink-3)}.tl-progress .on b{color:var(--ink)}
+.tl-rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.tl-room{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.tl-room>b{font:700 18px var(--f-display)}
+.tl-bed{width:44px;height:48px;border-radius:10px;border:1.5px solid var(--line-2);background:var(--surface);font:700 15px var(--f-display);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
+.tl-bed.on{background:var(--primary-hi);border-color:var(--ink);color:#1B0E05;box-shadow:2px 2px 0 var(--ink)}
+.tl-bed:disabled{background:repeating-linear-gradient(135deg,#EFEAE2 0 4px,#F8F5F0 4px 8px);color:var(--ink-3);cursor:not-allowed}
+.tl-bed small{font:600 9px var(--f-body,inherit)}
+.tl-upload{border-style:dashed;padding:28px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.tl-done{padding-bottom:0}
+.trolley .swing{transform-box:view-box;transform-origin:200px 62px;animation:swing 3.2s ease-in-out infinite}
+.trolley .twinkle{animation:twinkle 3.2s ease-in-out infinite}
+@keyframes swing{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(6deg)}}
+@keyframes twinkle{0%,100%{opacity:.15}50%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.trolley .swing,.trolley .twinkle{animation:none}}
+
+</style>
+</head>
+<body>
+<!-- DwellDesk prototype. Isolated: no backend, no network calls beyond fonts. All data is fictional and every action is simulated. -->
+<div id="app"></div>
+<div id="overlay"></div>
+<div id="toast" class="toast-wrap" aria-live="polite"></div>
+<script>
+"use strict";
+/* ===== Brand: logo, icons, illustrations (reused everywhere, defined once) ===== */
+const C = { ink:'#16181D', cream:'#F4EFE7', paper:'#FBF8F3', terra:'#F27438', mint:'#9CE0D8', sage:'#2F855A', mustard:'#F6C343', cobalt:'#5865F2', line:'#D9D0C2' };
+
+/* Earlier symbol explorations (not used since the wordmark-only decision). Direction A: "Threshold D" — a D whose counter is an open doorway standing on the baseline */
+function logoMark(size = 36, title = 'DwellDesk') {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" role="img" aria-label="${title}">
+    <rect width="48" height="48" rx="12" fill="${C.ink}"/>
+    <path d="M13 10h11a14 14 0 0 1 0 28H13z" fill="${C.paper}"/>
+    <rect x="18.5" y="20" width="7" height="18" rx="1" fill="${C.terra}"/>
+  </svg>`;
+}
+/* Direction B: "Two rooms" — two plan rooms sharing a wall, a doorway gap between them */
+function logoB(size = 64) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" role="img" aria-label="Direction B">
+    <rect width="48" height="48" rx="12" fill="${C.ink}"/>
+    <path d="M10 12h13v8M23 28v8H10V12" fill="none" stroke="${C.paper}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M27 12h11v24H27v-8M27 12v8" fill="none" stroke="${C.terra}" stroke-width="4" stroke-linejoin="round"/>
+  </svg>`;
+}
+/* Direction C: "Open door" — a frame with the door panel swung open in perspective */
+function logoC(size = 64) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" role="img" aria-label="Direction C">
+    <rect width="48" height="48" rx="12" fill="${C.ink}"/>
+    <rect x="14" y="10" width="20" height="28" rx="1.5" fill="none" stroke="${C.paper}" stroke-width="3"/>
+    <path d="M14 10l11 4v28l-11-4z" fill="${C.terra}"/>
+  </svg>`;
+}
+/* Final brand mark (14 Dec): one typeface, one tweak — a terracotta lintel over "ll" makes a doorway. No separate symbol. */
+function wordmark(size = 32, color = '') {
+  return `<span class="wordmark" style="font-size:${Math.round(size * 0.78)}px${color ? `;color:${color}` : ''}" role="img" aria-label="DwellDesk">dwe<span class="ll">ll</span>desk</span>`;
+}
+
+/* Icons: 24px stroke set */
+const ICON_PATHS = {
+  home: '<path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z"/>',
+  rooms: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+  leads: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+  setup: '<path d="M12 3l8 4.5-8 4.5-8-4.5z"/><path d="M4 12l8 4.5 8-4.5M4 16.5l8 4.5 8-4.5"/>',
+  today: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  rupee: '<path d="M7 5h10M7 9h10M13 19L7 13h3a4 4 0 0 0 0-8"/>',
+  wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z"/>',
+  log: '<path d="M8 4h8l4 4v12H4V4z"/><path d="M8 12h8M8 16h5"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  chevDown: '<path d="M6 9l6 6 6-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  ask: '<path d="M4 5h16v11H9l-5 4z"/><path d="M10 9.2a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9M12 13.5h.01"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20h4"/>',
+  door: '<path d="M6 20V4h12v16"/><path d="M4 20h16M14 12h.01"/>',
+  logout: '<path d="M10 5H5v14h5M14 8l4 4-4 4M18 12H9"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  megaphone: '<path d="M4 10v4h3l7 4V6l-7 4z"/><path d="M18 9a4 4 0 0 1 0 6"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  upload: '<path d="M12 16V5M7 10l5-5 5 5M5 19h14"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+};
+function icon(name, cls = 'icon') {
+  return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
+}
+
+/* ===== Illustrations: flat vector, ink outlines 1.5px, limited palette ===== */
+const OL = `stroke="${C.ink}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"`;
+
+/* Login: a common room — arched window, sofa, guitar, plant */
+function artCommonRoom() {
+  return `<svg viewBox="0 0 360 240" width="100%" role="img" aria-label="Illustration of a hostel common room with a sofa, guitar and plant">
+    <rect x="0" y="196" width="360" height="44" fill="${C.cream}"/>
+    <path d="M0 196h360" ${OL}/>
+    <path d="M44 196V92a44 44 0 0 1 88 0v104" fill="${C.mint}" ${OL}/>
+    <path d="M88 48v148M44 132h88" ${OL}/>
+    <rect x="168" y="66" width="72" height="8" rx="2" fill="${C.paper}" ${OL}/>
+    <rect x="174" y="44" width="10" height="22" fill="${C.cobalt}" ${OL}/><rect x="186" y="48" width="9" height="18" fill="${C.mustard}" ${OL}/><rect x="197" y="40" width="11" height="26" fill="${C.paper}" ${OL}/>
+    <path d="M222 66c0-9 4-15 10-15s8 6 8 15" fill="${C.sage}" ${OL}/>
+    <rect x="150" y="146" width="150" height="40" rx="10" fill="${C.terra}" ${OL}/>
+    <rect x="160" y="122" width="130" height="34" rx="10" fill="${C.terra}" ${OL}/>
+    <rect x="142" y="140" width="22" height="46" rx="8" fill="${C.terra}" ${OL}/>
+    <rect x="286" y="140" width="22" height="46" rx="8" fill="${C.terra}" ${OL}/>
+    <path d="M160 186v10M290 186v10" ${OL}/>
+    <rect x="188" y="128" width="30" height="22" rx="5" fill="${C.mustard}" ${OL}/>
+    <g transform="rotate(-14 330 150)">
+      <rect x="326" y="70" width="8" height="70" rx="2" fill="${C.paper}" ${OL}/>
+      <circle cx="330" cy="160" r="20" fill="${C.mustard}" ${OL}/><circle cx="330" cy="140" r="14" fill="${C.mustard}" ${OL}/>
+      <circle cx="330" cy="152" r="5" fill="${C.ink}"/>
+      <rect x="324" y="58" width="12" height="14" rx="2" fill="${C.ink}"/>
+    </g>
+    <path d="M18 196l6-34h28l6 34z" fill="${C.paper}" ${OL}/>
+    <path d="M38 162c-14-10-20-26-14-40 8 6 12 18 14 40zM38 162c4-18 14-30 28-32-2 14-12 26-28 32zM38 162c-2-22 2-40 12-52 4 18 0 36-12 52z" fill="${C.sage}" ${OL}/>
+    <ellipse cx="226" cy="214" rx="92" ry="10" fill="${C.paper}" ${OL}/>
+  </svg>`;
+}
+/* Empty state: coffee cup */
+function artCoffee() {
+  return `<svg viewBox="0 0 120 90" width="120" role="img" aria-label="Coffee cup">
+    <ellipse cx="58" cy="78" rx="40" ry="6" fill="${C.cream}" ${OL}/>
+    <path d="M30 36h52l-6 38H36z" fill="${C.paper}" ${OL}/>
+    <path d="M82 44h6a8 8 0 0 1 0 16h-8" fill="none" ${OL}/>
+    <path d="M32 46h48" stroke="${C.terra}" stroke-width="4"/>
+    <path d="M48 28c-4-6 4-8 0-14M60 28c-4-6 4-8 0-14" fill="none" stroke="${C.ink3 || '#8A8378'}" stroke-width="1.5" stroke-linecap="round"/>
+  </svg>`;
+}
+/* Success: room key tag */
+function artKeyTag(label = '204') {
+  return `<svg viewBox="0 0 150 130" width="150" role="img" aria-label="Room key tag ${label}">
+    <circle cx="40" cy="22" r="14" fill="none" ${OL}/>
+    <path d="M51 30l16 18M36 35l-4 18" ${OL}/>
+    <g transform="rotate(18 66 52)">
+      <rect x="62" y="40" width="74" height="40" rx="8" fill="${C.terra}" ${OL}/>
+      <circle cx="74" cy="60" r="4.5" fill="${C.paper}" ${OL}/>
+      <text x="86" y="67" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="18" fill="${C.ink}">${label}</text>
+    </g>
+    <circle cx="30" cy="64" r="11" fill="${C.mustard}" ${OL}/><circle cx="30" cy="64" r="3.5" fill="${C.paper}" ${OL}/>
+    <path d="M30 75v40M30 103h9M30 111h6" ${OL}/>
+  </svg>`;
+}
+/* Property setup: the room fills in step by step */
+function artSetup(step) {
+  const show = (n) => `opacity="${step >= n ? 1 : 0.12}" style="transition:opacity 320ms"`;
+  return `<svg viewBox="0 0 320 170" width="100%" role="img" aria-label="Illustration of a room coming together, step ${step + 1}">
+    <rect x="0" y="140" width="320" height="30" fill="${C.cream}"/><path d="M0 140h320" ${OL}/>
+    <g ${show(0)}><path d="M20 140V40h120v100" fill="${C.paper}" ${OL}/><path d="M50 140V80a20 20 0 0 1 40 0v60" fill="${C.mint}" ${OL}/></g>
+    <g ${show(1)}><path d="M150 140V40h150v100" fill="${C.paper}" ${OL}/><path d="M150 90h150" stroke="${C.line}" stroke-width="1.5"/></g>
+    <g ${show(2)}><rect x="170" y="62" width="70" height="10" rx="3" fill="${C.cobalt}" ${OL}/><rect x="170" y="110" width="70" height="10" rx="3" fill="${C.cobalt}" ${OL}/><path d="M172 56v84M238 56v84M232 72v38" ${OL}/></g>
+    <g ${show(3)}><rect x="254" y="104" width="34" height="36" rx="4" fill="${C.paper}" ${OL}/><circle cx="271" cy="124" r="9" fill="${C.mint}" ${OL}/><path d="M258 110h12" ${OL}/>
+      <path d="M100 140l4-18h16l4 18z" fill="${C.terra}" ${OL}/><path d="M112 122c-6-8-6-18 0-24 6 6 6 16 0 24z" fill="${C.sage}" ${OL}/></g>
+    <g ${show(4)}><circle cx="70" cy="48" r="0"/><rect x="28" y="104" width="16" height="36" rx="3" fill="${C.mustard}" ${OL}/><circle cx="36" cy="96" r="7" fill="${C.mustard}" ${OL}/></g>
+    <g ${show(5)}><rect x="186" y="22" width="40" height="14" rx="3" fill="${C.terra}" ${OL}/><path d="M206 22v-6" ${OL}/></g>
+  </svg>`;
+}
+/* Small motifs */
+function artLaundry() {
+  return `<svg viewBox="0 0 48 48" width="44" aria-hidden="true"><rect x="8" y="6" width="32" height="36" rx="4" fill="${C.paper}" ${OL}/><path d="M8 14h32" ${OL}/><circle cx="24" cy="28" r="9" fill="${C.mint}" ${OL}/><circle cx="14" cy="10" r="1.5" fill="${C.ink}"/></svg>`;
+}
+function artDining() {
+  return `<svg viewBox="0 0 48 48" width="44" aria-hidden="true"><circle cx="24" cy="26" r="14" fill="${C.paper}" ${OL}/><circle cx="24" cy="26" r="8" fill="${C.mustard}" ${OL}/><path d="M6 10v10M4 10v6a2 2 0 0 0 4 0v-6M42 10c-3 0-4 4-4 8h4v10" ${OL}/></svg>`;
+}
+function artStudy() {
+  return `<svg viewBox="0 0 48 48" width="44" aria-hidden="true"><rect x="6" y="30" width="36" height="6" rx="1" fill="${C.paper}" ${OL}/><path d="M10 36v8M38 36v8" ${OL}/><path d="M30 30V16l8-4" fill="none" ${OL}/><path d="M34 12l8 4-4 4z" fill="${C.terra}" ${OL}/><rect x="12" y="22" width="12" height="8" fill="${C.cobalt}" ${OL}/></svg>`;
+}
+function artCommon() {
+  return `<svg viewBox="0 0 48 48" width="44" aria-hidden="true"><rect x="6" y="24" width="36" height="12" rx="4" fill="${C.terra}" ${OL}/><rect x="10" y="16" width="28" height="12" rx="4" fill="${C.terra}" ${OL}/><path d="M10 36v4M38 36v4" ${OL}/></svg>`;
+}
+
+/* Suitcase handle with the room key tag; the tag swings gently on a loop (done screens) */
+function artTrolley(tag = '204', sub = 'BED B') {
+  const O = `stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"`;
+  return `<svg class="trolley" viewBox="0 0 360 240" width="100%" role="img" aria-label="Suitcase handle with a room key tag for room ${tag}">
+    <path d="M18 240l6-34h38l6 34" fill="${C.mustard}" ${O}/>
+    <path d="M43 206c-16-12-22-32-14-48 10 8 14 24 14 48zM43 206c4-22 16-36 32-38-2 16-14 30-32 38z" fill="${C.sage}" ${O}/>
+    <rect x="86" y="160" width="160" height="120" rx="24" fill="${C.cobalt}" ${O}/>
+    <path d="M126 178v70M166 178v70M206 178v70" stroke="${C.ink}" stroke-width="2.5" opacity=".28"/>
+    <rect x="124" y="148" width="84" height="16" rx="6" fill="${C.ink}"/>
+    <rect x="134" y="68" width="12" height="84" fill="#fff" ${O}/><rect x="186" y="68" width="12" height="84" fill="#fff" ${O}/>
+    <rect x="120" y="44" width="92" height="28" rx="14" fill="${C.ink}"/>
+    <circle cx="200" cy="58" r="7" fill="${C.mustard}" ${O}/>
+    <g class="swing">
+      <path d="M200 66c4 16 14 26 22 34" fill="none" ${O}/>
+      <g transform="rotate(14 236 132)">
+        <rect x="206" y="98" width="62" height="72" rx="12" fill="${C.terra}" ${O}/>
+        <circle cx="237" cy="112" r="5" fill="${C.paper}" ${O}/>
+        <text x="237" y="146" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="${tag.length > 3 ? 18 : 22}" fill="#fff">${esc(tag)}</text>
+        <text x="237" y="161" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="9" letter-spacing="1" fill="${C.ink}">${esc(sub)}</text>
+      </g>
+    </g>
+    <g class="twinkle"><path d="M300 40v14M293 47h14" ${O}/><path d="M60 70v10M55 75h10" ${O}/><path d="M250 22v10M245 27h10" ${O}/></g>
+    <path d="M276 240V120a38 38 0 0 1 76 0v120" fill="${C.paper}" ${O}/>
+    <rect x="290" y="226" width="48" height="8" rx="4" fill="${C.terra}" ${O}/>
+  </svg>`;
+}
+
+/* ===== Demo data (fictional). Everything here is simulated. ===== */
+const NAMES = ['Siddharth Joshi','Pooja Iyer','Rahul Nair','Ananya Rao','Vikram Pawar','Neha Verma','Rohan Kulkarni','Ishaan Gupta','Sneha Patil','Aarav Shah','Kavya Menon','Nikhil Desai','Tanvi Bhosale','Omkar Kale','Riya Sen','Aditya More','Shruti Pillai','Yash Jadhav','Meghna Das','Harsh Vora','Divya Nair','Karthik Reddy','Isha Kapoor','Saurabh Shinde','Pranav Iyer','Zoya Khan','Manav Bansal','Aisha Qureshi','Dev Malhotra','Simran Gill','Varun Hegde','Nisha Thomas'];
+const OVERRIDES = { 'skyline:202-A':'Rohan Kulkarni', 'skyline:103-B':'Arjun Mehta', 'skyline:204-B':'Karan Deshpande', 'skyline:104-A':'Meera Nair', 'skyline:G04-A':'Farhan Ali', 'skyline:203-B':'Kunal Shinde' };
+const NOTICE_DATES = ['28 Dec','31 Dec','5 Jan','10 Jan','15 Jan'];
+
+/* room spec: [no, sharing, ac, rent per bed (₹), bed states (P paid, D due, N notice, V vacant), maintenance note?] */
+const SPEC = {
+  skyline: {
+    name: 'Skyline PG', area: 'Baner, Pune', address: 'Plot 18, Baner Road, Pune 411045', since: '2019',
+    facilities: ['Dining', 'Laundry', 'Common room', 'Study area', 'Wi-Fi'],
+    floors: [
+      { name: 'Ground', short: 'G', rooms: [['G01',3,false,8000,'PPD'],['G02',2,false,9000,'PV'],['G03',2,false,9000,'PP'],['G04',1,true,14000,'N'],['G05',3,false,8000,'PVV','Ceiling fan not working']] },
+      { name: 'Floor 1', short: '1', rooms: [['101',2,true,10500,'PV'],['102',2,true,10500,'PP'],['103',3,false,8500,'PDP'],['104',1,true,14000,'N'],['105',2,true,10500,'PP'],['106',3,false,8500,'VVP']] },
+      { name: 'Floor 2', short: '2', rooms: [['201',2,true,11000,'PP'],['202',2,true,11000,'RP'],['203',3,false,9000,'PNP'],['204',2,true,9500,'PD'],['205',1,true,14500,'V'],['206',2,false,9500,'PP','Bathroom tap leaking']] },
+    ],
+  },
+  oakwood: {
+    name: 'Oakwood Hostel', area: 'Hinjewadi, Pune', address: 'Lane 4, Phase 1, Hinjewadi, Pune 411057', since: '2022',
+    facilities: ['Dining', 'Laundry', 'Wi-Fi', 'Parking'],
+    floors: [
+      { name: 'Floor 1', short: '1', rooms: [['101',3,false,7500,'PPD'],['102',2,false,9000,'PV'],['103',2,true,10000,'PP'],['104',3,false,7500,'NPV']] },
+      { name: 'Floor 2', short: '2', rooms: [['201',2,true,10000,'DP'],['202',2,false,9000,'PP'],['203',3,false,7500,'PPP'],['204',1,true,12500,'V','Window latch broken']] },
+    ],
+  },
+  greenleaf: {
+    name: 'Green Leaf Hostel', area: 'Wakad, Pune', address: '7 Datta Mandir Road, Wakad, Pune 411057', since: '2023',
+    facilities: ['Dining', 'Wi-Fi', 'Study area'],
+    floors: [{ name: 'Floor 1', short: '1', rooms: [['101',2,false,8500,'PP'],['102',2,false,8500,'PD'],['103',3,false,7000,'PVP'],['104',1,true,12000,'P']] }],
+  },
+};
+const STATE_OF = { P: 'paid', D: 'due', N: 'notice', V: 'vacant', R: 'reserved' };
+const JOINING_START = ['oakwood']; /* properties that are in their "existing residents" week in the demo */
+const AMEN_OF = { 'skyline:102': ['AC', 'Attached bathroom', 'Wardrobe'], 'skyline:105': ['AC', 'Balcony', 'Study table'], 'skyline:G02': ['Wardrobe', 'Study table'] };
+const AMENITIES = ['AC', 'Attached bathroom', 'Balcony', 'Wardrobe', 'Study table', 'Geyser', 'Window'];
+/* Existing residents who filled the PG's link. Rent, deposit and "paid this month" are added by the owner or warden, never by the resident. */
+const SUBS = [
+  ['101-A', 'Rahul Nair', '+91 98220 77310', 'Infosys, Hinjewadi', 'Father · +91 94220 11873', 'Aadhaar', '2 days ago', 'confirmed', 7500, 15000, true],
+  ['101-B', 'Ananya Rao', '+91 99230 41180', 'Wipro, Hinjewadi', 'Mother · +91 98810 22014', 'Driving licence', '2 days ago', 'confirmed', 7500, 15000, true],
+  ['101-C', 'Vikram Pawar', '+91 97300 81244', 'MIT College, Kothrud', 'Father · +91 94230 66190', 'College ID', 'Yesterday', 'confirmed', 7500, 15000, false],
+  ['102-A', 'Neha Verma', '+91 98111 20441', 'TCS, Hinjewadi', 'Mother · +91 98220 50431', 'Aadhaar', 'Yesterday', 'confirmed', 9000, 18000, true],
+  ['103-A', 'Ishaan Gupta', '+91 98500 33002', 'Persistent, Hinjewadi', 'Father · +91 99700 12765', 'Passport', 'Yesterday', 'confirmed', 10000, 20000, true],
+  ['103-B', 'Sneha Patil', '+91 97300 55218', 'Cognizant, Hinjewadi', 'Mother · +91 98600 71329', 'Aadhaar', '5 hours ago', 'pending'],
+  ['201-A', 'Aarav Shah', '+91 98230 44817', 'Accenture, Kharadi', 'Father · +91 98201 55663', 'Aadhaar', '3 hours ago', 'pending'],
+  ['201-B', 'Kavya Menon', '+91 99230 11876', 'Symbiosis, Lavale', 'Mother · +91 94470 30122', 'College ID', '1 hour ago', 'pending'],
+  ['202-A', 'Omkar Kale', '+91 98901 66542', 'Capgemini, Talawade', 'Brother · +91 97660 21890', 'Driving licence', '40 min ago', 'pending'],
+  ['203-A', 'Tanvi Bhosale', '+91 97640 28831', 'Deloitte, Hinjewadi', 'Father · +91 98230 71156', 'Voter ID', '10 min ago', 'pending'],
+].map(([bed, name, phone, work, emergency, idType, at, status, rent, deposit, paid]) => ({ id: 's' + bed, bed, name, phone, work, emergency, idType, at, status, rent, deposit, paid }));
+
+function buildProperties() {
+  let n = 0;
+  const out = {};
+  for (const [pid, p] of Object.entries(SPEC)) {
+    out[pid] = {
+      id: pid, name: p.name, area: p.area, address: p.address, since: p.since, facilities: p.facilities,
+      floors: p.floors.map((f) => ({
+        name: f.name, short: f.short,
+        rooms: f.rooms.map(([no, sharing, ac, rent, states, maint]) => ({
+          no, sharing, ac, rent, maint: maint || null, amen: AMEN_OF[`${pid}:${no}`] || [],
+          beds: states.split('').map((s, i) => {
+            const letter = 'ABC'[i];
+            const key = `${pid}:${no}-${letter}`;
+            const state = JOINING_START.includes(pid) ? 'unclaimed' : STATE_OF[s];
+            const name = state === 'vacant' ? null : (OVERRIDES[key] || NAMES[n++ % NAMES.length]);
+            return {
+              id: `${no}-${letter}`, letter, state, name,
+              since: state === 'vacant' ? null : ['3 Jun','12 Aug','1 Feb','5 May','2 Sep','1 Dec'][n % 6],
+              notice: state === 'notice' ? NOTICE_DATES[n % NOTICE_DATES.length] : null,
+              phone: state === 'vacant' ? null : `+91 98${String(100 + (n * 37) % 900)} ${String(10000 + (n * 7919) % 90000)}`,
+              due: state === 'due' ? rent : 0,
+            };
+          }),
+        })),
+      })),
+    };
+  }
+  return out;
+}
+
+function initialState() {
+  return {
+    session: null,
+    login: { mode: 'signin', role: null, step: 'start', id: '' },
+    handover: [], links: {}, tl: null,
+    people: [
+      { id: 'pp1', name: 'Suresh Patil', email: 'suresh.patil@gmail.com', role: 'Warden', prop: 'skyline', status: 'active' },
+      { id: 'pp2', name: 'Mahesh Jadhav', email: 'mahesh.j@gmail.com', role: 'Warden', prop: 'oakwood', status: 'added' },
+    ],
+    joining: { oakwood: { link: 'dwelldesk.in/r/oakwood-7Q2', closes: '24 Dec', locked: false, subs: SUBS.map((x) => ({ ...x })), empty: ['104-C', '204-A'] } },
+    props: buildProperties(),
+    propertyId: 'skyline', floorIdx: 1, roomFilter: 'all',
+    approvals: [
+      { id: 'a5', prop: 'skyline', kind: 'rate', title: 'Rent ₹10,000 for Rohan Kulkarni', sub: 'Room 202-A · your standard is ₹11,000 · link by Suresh · moved in 11 Dec', by: 'Suresh' },
+      { id: 'a1', prop: 'skyline', kind: 'cash', title: 'Cash ₹8,500 from Arjun Mehta', sub: 'Recorded by Suresh (warden) · Room 103-B · today 9:40 am', bed: ['skyline', '103-B'] },
+      { id: 'a3', prop: 'skyline', kind: 'refund', title: 'Deposit refund ₹26,800 to Meera Nair', sub: 'Room 104 · ₹28,000 deposit − ₹1,200 deductions' },
+      { id: 'a4', prop: 'skyline', kind: 'quote', title: 'Plumber quote ₹2,400', sub: 'Room 206 bathroom · requested by Suresh' },
+    ],
+    handled: [
+      'Sent 14 rent reminders on WhatsApp', 'Issued 6 receipts for confirmed payments', 'Logged 3 visitors at the gate',
+      'Closed 2 complaints marked fixed by Suresh', 'Generated January invoices for 61 residents',
+    ],
+    updates: [
+      { prop: 'skyline', who: 'Suresh', time: '10:40 am', text: 'Plumber visit for Room 206 booked, 4–5 pm, waiting for your quote approval' },
+      { prop: 'skyline', who: 'Suresh', time: '9:15 am', text: 'Checked in Rohan Kulkarni to Room 202-A' },
+      { prop: 'skyline', who: 'Suresh', time: 'Yesterday', text: 'Ceiling fan in G05 reported. Electrician coming Saturday.' },
+    ],
+    leads: [
+      { id: 'l1', prop: 'skyline', name: 'Priya Natarajan', phone: '+91 98450 22117', stage: 0, pref: '2-share', moveIn: 'January', follow: 'Call today', source: 'Desk QR', wa: true },
+      { id: 'l2', prop: 'skyline', name: 'Mohit Arora', phone: '+91 97300 41822', stage: 0, pref: 'Single', moveIn: 'February', follow: 'Call tomorrow', source: 'Desk QR', wa: true },
+      { id: 'l3', prop: 'skyline', name: 'Sana Shaikh', phone: '+91 98811 06543', stage: 1, pref: '3-share', moveIn: 'January', follow: 'Visit Sat 11 am', source: 'Referral', wa: true },
+      { id: 'l4', prop: 'skyline', name: 'Rhea Fernandes', phone: '+91 99220 70361', stage: 2, pref: '2-share', moveIn: 'January', follow: 'Decide by Friday', source: 'Desk QR', wa: true },
+      { id: 'l5', prop: 'skyline', name: 'Tushar Wagh', phone: '+91 98600 39125', stage: 2, pref: '2-share', moveIn: 'January', follow: 'Liked Room 105', source: 'Desk QR', wa: false },
+      { id: 'l6', prop: 'skyline', name: 'Aditi Deshmukh', phone: '+91 97654 32109', stage: 3, pref: '2-share', moveIn: '1 January', follow: 'Link sent for 101-B', source: 'Referral', wa: true },
+      { id: 'l7', prop: 'skyline', name: 'Gaurav Joshi', phone: '+91 98221 18872', stage: 4, pref: '3-share', moveIn: '1 December', follow: 'Moved in', source: 'Desk QR', wa: true },
+      { id: 'l8', prop: 'skyline', name: 'Harsh Vora', phone: '+91 98815 70043', stage: 0, pref: 'Single', moveIn: 'January', follow: 'Wants G04 if free', source: 'Desk QR', wa: true },
+    ],
+    tasks: [
+      { id: 't1', kind: 'checkin', title: 'Check-in: Rohan Kulkarni', where: 'Room 202-A', time: '11:00 am', done: true, proof: 'Key handed over' },
+      { id: 't2', kind: 'checkout', title: 'Checkout inspection: Meera Nair', where: 'Room 104', time: '5:00 pm', done: false },
+      { id: 't3', kind: 'visit', title: 'Plumber visit', where: 'Room 206', time: '4–5 pm', done: false },
+      { id: 't4', kind: 'meter', title: 'Electricity meter readings', where: 'Floor 2, all rooms', time: 'Before 6 pm', done: false },
+      { id: 't5', kind: 'check', title: 'Water tank cleaning check', where: 'Terrace', time: 'Any time', done: false },
+    ],
+    requests: [
+      { id: 'r1', title: 'Bathroom tap leaking', where: 'Room 206', by: 'Varun Hegde', age: '3 days', status: 'open' },
+      { id: 'r2', title: 'Wi-Fi slow', where: 'Floor 2', by: 'Kavya Menon', age: '1 day', status: 'progress' },
+      { id: 'r3', title: 'Ceiling fan not working', where: 'Room G05', by: 'Yash Jadhav', age: '2 days', status: 'progress' },
+      { id: 'r4', title: 'Tube light not working', where: 'Room 101', by: 'Siddharth Joshi', age: 'today', status: 'fixed' },
+    ],
+    visitors: [
+      { name: 'Ramesh (plumber)', purpose: 'Room 206 repair', in: '4:05 pm', out: null, kind: 'technician' },
+      { name: 'Anita Kulkarni', purpose: 'Visiting Rohan, 202-A', in: '11:20 am', out: '12:10 pm', kind: 'visitor' },
+    ],
+    resident: {
+      me: { name: 'Karan Deshpande', room: '204', bed: 'B', type: '2-share AC', since: '1 Sep', rent: 9500, pg: 'Skyline PG' },
+      paid: false,
+      history: [['Dec 2026', 9500, 'Paid 3 Dec', 'UPI'], ['Nov 2026', 9500, 'Paid 4 Nov', 'UPI'], ['Oct 2026', 9500, 'Paid 6 Oct', 'Cash'], ['Sep 2026', 19000, 'Deposit 1 Sep', 'UPI']],
+      requests: [{ title: 'Wardrobe hinge loose', status: 'fixed', when: '12 Nov' }],
+      announcements: [
+        { title: 'Water supply off Sunday 10 am – 1 pm', when: 'Posted today', body: 'Tank cleaning. Please store water on Saturday night.' },
+        { title: 'New dinner menu from 15 Dec', when: '2 days ago', body: 'Paneer on Wednesdays, biryani on Sundays.' },
+      ],
+    },
+    setup: newSetup(),
+    sheet: null, confirm: null, toast: null, enterAnim: true,
+  };
+}
+
+const STAGES = ['New', 'Visit fixed', 'Visited', 'Link sent', 'Moved in'];
+const STAGE_ACTION = ['Fix a visit', 'Mark visited', 'Send a joining link', 'Mark moved in', null];
+
+/* ===== Helpers ===== */
+const fmt = (n) => '₹' + Number(n).toLocaleString('en-IN');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const initials = (n) => esc((n || '').split(' ').map((w) => w[0]).join('').slice(0, 2));
+const STATE_LABEL = { paid: 'Paid', due: 'Rent due', notice: 'On notice', vacant: 'Vacant', reserved: 'Reserved', maint: 'Maintenance' };
+const badge = (state, text) => `<span class="badge b-${state === 'reserved' ? 'info' : state}">${esc(text || STATE_LABEL[state])}</span>`;
+const pip = (bed, maint) => `<span class="pip p-${maint && bed.state === 'vacant' ? 'maint' : bed.state}" title="Bed ${bed.letter}: ${STATE_LABEL[bed.state]}">${bed.letter}</span>`;
+const sharingLabel = (n) => (n === 1 ? 'Single' : `${n}-share`);
+
+function propStats(p, floorIdx) {
+  const floors = floorIdx == null ? p.floors : [p.floors[floorIdx]];
+  const s = { total: 0, occupied: 0, vacant: 0, notice: 0, due: 0, maint: 0, reserved: 0, expected: 0, outstanding: 0 };
+  floors.forEach((f) => f.rooms.forEach((r) => {
+    if (r.maint) s.maint++;
+    r.beds.forEach((b) => {
+      s.total++;
+      if (b.state === 'vacant') s.vacant++;
+      else if (b.state === 'reserved') s.reserved++;
+      else { s.occupied++; s.expected += r.rent; }
+      if (b.state === 'notice') s.notice++;
+      if (b.state === 'due') { s.due++; s.outstanding += b.due; }
+    });
+  }));
+  return s;
+}
+const prop = () => S.props[S.propertyId];
+const emptyState = (title, sub) => `<div class="card" style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:32px 16px">${artCoffee()}<b>${esc(title)}</b><span class="muted small">${esc(sub)}</span></div>`;
+
+/* ===== Shell ===== */
+const NAV = {
+  owner: [['owner/home', 'Home', 'home'], ['owner/rooms', 'Rooms', 'rooms'], ['owner/leads', 'Enquiries', 'leads']],
+  care: [['care/today', 'Today', 'today'], ['care/payments', 'Payments', 'rupee'], ['care/requests', 'Requests', 'wrench'], ['care/logs', 'Gate log', 'log']],
+  res: [['res/home', 'Home', 'home'], ['res/rent', 'Rent', 'rupee'], ['res/requests', 'Requests', 'wrench'], ['res/info', 'Info', 'info']],
+};
+
+function shell(route, inner, opts = {}) {
+  const role = S.session.role;
+  const acct = S.session;
+  const nav = NAV[role].map(([r, label, ic]) => `<a class="navbtn" href="#/${r}" ${route === r ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span></a>`).join('');
+  const placeLine = role === 'owner' ? `${esc(prop().name)} · ${esc(prop().area)}` : `${esc(acct.title)} · ${esc(acct.sub)}`;
+  return `<div class="shell">
+    <aside class="side" aria-label="Main">
+      <div style="margin-bottom:24px">${wordmark(34)}</div>
+      <nav class="stack" style="gap:4px">${nav}</nav>
+      <div style="margin-top:auto" class="card flat small">
+        <b>${esc(acct.name)}</b><div class="muted">${acct.roleLabel} · ${esc(acct.brand)}</div>
+        <button class="btn btn-ghost btn-sm" style="margin-top:8px;padding:0" data-action="openSheet" data-kind="account">${icon('user')} Account${acct.places.length > 1 ? ' and switch' : ''}</button>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <span class="mobile-only">${wordmark(22)}</span>
+        <span class="grow mobile-only"></span>
+        <div class="topbar-place" style="line-height:1.25">
+          ${role === 'owner'
+            ? `<button class="btn btn-ghost btn-sm" style="padding:0 6px;margin-left:-6px;color:var(--ink);max-width:100%" data-action="openSheet" data-kind="property" aria-label="Change property"><span class="hide-mobile">${icon('pin')}</span><b class="prop-name">${placeLine}</b>${icon('chevDown')}</button>`
+            : `<div class="row" style="gap:6px"><span class="hide-mobile">${icon('pin')}</span><b class="small prop-name">${placeLine}</b></div>`}
+        </div>
+        ${opts.ask ? `<button class="btn btn-secondary btn-sm" data-action="openSheet" data-kind="ask">${icon('ask')}<span class="hide-mobile">Ask DwellDesk</span><span class="sr-only">Ask DwellDesk</span></button>` : ''}
+        <span class="demo-flag hide-mobile">Demo</span>
+        <button class="iconbtn mobile-only" aria-label="Account" data-action="openSheet" data-kind="account">${icon('user')}</button>
+      </header>
+      <main class="content ${S.enterAnim ? 'page-enter' : ''}" id="content">${inner}</main>
+    </div>
+    <nav class="bottomnav" aria-label="Main">${nav}</nav>
+  </div>`;
+}
+
+/* ===== Brand page ===== */
+function brandView() {
+  const sw = [['Background', '#FBF8F3'], ['Ink', '#16181D'], ['Secondary text', '#65605A'], ['Primary (terracotta)', '#C4501A'], ['Highlight', '#F27438'], ['Paid · mint', '#9CE0D8'], ['Positive text · sage', '#1F6B47'], ['Notice · mustard', '#F6C343'], ['Info · cobalt', '#5865F2']];
+  const dir = (svg, name, verdict, chosen) => `<div class="card logo-tile"><div class="stage-box">${svg}</div>
+    <div class="row between"><h3>${name}</h3>${chosen ? '<span class="badge b-paid">Chosen</span>' : ''}</div><p class="small muted">${verdict}</p></div>`;
+  return `<div class="content page-enter">
+    <div class="row between" style="margin-bottom:24px">${wordmark(34)}<a class="btn btn-secondary btn-sm" href="#/login">Back</a></div>
+    <div class="stack-lg">
+      <div class="stack" style="gap:4px"><span class="eyebrow">Design lock V4 · updated 14 Dec</span><h1>Brand mark</h1><p class="muted">One typeface, one tweak: a terracotta lintel over the "ll" turns the two letters into a doorway. No separate symbol.</p></div>
+      <div class="card stack"><div class="logo-tile"><div class="stage-box" style="flex-wrap:wrap">${wordmark(72)}</div></div>
+        <div class="row wrap" style="gap:16px"><span style="background:var(--ink);padding:16px 20px;border-radius:12px;display:inline-flex">${wordmark(40, '#FBF8F3')}</span><span style="background:var(--mint);padding:16px 20px;border-radius:12px;display:inline-flex">${wordmark(40)}</span>${wordmark(22)}</div>
+        <p class="small muted">Space Grotesk Bold, lowercase, tight tracking. No tagline is locked in. For production, convert to outlined paths. The app icon (e.g. the "ll" doorway on its own) is still an open question.</p></div>
+      <details class="card"><summary style="cursor:pointer;font-weight:600">Earlier symbol explorations (not used)</summary>
+        <div class="row wrap" style="gap:24px;margin-top:12px">${logoMark(56)}${logoB(56)}${logoC(56)}</div>
+        <p class="small muted" style="margin-top:8px">Threshold D, Two rooms and Open door were explored before deciding on a wordmark-only identity.</p></details>
+      <div class="stack"><h2>Colour</h2><p class="muted small">Neutrals carry the interface. Each accent has one job: terracotta for actions, mint for paid, mustard for notice, cobalt for information, a soft terracotta for rent due.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px">${sw.map(([n, h]) => `<div class="swatch"><i style="background:${h}"></i><b>${n}</b><span class="muted">${h}</span></div>`).join('')}</div></div>
+      <div class="grid-2">
+        <div class="card stack"><h2>Type</h2><p style="font:700 36px/1.1 var(--f-display)">Space Grotesk</p><p class="muted small">Display: headings, numbers, room labels</p><p style="font-size:18px">Plus Jakarta Sans for everything you read and tap.</p><p class="muted small">Sizes: 12 · 14 · 16 · 18 · 22 · 28 · 36. Body never below 14.</p></div>
+        <div class="card stack"><h2>Bed states</h2><div class="legend" style="font-size:14px;gap:14px">
+          <span><i class="p-paid"></i>Paid</span><span><i class="p-due"></i>Rent due</span><span><i class="p-notice"></i>On notice</span><span><i class="p-vacant"></i>Vacant</span><span><i class="p-reserved"></i>Reserved</span><span><i class="p-maint"></i>Maintenance</span></div>
+          <p class="muted small">Every colour is always paired with a word or letter, never colour alone.</p></div>
+      </div>
+      <div class="card stack"><h2>Illustration language</h2><p class="muted small">Flat vector, 1.5px ink outlines, the same five colours. Used on sign-in, onboarding, empty states and success only.</p>
+        <div class="row wrap" style="gap:24px;align-items:flex-end">${artCoffee()}${artKeyTag()}${artLaundry()}${artDining()}${artStudy()}${artCommon()}</div></div>
+      <div class="card stack"><h2>Tokens</h2><p class="small muted">Spacing 4 · 8 · 12 · 16 · 24 · 32 · 48. Radius 6 · 10 · 14. Borders 1px #E8E1D6. Shadows only on sheets and toasts. Motion 120 / 220 / 320 ms, ease-out; switched off when the device asks for reduced motion.</p></div>
+    </div></div>`;
+}
+
+/* ===== Owner scope: only the properties this place covers ===== */
+const myProps = () => Object.values(S.props).filter((x) => S.session.props.includes(x.id));
+const inScope = (item) => S.session.props.includes(item.prop || 'skyline');
+
+/* Registering a PG: only the setup steps, no app navigation until it's finished */
+function setupShell() {
+  const isNew = S.session.setupOnly === 'new';
+  return `<div class="main"><header class="topbar">${wordmark(26)}<span class="grow small muted" style="margin-left:6px">${isNew ? `Registering ${esc(S.setup.name)}` : 'Adding a PG'}</span>
+      ${isNew ? `<button class="btn btn-ghost btn-sm" data-action="signOut">Exit</button>` : `<button class="btn btn-ghost btn-sm" data-action="cancelSetup">Cancel</button>`}</header>
+    <main class="content ${S.enterAnim ? 'page-enter' : ''}" id="content" style="padding-bottom:48px">${ownerSetup()}</main></div>`;
+}
+
+/* ===== Owner: Home ===== */
+function peopleCard() {
+  return `<section class="card stack" aria-labelledby="h-people">
+    <div class="row between wrap"><h2 id="h-people">Wardens</h2><button class="btn btn-secondary btn-sm" data-action="openSheet" data-kind="addWarden">${icon('plus')} Add warden</button></div>
+    <div class="list">${S.people.filter(inScope).map((m) => `<div class="li"><span class="avatar">${initials(m.name)}</span><span class="grow"><b class="small">${esc(m.name)}</b><span class="xs muted" style="display:block">${esc(m.email)} · ${esc(S.props[m.prop].name)}</span></span>
+      ${m.status === 'added' ? badge('notice', 'Not signed in yet') : ''}<button class="btn btn-ghost btn-sm" data-action="removePerson" data-id="${m.id}">Remove</button></div>`).join('') || '<p class="small muted">You manage it yourself. Add a warden any time.</p>'}</div>
+    <p class="xs muted">Wardens sign in with the email you add. Removing someone ends their access straight away.</p></section>`;
+}
+function decisionsCard(approvals) {
+  const approvalRow = (a) => {
+    const labels = { cash: ['Approve', 'Not received'], handover: ['Approve all', 'Check'], rate: ['Approve rate', 'Flag'], refund: ['Approve refund', 'Edit'], quote: ['Approve', 'Decline'] };
+    const [yes, no] = labels[a.kind];
+    return `<div class="li" style="align-items:flex-start;flex-wrap:wrap">
+      <span class="avatar" style="background:var(--primary-tint);color:var(--primary)">${icon({ cash: 'rupee', handover: 'rupee', rate: 'user', refund: 'rupee', quote: 'wrench' }[a.kind])}</span>
+      <span class="grow" style="min-width:180px"><b>${esc(a.title)}</b><span class="small muted" style="display:block">${esc(a.sub)}</span></span>
+      <span class="row" style="gap:8px;margin-left:auto">
+        <button class="btn btn-secondary btn-sm" data-action="${a.kind === 'handover' ? 'reviewHandover' : 'decline'}" data-id="${a.id}">${no}</button>
+        <button class="btn btn-primary btn-sm" data-action="approve" data-id="${a.id}">${yes}</button></span></div>`;
+  };
+  return `<section aria-labelledby="h-dec">
+      <div class="section-head"><h2 id="h-dec">Needs your decision</h2></div>
+      <div class="card">${approvals.length ? `<div class="list">${approvals.map(approvalRow).join('')}</div>` : `<div class="row muted" style="padding:8px 0">${icon('check')} All caught up. Nice.</div>`}</div>
+    </section>`;
+}
+function ownerHome() {
+  const p = prop();
+  if (joiningOpen()) {
+    return `<div class="stack-lg">
+      <div class="stack" style="gap:4px"><span class="eyebrow">Sunday, 13 December</span><h1>Good morning, ${esc(S.session.name.split(' ')[0])}</h1></div>
+      ${joiningCard()}
+      <div class="card flat small row">${icon('info')}<span>Rent and occupancy for ${esc(p.name)} start once you lock the resident list.</span></div>
+      ${decisionsCard(S.approvals.filter((a) => a.prop === p.id))}
+      <div class="grid-2">${peopleCard()}
+        <section class="card stack"><h2>${esc(p.name)}</h2><p class="small muted row" style="gap:6px">${icon('pin')} ${esc(p.area)}</p>
+          <div class="row" style="gap:8px"><a class="btn btn-secondary btn-sm" href="#/owner/rooms">Room board</a><button class="btn btn-ghost btn-sm" data-action="openSheet" data-kind="enquiryLink">Enquiry QR</button></div></section></div>
+    </div>`;
+  }
+  const st = propStats(p);
+  const collected = st.expected - st.outstanding;
+  const pct = st.expected ? Math.round((collected / st.expected) * 100) : 0;
+  const occPct = Math.round(((st.occupied + st.reserved) / st.total) * 100);
+  const dueBeds = [];
+  const opening = [];
+  p.floors.forEach((f) => f.rooms.forEach((r) => r.beds.forEach((b) => {
+    if (b.state === 'due') dueBeds.push({ ...b, room: r.no, rent: r.rent });
+    if (b.state === 'notice') opening.push({ ...b, room: r.no });
+  })));
+  const approvals = S.approvals.filter((a) => (a.prop || 'skyline') === p.id);
+  return `<div class="stack-lg">
+    <div class="stack" style="gap:4px"><span class="eyebrow">Sunday, 13 December</span><h1>Good morning, ${esc(S.session.name.split(' ')[0])}</h1></div>
+
+    <div class="card flat row" style="align-items:flex-start">
+      <span class="avatar" style="background:var(--ok-tint);color:var(--ok)">${icon('check')}</span>
+      <span class="grow"><b>DwellDesk handled ${S.handled.length} routine jobs today.</b>
+      <span class="small muted" style="display:block">${approvals.length ? `${approvals.length} ${approvals.length === 1 ? 'thing needs' : 'things need'} your decision.` : 'Nothing needs your decision right now.'}</span></span>
+      <button class="btn btn-ghost btn-sm" data-action="openSheet" data-kind="handled">See what</button>
+    </div>
+
+    ${decisionsCard(approvals)}
+
+    <div class="grid-2">
+      <section class="card stack" aria-labelledby="h-rent">
+        <div class="row between"><h2 id="h-rent">December rent</h2><span class="small muted">${pct}% in</span></div>
+        <div><span class="kpi">${fmt(collected)}</span> <span class="muted">of ${fmt(st.expected)}</span></div>
+        <div class="bar" role="img" aria-label="${pct}% collected"><span style="width:${pct}%;background:var(--sage)"></span><span style="width:${100 - pct}%;background:var(--primary-hi);opacity:.55"></span></div>
+        <div class="row between small"><span class="muted">Outstanding</span><b class="num" style="color:var(--due)">${fmt(st.outstanding)} · ${dueBeds.length} residents</b></div>
+        <div class="list">${dueBeds.slice(0, 3).map((b) => `<div class="li"><span class="avatar">${initials(b.name)}</span><span class="grow"><b>${esc(b.name)}</b><span class="small muted" style="display:block">Room ${b.room}-${b.letter} · ${fmt(b.due)}</span></span><button class="btn btn-secondary btn-sm" data-action="remind" data-name="${esc(b.name)}">${icon('chat')} Remind</button></div>`).join('') || '<p class="muted small">Everyone has paid.</p>'}</div>
+      </section>
+
+      <section class="card stack" aria-labelledby="h-occ">
+        <div class="row between"><h2 id="h-occ">Occupancy</h2><a class="btn btn-ghost btn-sm" href="#/owner/rooms">Open rooms ${icon('chev')}</a></div>
+        <div><span class="kpi">${occPct}%</span> <span class="muted">${st.occupied + st.reserved} of ${st.total} beds filled</span></div>
+        <div class="row wrap small" style="gap:8px">${badge('vacant', `${st.vacant} vacant`)}${badge('notice', `${st.notice} on notice`)}${st.reserved ? badge('reserved', `${st.reserved} reserved`) : ''}</div>
+        <div class="eyebrow" style="margin-top:4px">Opening in the next 30 days</div>
+        <div class="list">${opening.map((b) => `<div class="li"><span class="pip p-notice">${b.letter}</span><span class="grow"><b>Room ${b.room}-${b.letter}</b><span class="small muted" style="display:block">${esc(b.name)} leaves ${b.notice}</span></span><button class="btn btn-primary btn-sm" data-action="fillBed" data-bed="${b.room}-${b.letter}">Fill this bed</button></div>`).join('') || '<p class="muted small">No one is leaving soon.</p>'}</div>
+        <button class="btn btn-secondary btn-sm" style="align-self:flex-start" data-action="createLink">${icon('link')} New tenant? Create a joining link</button>
+      </section>
+
+      <section class="card stack" aria-labelledby="h-upd">
+        <h2 id="h-upd">From your caretaker</h2>
+        <div class="list">${S.updates.filter(inScope).slice(0, 4).map((u) => `<div class="li" style="align-items:flex-start"><span class="avatar">${initials(u.who)}</span><span class="grow"><span class="small">${esc(u.text)}</span><span class="xs muted" style="display:block">${esc(u.who)} · ${esc(u.time)}</span></span></div>`).join('') || '<p class="small muted">No updates yet.</p>'}</div>
+      </section>
+
+      ${peopleCard()}
+
+      <section class="card stack" aria-labelledby="h-prop">
+        <div class="row between"><h2 id="h-prop">${esc(p.name)}</h2><span class="small muted">since ${p.since}</span></div>
+        <p class="small muted row" style="gap:6px">${icon('pin')} ${esc(p.address)}</p>
+        <div class="row wrap" style="gap:8px">${p.facilities.map((f) => `<span class="badge b-vacant">${esc(f)}</span>`).join('')}</div>
+        <div class="row" style="gap:8px"><a class="btn btn-secondary btn-sm" href="#/owner/rooms">Floors and rooms</a><button class="btn btn-ghost btn-sm" data-action="openSheet" data-kind="enquiryLink">Enquiry QR</button></div>
+      </section>
+    </div>
+  </div>`;
+}
+
+/* ===== Owner: Floors & Rooms ===== */
+function roomMatches(r) {
+  const f = S.roomFilter;
+  if (f === 'all') return true;
+  if (f === 'maint') return !!r.maint;
+  return r.beds.some((b) => b.state === f);
+}
+function roomCard(r, idx) {
+  if (joiningOpen()) {
+    const states = r.beds.map((b) => joinState(S.propertyId, b));
+    const waiting = states.filter((x) => x === 'pending').length; const left = states.filter((x) => x === 'unclaimed').length;
+    return `<button class="room" data-action="openRoom" data-idx="${idx}" aria-label="Room ${r.no}">
+      <span class="row between"><span class="no">${r.no}</span><span class="xs muted">${sharingLabel(r.sharing)}</span></span>
+      <span class="beds">${r.beds.map((b, i) => `<span class="pip p-${states[i]}" title="Bed ${b.letter}: ${JOIN_LABEL[states[i]]}">${b.letter}</span>`).join('')}</span>
+      <span class="xs muted" style="font-weight:600">${waiting ? `${waiting} to check` : left ? `${left} not filled` : 'Done'}</span></button>`;
+  }
+  const free = r.beds.filter((b) => b.state === 'vacant').length;
+  const foot = r.maint ? `<span class="row xs" style="gap:4px;color:#4A453E;font-weight:600">${icon('wrench', 'icon')}${esc(r.maint)}</span>`
+    : free ? `<span class="xs muted" style="font-weight:600">${free} of ${r.beds.length} free</span>` : `<span class="xs muted" style="font-weight:600">Full</span>`;
+  return `<button class="room ${roomMatches(r) ? '' : 'dim'}" data-action="openRoom" data-idx="${idx}" aria-label="Room ${r.no}, ${sharingLabel(r.sharing)}, ${free} free">
+    <span class="row between"><span class="no">${r.no}</span><span class="xs muted">${sharingLabel(r.sharing)}${r.ac ? ' · AC' : ''}</span></span>
+    <span class="beds">${r.beds.map((b) => pip(b, r.maint)).join('')}</span>
+    ${foot}</button>`;
+}
+function ownerRooms() {
+  const p = prop();
+  const f = p.floors[S.floorIdx] || p.floors[0];
+  const st = propStats(p, S.floorIdx);
+  const half = Math.ceil(f.rooms.length / 2);
+  const filters = [['all', 'All rooms'], ['vacant', 'Vacant'], ['due', 'Rent due'], ['notice', 'On notice'], ['maint', 'Maintenance']];
+  if (joiningOpen()) {
+    const js = joinStats();
+    return `<div class="stack-lg">
+      <div class="row between wrap"><div><span class="eyebrow">Existing residents · room board</span><h1>${esc(p.name)}</h1></div><a class="btn btn-primary" href="#/owner/joining">Check residents ${icon('chev')}</a></div>
+      <div class="chips" role="tablist" aria-label="Floor">${p.floors.map((fl, i) => `<button class="chip" role="tab" aria-selected="${i === S.floorIdx}" aria-pressed="${i === S.floorIdx}" data-action="setFloor" data-idx="${i}">${esc(fl.name)}</button>`).join('')}</div>
+      <section class="card stack"><div class="bar" style="height:10px">${segs(js)}</div>
+        <div class="legend"><span><i class="p-confirmed"></i>Confirmed</span><span><i class="p-pending"></i>Waiting for you</span><span><i class="p-unclaimed"></i>Not filled yet</span><span><i class="p-vacant"></i>Empty</span></div>
+        <p class="xs muted">Grey beds tell you who still has to fill the form. Remind them in the group, or tap the room to add them yourself.</p></section>
+      <section aria-label="Room layout of ${esc(f.name)}">
+        <div class="wing" style="--n:${half}">${f.rooms.slice(0, half).map((r, i) => roomCard(r, i)).join('')}</div>
+        <div class="corridor">Corridor · stairs · washrooms</div>
+        <div class="wing" style="--n:${half}">${f.rooms.slice(half).map((r, i) => roomCard(r, i + half)).join('')}</div>
+      </section></div>`;
+  }
+  const seg = (w, c) => (st.total ? `<span style="width:${(w / st.total) * 100}%;background:${c}"></span>` : '');
+  return `<div class="stack-lg">
+    <div class="row between wrap"><div><span class="eyebrow">Floors and rooms</span><h1>${esc(p.name)}</h1></div>
+      <label class="field" style="min-width:200px"><span class="sr-only">Property</span>
+        <select class="input" data-change="setProperty">${myProps().map((x) => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)} · ${esc(x.area)}</option>`).join('')}</select></label></div>
+
+    <div class="chips" role="tablist" aria-label="Floor">${p.floors.map((fl, i) => `<button class="chip" role="tab" aria-selected="${i === S.floorIdx}" aria-pressed="${i === S.floorIdx}" data-action="setFloor" data-idx="${i}">${esc(fl.name)}</button>`).join('')}</div>
+
+    <section class="card stack" aria-label="${esc(f.name)} summary">
+      <div class="floor-summary">
+        <div class="stat"><b>${st.total}</b><span>Beds</span></div>
+        <div class="stat"><b>${st.occupied}</b><span>Filled</span></div>
+        <div class="stat"><b>${st.vacant}</b><span>Vacant</span></div>
+        <div class="stat"><b>${st.notice}</b><span>On notice</span></div>
+        <div class="stat"><b>${st.due}</b><span>Rent due</span></div>
+      </div>
+      <div class="bar" style="height:10px" role="img" aria-label="Bed status mix on ${esc(f.name)}">${seg(st.occupied - st.due - st.notice, 'var(--mint)')}${seg(st.due, 'var(--primary-hi)')}${seg(st.notice, 'var(--mustard)')}${seg(st.reserved, 'var(--cobalt)')}${seg(st.vacant, 'var(--line)')}</div>
+      <div class="legend"><span><i class="p-paid"></i>Paid</span><span><i class="p-due"></i>Rent due</span><span><i class="p-notice"></i>On notice</span><span><i class="p-vacant"></i>Vacant</span><span><i class="p-reserved"></i>Reserved</span><span><i class="p-maint"></i>Maintenance</span></div>
+    </section>
+
+    <div class="chips" aria-label="Filter rooms">${filters.map(([id, l]) => `<button class="chip" aria-pressed="${S.roomFilter === id}" data-action="setFilter" data-id="${id}">${l}</button>`).join('')}</div>
+
+    <section aria-label="Room layout of ${esc(f.name)}">
+      <div class="wing" style="--n:${half}">${f.rooms.slice(0, half).map((r, i) => roomCard(r, i)).join('')}</div>
+      <div class="corridor">Corridor · stairs · washrooms</div>
+      <div class="wing" style="--n:${half}">${f.rooms.slice(half).map((r, i) => roomCard(r, i + half)).join('')}</div>
+    </section>
+    <p class="xs muted">Tap a room to see its beds and residents.</p>
+  </div>`;
+}
+
+function roomSheet(r) {
+  const mode = S.sheet.mode || 'view';
+  const head = `<div class="row between"><div><span class="eyebrow">${esc(prop().name)} · ${esc(prop().floors[S.floorIdx].name)}</span><h2>Room ${r.no}</h2>
+    <p class="small muted">${sharingLabel(r.sharing)}${r.ac ? ' · AC' : ' · Non-AC'} · ${fmt(r.rent)} per bed</p></div>
+    <button class="iconbtn" data-action="closeSheet" aria-label="Close">${icon('close')}</button></div>`;
+  if (joiningOpen()) {
+    const row = (b) => { const st = joinState(S.propertyId, b); const x = subFor(S.propertyId, b.id);
+      const act = st === 'pending' ? `<a class="btn btn-primary btn-sm" href="#/owner/joining" data-action="closeSheet">Check</a>`
+        : st === 'unclaimed' ? `<button class="btn btn-ghost btn-sm" data-action="markEmpty" data-bed="${b.id}">Empty</button><button class="btn btn-secondary btn-sm" data-action="openSheet" data-kind="addManual" data-bed="${b.id}">Add</button>`
+        : st === 'confirmed' ? `<span class="small num">${fmt(x.rent)}</span>` : '';
+      return `<div class="li" style="flex-wrap:wrap"><span class="pip p-${st}">${b.letter}</span><span class="grow" style="min-width:140px"><b>${x ? esc(x.name) : `Bed ${b.letter}`}</b><span class="small muted" style="display:block">${JOIN_LABEL[st]}</span></span><span class="row" style="gap:6px">${act}</span></div>`; };
+    return `${head}<div class="card list" style="margin-top:16px">${r.beds.map(row).join('')}</div>`;
+  }
+  if (mode === 'resident') {
+    const bed = r.beds.find((b) => b.id === S.sheet.bedId);
+    return `${head}<div class="stack" style="margin-top:16px">
+      <div class="row"><span class="avatar" style="width:52px;height:52px">${initials(bed.name)}</span><div><h3>${esc(bed.name)}</h3><p class="small muted">Bed ${bed.letter} · since ${esc(bed.since)}</p></div></div>
+      <div class="card list">
+        <div class="li"><span class="grow muted small">Phone</span><b class="small">${esc(bed.phone)}</b></div>
+        <div class="li"><span class="grow muted small">Rent</span><b class="small">${fmt(r.rent)} / month</b></div>
+        <div class="li"><span class="grow muted small">Deposit held</span><b class="small">${fmt(r.rent * 2)}</b></div>
+        <div class="li"><span class="grow muted small">This month</span>${badge(bed.state)}</div>
+        <div class="li"><span class="grow muted small">ID on file</span><span class="small">Driving licence image · <span class="muted">number not stored</span></span></div>
+      </div>
+      <button class="btn btn-ghost btn-block" data-action="roomMode" data-mode="view">Back to room</button></div>`;
+  }
+  if (mode === 'maint') {
+    return `${head}<form class="stack" style="margin-top:16px" data-form="maint">
+      <h3>Raise maintenance</h3>
+      <label class="field">What needs fixing?<select class="input" name="issue"><option>Plumbing leak</option><option>Electrical fault</option><option>Furniture repair</option><option>Cleaning</option><option>Other</option></select></label>
+      <label class="field">Note for the caretaker <small>Optional</small><input class="input" name="note" placeholder="e.g. Fan makes noise at high speed"></label>
+      <label class="row small"><input type="checkbox" name="block"> Block vacant beds until fixed</label>
+      <button class="btn btn-primary btn-block" type="submit">Send to caretaker</button>
+      <button class="btn btn-ghost btn-block" type="button" data-action="roomMode" data-mode="view">Cancel</button></form>`;
+  }
+  const bedRow = (b) => {
+    let actions = '';
+    if (b.state === 'vacant') actions = `<button class="btn btn-primary btn-sm" data-action="createLink" data-bed="${b.id}">${icon('link')} Joining link</button>`;
+    else if (b.state === 'reserved') actions = `<span class="small muted">${b.name === 'Link sent' ? 'Link sent · held' : 'Joining 1 Jan'}</span>`;
+    else {
+      actions = `<button class="btn btn-secondary btn-sm" data-action="roomMode" data-mode="resident" data-bed="${b.id}">View</button>`;
+      if (b.state === 'due') actions += `<button class="btn btn-primary btn-sm" data-action="recordPayment" data-bed="${b.id}">Record payment</button>`;
+      if (b.state === 'notice') actions += `<button class="btn btn-primary btn-sm" data-action="fillBed" data-bed="${b.id}">Fill this bed</button>`;
+    }
+    const sub = b.state === 'vacant' ? (r.maint ? 'Blocked until repair' : 'Empty') : b.state === 'notice' ? `Leaving ${b.notice}` : b.state === 'due' ? `${fmt(b.due)} due` : b.state === 'reserved' ? 'Joining soon' : 'December paid';
+    return `<div class="li" style="flex-wrap:wrap">${pip(b, r.maint)}
+      <span class="grow" style="min-width:140px"><b>${b.name ? esc(b.name) : `Bed ${b.letter}`}</b><span class="small muted" style="display:block">${sub}</span></span>
+      <span class="row" style="gap:6px">${actions}</span></div>`;
+  };
+  return `${head}<div class="stack" style="margin-top:16px">
+    ${r.amen.length ? `<div class="row wrap" style="gap:6px">${r.amen.map((a) => `<span class="badge b-vacant">${esc(a)}</span>`).join('')}</div>` : ''}
+    <div class="card list">${r.beds.map(bedRow).join('')}</div>
+    <div class="card stack">
+      <div class="row between"><h3>Maintenance</h3>${r.maint ? badge('maint', 'Open') : badge('paid', 'All good')}</div>
+      ${r.maint ? `<p class="small">${esc(r.maint)}</p><button class="btn btn-secondary btn-block" data-action="resolveMaint">${icon('check')} Mark as fixed</button>`
+        : `<button class="btn btn-secondary btn-block" data-action="roomMode" data-mode="maint">${icon('wrench')} Raise maintenance</button>`}
+    </div></div>`;
+}
+
+/* ===== Owner: Leads ===== */
+function ownerLeads() {
+  return `<div class="stack-lg">
+    <div class="row between wrap"><div><span class="eyebrow">Enquiries · ${esc(prop().name)}</span><h1>People looking for a room</h1></div>
+      <button class="btn btn-secondary" data-action="openSheet" data-kind="enquiryLink">${icon('link')} Enquiry QR</button></div>
+    <p class="small muted">They scanned the QR at your desk. Tap someone to call, fix a visit or send a joining link.</p>
+    <div class="pipeline" aria-label="Lead pipeline">${STAGES.map((stage, si) => {
+      const ls = S.leads.filter((l) => l.stage === si && l.prop === S.propertyId);
+      return `<section class="stage" aria-label="${stage}"><div class="row between"><b class="small">${stage}</b><span class="badge b-vacant">${ls.length}</span></div>
+        ${ls.map((l) => `<button class="lead" data-action="openLead" data-id="${l.id}"><b>${esc(l.name)}</b><span class="small muted">${esc(l.pref)} · ${esc(l.moveIn)}</span><span class="xs row" style="gap:4px;color:${/today/i.test(l.follow) ? 'var(--due)' : 'var(--ink-2)'};font-weight:600">${icon('clock', 'icon')}${esc(l.follow)}</span></button>`).join('') || '<p class="xs muted" style="padding:8px 2px">No one here yet.</p>'}
+      </section>`;
+    }).join('')}</div>
+  </div>`;
+}
+function leadSheet(l) {
+  const next = STAGE_ACTION[l.stage];
+  return `<div class="row between"><div><span class="eyebrow">${STAGES[l.stage]}</span><h2>${esc(l.name)}</h2></div><button class="iconbtn" data-action="closeSheet" aria-label="Close">${icon('close')}</button></div>
+    <div class="steps" style="margin:16px 0" aria-label="Stage ${l.stage + 1} of ${STAGES.length}">${STAGES.map((_, i) => `<span class="${i <= l.stage ? 'on' : ''}"></span>`).join('')}</div>
+    <div class="stack">
+      <div class="card list">
+        <div class="li"><span class="grow small muted">Phone</span><b class="small">${esc(l.phone)}</b></div>
+        <div class="li"><span class="grow small muted">Wants</span><b class="small">${esc(l.pref)}</b></div>
+        <div class="li"><span class="grow small muted">Move-in</span><b class="small">${esc(l.moveIn)}</b></div>
+        <div class="li"><span class="grow small muted">Follow-up</span><b class="small">${esc(l.follow)}</b></div>
+        <div class="li"><span class="grow small muted">Came from</span><b class="small">${esc(l.source)}</b></div>
+        <div class="li"><span class="grow small muted">WhatsApp updates</span><b class="small">${l.wa ? 'Agreed' : 'Not agreed'}</b></div>
+      </div>
+      <div class="row" style="gap:8px"><a class="btn btn-secondary grow" href="tel:${esc(l.phone.replace(/\s/g, ''))}" data-action="simulate" data-msg="Calling ${esc(l.name)}">${icon('phone')} Call</a>
+        <button class="btn btn-secondary grow" data-action="simulate" data-msg="WhatsApp opened for ${esc(l.name)}">${icon('chat')} WhatsApp</button></div>
+      ${l.stage === 0 ? `<label class="field">Visit date<input class="input" type="datetime-local" value="2026-12-19T11:00" data-lead-visit></label>` : ''}
+      ${l.stage === 2 ? `<button class="btn btn-primary btn-block" data-action="createLink" data-lead="${l.id}">${icon('link')} Send a joining link</button>`
+        : next ? `<button class="btn btn-primary btn-block" data-action="advanceLead" data-id="${l.id}">${next}</button>` : `<p class="small muted row">${icon('check')} Moved in.</p>`}
+    </div>`;
+}
+
+/* ===== Owner: Property setup ===== */
+
+/* ===== Caretaker ===== */
+const me = () => S.resident.me;
+const TASK_ICON = { checkin: 'door', checkout: 'door', visit: 'wrench', meter: 'log', check: 'check' };
+function careToday() {
+  const open = S.tasks.filter((t) => !t.done);
+  const done = S.tasks.filter((t) => t.done);
+  const ins = S.tasks.filter((t) => t.kind === 'checkin' || t.kind === 'checkout');
+  const taskRow = (t) => `<div class="li" style="flex-wrap:wrap">
+    <span class="avatar" style="background:${t.done ? 'var(--ok-tint)' : 'var(--surface-2)'};color:${t.done ? 'var(--ok)' : 'var(--ink)'}">${icon(t.done ? 'check' : TASK_ICON[t.kind])}</span>
+    <span class="grow" style="min-width:150px"><b style="${t.done ? 'text-decoration:line-through;color:var(--ink-2)' : ''}">${esc(t.title)}</b>
+      <span class="small muted" style="display:block">${esc(t.where)} · ${esc(t.time)}</span>
+      ${t.done && t.proof ? `<span class="xs row" style="gap:4px;color:var(--ok);font-weight:600">${icon('camera', 'icon')}${esc(t.proof)}</span>` : ''}</span>
+    ${t.done ? '' : `<button class="btn btn-primary btn-sm" data-action="openTask" data-id="${t.id}">Mark done</button>`}</div>`;
+  const hi = `<div><span class="eyebrow">Sunday, 13 December · ${esc(prop().name)}</span><h1>Today, ${esc(S.session.name.split(' ')[0])}</h1>`;
+  if (joiningOpen()) return `<div class="stack-lg">${hi}<p class="muted small">This week: get every resident onto DwellDesk.</p></div>${joiningCard()}
+    <section class="card stack"><h2>How to finish fast</h2>${[['chat', 'Post the link in the PG’s WhatsApp group', 'Remind once a day till it closes.'], ['user', 'Check each person against the register', 'Add rent, deposit and whether December is paid.'], ['door', 'Walk the floors for grey beds', 'Add anyone who won’t fill it, or mark the bed empty.']].map(([ic, t, d]) => `<div class="row" style="align-items:flex-start"><span class="avatar">${icon(ic)}</span><span><b class="small">${t}</b><span class="xs muted" style="display:block">${d}</span></span></div>`).join('')}</section></div>`;
+  return `<div class="stack-lg">
+    ${hi}<p class="muted small">${open.length} tasks left · ${done.length} done</p></div>
+    <button class="card li-btn row" data-action="createLink"><span class="avatar" style="background:var(--primary-tint);color:var(--primary)">${icon('link')}</span><span class="grow"><b>New tenant moving in?</b><span class="small muted" style="display:block">Pick a bed and send them a joining link. Rent comes from the owner’s standard rates.</span></span>${icon('chev')}</button>
+    <div class="bar" role="img" aria-label="${done.length} of ${S.tasks.length} tasks done"><span style="width:${(done.length / S.tasks.length) * 100}%;background:var(--sage)"></span></div>
+    <section class="card"><h2 style="margin-bottom:4px">Tasks</h2><div class="list">${open.map(taskRow).join('')}${done.map(taskRow).join('')}</div></section>
+    <div class="grid-2">
+      <section class="card stack"><h2>Check-ins and checkouts</h2><div class="list">${ins.map((t) => `<div class="li"><span class="grow"><b class="small">${esc(t.title.split(': ')[1])}</b><span class="xs muted" style="display:block">${esc(t.where)} · ${esc(t.time)}</span></span>${badge(t.done ? 'paid' : 'notice', t.done ? 'Done' : t.kind === 'checkin' ? 'Arriving' : 'Leaving')}</div>`).join('')}</div></section>
+      <section class="card stack"><h2>Open requests</h2><div class="list">${S.requests.filter((r) => r.status !== 'fixed').map((r) => `<div class="li"><span class="grow"><b class="small">${esc(r.title)}</b><span class="xs muted" style="display:block">${esc(r.where)} · ${esc(r.age)}</span></span>${badge(r.status === 'open' ? 'due' : 'notice', r.status === 'open' ? 'Open' : 'Fixing')}</div>`).join('')}</div>
+        <a class="btn btn-secondary btn-sm" href="#/care/requests">All requests</a></section>
+    </div>
+  </div>`;
+}
+function proofSheet(t) {
+  const att = S.sheet.attached;
+  return `<div class="row between"><h2>${esc(t.title)}</h2><button class="iconbtn" data-action="closeSheet" aria-label="Close">${icon('close')}</button></div>
+    <form class="stack" style="margin-top:16px" data-form="proof" data-id="${t.id}">
+      <p class="small muted">${esc(t.where)} · ${esc(t.time)}. Add a photo so the owner can see it was done.</p>
+      ${att ? `<div class="card row"><span class="avatar" style="border-radius:8px;background:repeating-linear-gradient(135deg,#E2DCD2 0 6px,#F4EFE7 6px 12px)"></span><span class="grow small"><b>IMG_2041.jpg</b><span class="muted" style="display:block">Sample photo for the demo</span></span><button type="button" class="btn btn-ghost btn-sm" data-action="detachProof">Remove</button></div>`
+        : `<button type="button" class="card li-btn" style="border-style:dashed;padding:24px;display:flex;flex-direction:column;align-items:center;gap:6px" data-action="attachProof">${icon('camera')}<b>Take photo</b><span class="xs muted">Demo: attaches a sample image</span></button>`}
+      <label class="field">Note <small>Optional</small><input class="input" name="note" placeholder="e.g. Room clean, keys returned"></label>
+      <button class="btn btn-primary btn-block" type="submit" ${att ? '' : 'disabled'}>Mark as done</button>
+      ${att ? '' : '<p class="xs muted">A photo is needed to finish this task.</p>'}
+    </form>`;
+}
+function carePayments() {
+  const residents = [];
+  if (joiningOpen()) return `<div class="stack-lg"><h1>Payments</h1>${emptyState('Rent starts after the list is locked', 'Once every resident is checked and the owner locks the list, rent and cash show up here.')}</div>`;
+  prop().floors.forEach((f) => f.rooms.forEach((r) => r.beds.forEach((b) => { if (b.name && b.state !== 'reserved') residents.push({ ...b, room: r.no, rent: r.rent }); })));
+  const mine = S.approvals.filter((a) => a.kind === 'cash' || a.kind === 'handover');
+  const ho = S.handover; const hoTotal = ho.reduce((t, x) => t + x.amt, 0);
+  return `<div class="stack-lg" style="max-width:640px">
+    <div><span class="eyebrow">Payments</span><h1>Record money received</h1><p class="muted small">Entries go to Rajesh to confirm. They don't count until he does.</p></div>
+    <form class="card stack" data-form="cash">
+      <label class="field">Resident<select class="input" name="bed">${residents.map((b) => `<option value="${b.room}-${b.letter}|${esc(b.name)}|${b.rent}" ${b.state === 'due' ? '' : ''}>${esc(b.name)} · ${b.room}-${b.letter}${b.state === 'due' ? ' · rent due' : ''}</option>`).join('')}</select></label>
+      <label class="field">Amount (₹)<input class="input num" name="amount" inputmode="numeric" value="9500" required style="font-size:22px;font-weight:700"></label>
+      <fieldset class="field" style="border:0;padding:0;margin:0"><legend style="margin-bottom:6px">How was it paid?</legend>
+        <div class="chips">${['Cash', 'UPI'].map((m, i) => `<label class="chip" style="position:relative"><input type="radio" name="mode" value="${m}" ${i ? '' : 'checked'} style="position:absolute;opacity:0">${m}</label>`).join('')}</div></fieldset>
+      <label class="field">UPI reference <small>Only for UPI</small><input class="input" name="ref" inputmode="numeric" placeholder="12 digits"></label>
+      <div class="row" style="gap:8px"><button class="btn btn-secondary grow" type="submit" data-via="handover">Add to today's handover</button><button class="btn btn-primary grow" type="submit" data-via="now">Send to owner now</button></div>
+      <p class="xs muted">Collecting cash all day? Add each payment to the handover and send one report to the owner in the evening.</p>
+    </form>
+    <section class="card stack"><div class="row between"><h2>Today's cash handover</h2><b class="num">${fmt(hoTotal)}</b></div>
+      ${ho.length ? `<div class="list">${ho.map((x) => `<div class="li"><span class="grow"><b class="small">${esc(x.name)}</b><span class="xs muted" style="display:block">Room ${esc(x.bed)} · ${esc(x.mode)}</span></span><b class="small num">${fmt(x.amt)}</b></div>`).join('')}</div>
+        <button class="btn btn-primary btn-block" data-action="sendHandover">Hand over ${fmt(hoTotal)} to the owner</button>` : '<p class="small muted">Nothing added yet today.</p>'}</section>
+    <section class="card"><h2 style="margin-bottom:4px">Waiting for the owner</h2>
+      <div class="list">${mine.map((a) => `<div class="li"><span class="grow"><b class="small">${esc(a.title)}</b><span class="xs muted" style="display:block">${esc(a.sub)}</span></span>${badge('notice', 'Waiting')}</div>`).join('') || '<p class="small muted" style="padding:8px 0">Nothing waiting. The owner has confirmed everything.</p>'}</div></section>
+  </div>`;
+}
+function careRequests() {
+  const next = { open: ['Start fixing', 'progress'], progress: ['Mark fixed', 'fixed'] };
+  return `<div class="stack-lg" style="max-width:720px">
+    <div><span class="eyebrow">Maintenance</span><h1>Requests</h1></div>
+    ${S.requests.map((r) => `<div class="card stack">
+      <div class="row between" style="align-items:flex-start"><div><b>${esc(r.title)}</b><p class="small muted">${esc(r.where)} · raised by ${esc(r.by)} · ${esc(r.age)}</p></div>
+        ${badge(r.status === 'open' ? 'due' : r.status === 'progress' ? 'notice' : 'paid', { open: 'Open', progress: 'Being fixed', fixed: 'Fixed' }[r.status])}</div>
+      <div class="bar" aria-hidden="true"><span style="width:${{ open: 33, progress: 66, fixed: 100 }[r.status]}%;background:var(--sage)"></span></div>
+      ${next[r.status] ? `<button class="btn btn-secondary btn-sm" style="align-self:flex-start" data-action="stepRequest" data-id="${r.id}">${next[r.status][0]}</button>` : ''}
+    </div>`).join('')}</div>`;
+}
+function careLogs() {
+  return `<div class="stack-lg" style="max-width:720px">
+    <div><span class="eyebrow">Gate log</span><h1>Visitors and technicians</h1></div>
+    <form class="card stack" data-form="visitor">
+      <div class="grid-2" style="grid-template-columns:1fr 1fr;gap:8px"><label class="field">Name<input class="input" name="name" required></label><label class="field">Visiting / work<input class="input" name="purpose" required placeholder="e.g. Room 105"></label></div>
+      <div class="chips">${['Visitor', 'Technician', 'Delivery'].map((m, i) => `<label class="chip" style="position:relative"><input type="radio" name="kind" value="${m.toLowerCase()}" ${i ? '' : 'checked'} style="position:absolute;opacity:0">${m}</label>`).join('')}</div>
+      <button class="btn btn-primary" type="submit">${icon('plus')} Log entry</button></form>
+    <section class="card"><div class="list">${S.visitors.map((v, i) => `<div class="li"><span class="avatar">${icon(v.kind === 'technician' ? 'wrench' : 'user')}</span>
+      <span class="grow"><b class="small">${esc(v.name)}</b><span class="xs muted" style="display:block">${esc(v.purpose)} · in ${esc(v.in)}${v.out ? ` · out ${esc(v.out)}` : ''}</span></span>
+      ${v.out ? badge('vacant', 'Left') : `<button class="btn btn-secondary btn-sm" data-action="checkOut" data-i="${i}">Mark out</button>`}</div>`).join('')}</div></section>
+  </div>`;
+}
+
+/* ===== Resident ===== */
+function resHome() {
+  const R = S.resident;
+  return `<div class="stack-lg" style="max-width:640px">
+    <div><span class="eyebrow">${me().fresh ? `Welcome to ${esc(me().pg)}` : 'Welcome back'}</span><h1>Hi ${esc(me().name.split(' ')[0])}</h1></div>
+    <section class="pass" aria-label="Your stay pass">
+      <div class="pass-top row between"><div><label>Resident</label><b>${esc(me().name)}</b></div>${wordmark(20, '#FBF8F3')}</div>
+      <div class="pass-top" style="padding-top:0;display:flex;align-items:center;gap:12px">
+        <div><label>From</label><b style="font-size:26px">SKY</b><div class="xs" style="color:#B9B3AA">Skyline PG · Baner</div></div>
+        <div class="grow" style="border-top:2px dotted rgba(255,255,255,.35);position:relative;height:0;margin:0 4px"><span style="position:absolute;left:50%;top:-11px;transform:translateX(-50%);background:var(--ink);padding:0 6px;color:var(--primary-hi)">${icon('door')}</span></div>
+        <div style="text-align:right"><label>Room</label><b style="font-size:26px">${esc(me().room)}</b><div class="xs" style="color:#B9B3AA">Bed ${esc(me().bed)} · ${esc(me().type)}</div></div>
+      </div>
+      <div class="pass-cut"><i></i><i></i></div>
+      <div class="pass-bottom"><div><label>Since</label><b>${esc(me().since)}</b></div><div><label>Rent</label><b>${fmt(me().rent)}</b></div><div><label>Gate</label><b>11 pm</b></div></div>
+    </section>
+    ${R.paid ? `<div class="card row">${icon('check')}<span class="grow"><b>January rent sent</b><span class="small muted" style="display:block">Waiting for the owner to confirm. You'll get a receipt.</span></span></div>`
+      : `<section class="card stack"><div class="row between"><b>January rent</b>${badge('due', 'Due 5 Jan')}</div><span class="kpi">${fmt(me().rent)}</span>
+        <span class="small muted">Bed rent for ${esc(me().room)}-${esc(me().bed)}, due by the 5th</span>
+        <button class="btn btn-primary btn-block" data-action="payRent">Pay by UPI</button>
+        <p class="xs muted"><span class="demo-flag">Demo</span> No payment is made. A real tap opens your UPI app with the amount filled in.</p></section>`}
+    <section class="card stack"><div class="row" style="gap:8px">${icon('wrench')}<b>Today: plumber visit approved</b></div>
+      <p class="small">Ramesh (plumber) visits Room 206 between 4 and 5 pm. Suresh will be with him.</p><p class="xs muted">You'll only see technician visits for your floor that the caretaker approved.</p></section>
+    <section class="stack"><div class="section-head"><h2>Announcements</h2></div>
+      ${R.announcements.map((a) => `<div class="card stack" style="gap:4px"><div class="row" style="gap:8px">${icon('megaphone')}<b>${esc(a.title)}</b></div><p class="small">${esc(a.body)}</p><span class="xs muted">${esc(a.when)}</span></div>`).join('')}</section>
+  </div>`;
+}
+function resRent() {
+  const R = S.resident;
+  return `<div class="stack-lg" style="max-width:640px">
+    <div><span class="eyebrow">Rent</span><h1>Payments</h1></div>
+    <div class="card row between"><div><span class="small muted">Next due</span><div class="kpi" style="font-size:28px">${fmt(me().rent)}</div><span class="small muted">5 Jan · Room ${esc(me().room)}-${esc(me().bed)}</span></div>
+      ${R.paid ? badge('notice', 'Sent, confirming') : `<button class="btn btn-primary" data-action="payRent">Pay</button>`}</div>
+    <section class="card"><h2 style="margin-bottom:4px">History</h2><div class="list">${R.history.map(([m, a, d, mode]) => `<div class="li"><span class="grow"><b class="small">${m}</b><span class="xs muted" style="display:block">${d} · ${mode}</span></span><b class="num small">${fmt(a)}</b><button class="btn btn-ghost btn-sm" data-action="simulate" data-msg="Receipt for ${m} opened">Receipt</button></div>`).join('')}</div></section>
+    <div class="card flat small"><b>Deposit held</b><p class="muted">₹19,000. Refunded after move-out, minus any unpaid dues or damages, with a breakdown you can see.</p></div>
+  </div>`;
+}
+function resRequests() {
+  const R = S.resident;
+  return `<div class="stack-lg" style="max-width:640px">
+    <div><span class="eyebrow">Help</span><h1>Something not working?</h1></div>
+    <form class="card stack" data-form="resRequest">
+      <div class="chips wrap">${['Plumbing', 'Electrical', 'Cleaning', 'Wi-Fi', 'Furniture', 'Food'].map((m, i) => `<label class="chip" style="position:relative"><input type="radio" name="cat" value="${m}" ${i ? '' : 'checked'} style="position:absolute;opacity:0">${m}</label>`).join('')}</div>
+      <label class="field">What's wrong?<textarea class="input" name="note" rows="3" required placeholder="e.g. Bathroom light flickers"></textarea></label>
+      <button class="btn btn-primary btn-block" type="submit">Send to caretaker</button></form>
+    <section class="card"><h2 style="margin-bottom:4px">Your requests</h2><div class="list">${R.requests.map((r) => `<div class="li"><span class="grow"><b class="small">${esc(r.title)}</b><span class="xs muted" style="display:block">${esc(r.when)}</span></span>${badge(r.status === 'fixed' ? 'paid' : 'due', r.status === 'fixed' ? 'Fixed' : 'Open')}</div>`).join('')}</div></section>
+  </div>`;
+}
+function resInfo() {
+  return `<div class="stack-lg" style="max-width:720px">
+    <div><span class="eyebrow">Your PG</span><h1>Facilities and timings</h1></div>
+    <div class="grid-2">
+      <div class="card row" style="align-items:flex-start">${artDining()}<div><b>Dining hall</b><p class="small muted">Breakfast 7:30–9:30 · Dinner 8–10 pm<br>Sunday brunch 10–12</p></div></div>
+      <div class="card row" style="align-items:flex-start">${artLaundry()}<div><b>Laundry</b><p class="small muted">Machines on the terrace<br>Floor 2: Tue, Fri, Sun</p></div></div>
+      <div class="card row" style="align-items:flex-start">${artStudy()}<div><b>Study area</b><p class="small muted">Ground floor, open 24 hours<br>Quiet after 11 pm</p></div></div>
+      <div class="card row" style="align-items:flex-start">${artCommon()}<div><b>Common room</b><p class="small muted">TV and games until 11 pm</p></div></div>
+    </div>
+    <section class="card stack"><h2>House rules</h2><ul class="small" style="margin:0;padding-left:18px;line-height:1.8"><li>Gate closes at 11 pm</li><li>30 days' notice before moving out</li><li>Rent due by the 5th</li><li>Visitors sign in at the gate</li></ul></section>
+    <section class="card list"><div class="li"><span class="avatar">SP</span><span class="grow"><b class="small">Suresh Patil</b><span class="xs muted" style="display:block">Caretaker · on site</span></span><button class="btn btn-secondary btn-sm" data-action="simulate" data-msg="Calling Suresh">${icon('phone')} Call</button></div></section>
+  </div>`;
+}
+
+/* ===== Access: welcome, sign in, create an account =====
+   Rule: what a person can open comes from their account, never from a button they pressed.
+   Owners and wardens use email. Residents use phone or email. Everyone signs in with a one-time code. */
+const PEOPLE = {
+  'rajesh@sharmapgs.in': { name: 'Rajesh Sharma', places: [{ id: 'raj', role: 'owner', roleLabel: 'Owner', brand: 'Sharma PGs', title: 'Sharma PGs', sub: 'Skyline PG and Oakwood Hostel', props: ['skyline', 'oakwood'], via: 'Owner since 2 Mar 2025' }] },
+  'suresh.patil@gmail.com': { name: 'Suresh Patil', places: [{ id: 'sur', role: 'care', roleLabel: 'Warden', brand: 'Sharma PGs', title: 'Skyline PG', sub: 'Baner, Pune', props: ['skyline'], via: 'Added by Rajesh Sharma on 2 Oct' }] },
+  'mahesh.j@gmail.com': { name: 'Mahesh Jadhav', firstTime: true, places: [{ id: 'mah', role: 'care', roleLabel: 'Warden', brand: 'Sharma PGs', title: 'Oakwood Hostel', sub: 'Hinjewadi, Pune', props: ['oakwood'], via: 'Added by Rajesh Sharma on 15 Dec' }] },
+  '9765432109': { name: 'Karan Deshpande', places: [{ id: 'kar', role: 'res', roleLabel: 'Resident', brand: 'Sharma PGs', title: 'Skyline PG', sub: 'Room 204-B', props: ['skyline'], via: 'Joined through a link from Suresh' }] },
+};
+const digits = (s) => String(s || '').replace(/\D/g, '').slice(-10);
+const idKey = (s) => (String(s).includes('@') ? String(s).trim().toLowerCase() : digits(s));
+const isEmail = (s) => String(s).includes('@');
+const showId = (s) => (isEmail(s) ? s : `+91 ${s}`);
+
+function enterPlace(person, place, ident) {
+  S.session = { ...place, name: person.name, ident, places: person.places };
+  S.propertyId = place.props[0]; S.floorIdx = 0; S.roomFilter = 'all';
+  S.login = { mode: 'signin', role: null, step: 'start', id: '' };
+  go(HOME[place.role]);
+  toast(`Signed in · ${place.roleLabel}, ${place.title}`, false);
+}
+function authLayout(inner) {
+  return `<div class="auth ${S.enterAnim ? 'page-enter' : ''}">
+    <section class="auth-art">
+      <div>${wordmark(36)}</div>
+      <div style="max-width:520px;width:100%;margin:0 auto">${artCommonRoom()}</div>
+      <p class="muted small">Rent, rooms and residents for PGs and hostels. You stay in charge of the decisions.</p>
+    </section>
+    <section class="auth-form">${inner}
+      <div style="margin-top:28px;border-top:1px solid var(--line);padding-top:16px" class="row between wrap"><span class="demo-flag">Demo · fictional data</span><a class="btn btn-ghost btn-sm" href="#/brand">Brand and design system</a></div>
+    </section></div>`;
+}
+
+/* Sample accounts for the demo, in a quiet folded list */
+const SAMPLES = {
+  signin: [['rajesh@sharmapgs.in', 'Rajesh Sharma', 'owner of 2 PGs'], ['mahesh.j@gmail.com', 'Mahesh Jadhav', 'warden, first sign-in'], ['suresh.patil@gmail.com', 'Suresh Patil', 'warden'], ['97654 32109', 'Karan Deshpande', 'resident'], ['someone@gmail.com', 'Any other email', 'no account']],
+  owner: [['you@sunrisepg.in', 'A new email', 'registers a PG'], ['rajesh@sharmapgs.in', 'Rajesh Sharma', 'already has an account']],
+};
+function sampleList(kind) {
+  return `<details class="card flat small"><summary style="cursor:pointer;font-weight:600;color:var(--ink-2)">Demo: sample accounts</summary>
+    <div class="list" style="margin-top:6px">${SAMPLES[kind].map(([n, name, what]) => `<button type="button" class="li li-btn" style="padding:10px 0;flex-wrap:wrap" data-action="useId" data-n="${n}"><span class="grow"><b>${name}</b> <span class="muted">· ${what}</span></span><span class="muted xs">${n}</span></button>`).join('')}</div></details>`;
+}
+const demoLinks = () => `<details class="card flat small"><summary style="cursor:pointer;font-weight:600;color:var(--ink-2)">Demo: open a resident's link</summary>
+  <div class="list" style="margin-top:6px">
+    <button type="button" class="li li-btn" style="padding:10px 0" data-action="openTenantLink" data-kind="bed"><span class="grow"><b>New tenant's joining link</b> <span class="muted">· bed 101-B at Skyline PG, sent by Suresh</span></span>${icon('chev')}</button>
+    <button type="button" class="li li-btn" style="padding:10px 0" data-action="openTenantLink" data-kind="stay"><span class="grow"><b>Existing residents' link</b> <span class="muted">· shared in Oakwood Hostel's WhatsApp group</span></span>${icon('chev')}</button>
+  </div></details>`;
+
+const backLink = (step, label = 'Back') => `<button type="button" class="btn btn-ghost btn-sm" style="align-self:flex-start;padding:0 4px" data-action="loginStep" data-step="${step}"><span style="display:inline-flex;transform:rotate(180deg)">${icon('chev', 'icon')}</span><span>${label}</span></button>`;
+const choiceCard = (action, attrs, ic, bg, title, sub, note = '') => `<button class="card li-btn row" style="align-items:flex-start" data-action="${action}" ${attrs}><span class="avatar" style="background:${bg}">${icon(ic)}</span>
+  <span class="grow"><b>${title}</b><span class="small muted" style="display:block">${sub}</span>${note ? `<span class="xs" style="display:flex;gap:4px;margin-top:6px;color:var(--ink-2)">${icon('lock', 'icon')}${note}</span>` : ''}</span>${icon('chev')}</button>`;
+const head = (eyebrow, title, sub) => `<div class="stack" style="gap:6px"><span class="eyebrow">${eyebrow}</span><h1>${title}</h1>${sub ? `<p class="muted">${sub}</p>` : ''}</div>`;
+
+/* One code box used by sign-in, sign-up and the residents' links */
+const otpBoxes = () => `<fieldset style="border:0;padding:0;margin:0"><legend class="sr-only">6-digit code</legend>
+  <div class="otp">${[0, 1, 2, 3, 4, 5].map((i) => `<input class="input" name="d${i}" inputmode="numeric" ${i ? '' : 'autocomplete="one-time-code"'} aria-label="Digit ${i + 1}" data-otp="${i}">`).join('')}</div></fieldset>
+  <p class="xs muted"><span class="demo-flag">Demo</span> Nothing is sent. Any 6 digits work.</p>`;
+const readOtp = (fd) => [0, 1, 2, 3, 4, 5].map((i) => fd.get('d' + i)).join('');
+
+function loginView() {
+  const L = S.login; const owner = L.mode === 'signup';
+  const person = PEOPLE[idKey(L.id)];
+  const steps = {
+    start: () => `<div class="stack-lg">${head('Welcome', 'Welcome to DwellDesk', 'Rent, rooms and residents for PGs and hostels.')}
+      <div class="stack">
+        ${choiceCard('loginMode', 'data-mode="signin"', 'user', 'var(--ink);color:#fff', 'Sign in', 'We’ll recognise you and open the right place')}
+        ${choiceCard('loginStep', 'data-step="role"', 'plus', 'var(--primary-tint);color:var(--primary)', 'Create an account', 'Register your PG or hostel')}
+      </div>${demoLinks()}</div>`,
+    role: () => `<div class="stack-lg">${backLink('start')}${head('Create an account', 'Who are you?', '')}
+      <div class="stack">
+        ${choiceCard('pickRole', 'data-role="owner"', 'home', 'var(--primary-tint);color:var(--primary)', 'I own or run a PG', 'Register with your email. Set up in about 10 minutes.')}
+        ${choiceCard('pickRole', 'data-role="warden"', 'today', 'var(--surface-2)', 'I’m a warden', 'Your owner adds your email. You just sign in.')}
+        ${choiceCard('pickRole', 'data-role="tenant"', 'door', 'var(--surface-2)', 'I live in a PG', 'You join through the link your PG sends you.')}
+      </div></div>`,
+    warden: () => `<div class="stack-lg">${backLink('role')}${head('Wardens', 'No sign-up needed', 'Ask your owner to add your email in DwellDesk (People › Add warden). Then sign in with that email.')}
+      <div class="card flat row small" style="align-items:flex-start">${icon('lock')}<span>Only the owner can give a warden access, and can remove it any time.</span></div>
+      <button class="btn btn-primary btn-block" data-action="loginMode" data-mode="signin">Sign in</button></div>`,
+    tenant: () => `<div class="stack-lg">${backLink('role')}${head('Residents', 'Your PG sends you a link', 'Moving into a new bed? Your warden sends you a joining link. Already living there? Use the link shared in your PG’s WhatsApp group.')}
+      <div class="card flat small">Open the link and you’ll create your account there. Looking for a room? Scan the QR at the PG’s desk.</div>
+      ${demoLinks()}</div>`,
+    id: () => `<form class="stack-lg" data-form="ident">${backLink(owner ? 'role' : 'start')}
+      ${owner ? head('Create an account · Owner', 'Your email', 'This becomes your login. We’ll send a code to check it’s yours.') : head('Sign in', 'Your email or mobile number', 'We’ll send you a 6-digit code.')}
+      <label class="field">${owner ? 'Email' : 'Email or mobile number'}<input class="input" name="ident" ${owner ? 'type="email" autocomplete="email"' : 'autocomplete="username"'} value="${esc(L.id)}" required></label>
+      <button class="btn btn-primary btn-block" type="submit">Send code</button>
+      ${sampleList(owner ? 'owner' : 'signin')}</form>`,
+    otp: () => `<form class="stack-lg" data-form="otp">${backLink('id', isEmail(L.id) ? 'Change email' : 'Change number')}
+      ${head(owner ? 'Create an account · Owner' : 'Sign in', isEmail(L.id) ? 'Check your email' : 'Enter the code', `We sent a 6-digit code to <b>${esc(showId(L.id))}</b>.`)}
+      ${otpBoxes()}<button class="btn btn-primary btn-block" type="submit">Verify</button></form>`,
+    none: () => `<div class="stack-lg">${head('Sign in', 'No account for this login', `We couldn’t find anything for <b>${esc(showId(L.id))}</b>.`)}
+      <div class="stack"><button class="btn btn-primary btn-block" data-action="loginStep" data-step="role">Create an account</button>
+      <button class="btn btn-ghost btn-block" data-action="loginStep" data-step="id">Try another</button></div>
+      <p class="xs muted">A warden? Ask your owner to add this email. A resident? Open the link your PG sent you.</p></div>`,
+    exists: () => `<div class="stack-lg">${head('Create an account · Owner', 'You already have an account', `${esc(showId(L.id))} is ${esc(person.name)}’s login.`)}
+      <button class="btn btn-primary btn-block" data-action="signInInstead">Sign in instead</button>
+      <p class="xs muted">Adding another PG? Sign in, then use “Add a property”. One account holds all your PGs.</p></div>`,
+    added: () => { const pl = person.places[0]; return `<div class="stack-lg">${head('Welcome', `Hi ${esc(person.name.split(' ')[0])}`, `${esc(pl.via.replace('Added by ', '').split(' on ')[0].replace(' today', ''))} added you as warden at ${esc(pl.title)}.`)}
+      <div class="card row"><span class="avatar" style="background:var(--info-tint);color:var(--info)">${icon('today')}</span><span class="grow"><b>Warden · ${esc(pl.title)}</b><span class="small muted" style="display:block">${esc(pl.sub)}</span></span></div>
+      <div class="card list small">${[['door', 'Send joining links for empty beds'], ['user', 'Check residents’ details'], ['rupee', 'Record cash you collect'], ['wrench', 'Fix repairs and log visitors']].map(([ic, t]) => `<div class="li">${icon(ic)}<span>${t}</span></div>`).join('')}</div>
+      <p class="xs muted">Money totals and ID documents stay with the owner.</p>
+      <button class="btn btn-primary btn-block" data-action="enterAdded">Let’s go</button></div>`; },
+    ownerDetails: () => `<form class="stack-lg" data-form="ownerDetails">${head('Create an account · Owner', 'Almost there', 'Just the basics. Rooms and rent come next.')}
+      <label class="field">Your name<input class="input" name="you" required autocomplete="name"></label>
+      <label class="field">PG or hostel name<input class="input" name="pg" required placeholder="e.g. Sunrise Residency"></label>
+      <label class="field">Area and city<input class="input" name="area" required placeholder="e.g. Wakad, Pune"></label>
+      <button class="btn btn-primary btn-block" type="submit">Set up my PG</button>
+      <p class="xs muted">Got more than one PG? Add the others after this one. They all stay under one login.</p></form>`,
+  };
+  return authLayout(steps[L.step]());
+}
+
+/* ----- actions and forms for sign-in and sign-up (merged into the app's maps) ----- */
+const ACCESS_ACTIONS = {
+  loginMode: (d) => { S.login = { mode: d.mode, role: null, step: 'id', id: '' }; render(); document.querySelector('[name="ident"]')?.focus(); },
+  loginStep: (d) => { if (d.step === 'role') S.login.mode = 'signup'; S.login.step = d.step; render(); },
+  pickRole: (d) => {
+    if (d.role !== 'owner') { S.login.step = d.role; return render(); }
+    S.login = { mode: 'signup', role: 'owner', step: 'id', id: '' }; render(); document.querySelector('[name="ident"]')?.focus();
+  },
+  useId: (d) => { const i = document.querySelector('[name="ident"]'); if (i) { i.value = d.n; i.focus(); } document.querySelector('details[open]')?.removeAttribute('open'); },
+  signInInstead: () => { S.login.mode = 'signin'; routeAfterCode(); },
+  enterAdded: () => { const p = PEOPLE[idKey(S.login.id)]; delete p.firstTime; S.people.forEach((m) => { if (m.email === idKey(S.login.id)) m.status = 'active'; }); enterPlace(p, p.places[0], S.login.id); },
+  openTenantLink: (d) => startTenantLink(d.kind === 'bed' ? sampleBedLink() : { kind: 'stay', prop: 'oakwood' }),
+};
+function routeAfterCode() {
+  const L = S.login; const person = PEOPLE[idKey(L.id)];
+  if (L.mode === 'signup') { L.step = person ? 'exists' : 'ownerDetails'; return render(); }
+  if (!person) { L.step = 'none'; return render(); }
+  if (person.firstTime) { L.step = 'added'; return render(); }
+  enterPlace(person, person.places[0], L.id);
+}
+const ACCESS_FORMS = {
+  ident: (fd) => {
+    const v = String(fd.get('ident') || '').trim();
+    if (S.login.mode === 'signup' && !isEmail(v)) return toast('Owners register with an email address', false);
+    if (!isEmail(v) && digits(v).length < 10) return toast('Enter an email or a 10-digit mobile number', false);
+    S.login.id = isEmail(v) ? v.toLowerCase() : digits(v); S.login.step = 'otp'; render(); document.querySelector('[data-otp="0"]')?.focus();
+  },
+  otp: (fd) => { if (!/^\d{6}$/.test(readOtp(fd))) return toast('Enter all 6 digits', false); routeAfterCode(); },
+  ownerDetails: (fd) => {
+    const you = fd.get('you').trim(); const pg = fd.get('pg').trim(); const area = fd.get('area').trim();
+    const place = { id: 'new', role: 'owner', roleLabel: 'Owner', brand: pg, title: pg, sub: area, props: [], via: 'Registered just now' };
+    PEOPLE[idKey(S.login.id)] = { name: you, places: [place] };
+    S.session = { ...place, name: you, ident: S.login.id, places: [place], setupOnly: 'new' };
+    S.setup = Object.assign(newSetup(), { name: pg, area });
+    S.login = { mode: 'signin', role: null, step: 'start', id: '' };
+    go('owner/setup');
+  },
+};
+
+/* ===== Register a PG: short and in this order =====
+   PG details → rent rules → rooms and standard rents → wardens → go live.
+   Existing residents are NOT typed in here: after going live the owner shares one link and residents fill in their own details. */
+const SETUP_STEPS = ['Your PG', 'Rent rules', 'Rooms', 'Wardens', 'Go live'];
+const SETUP_TITLES = ['Tell us about your PG', 'How you charge rent', 'Floors, rooms and rent', 'Who runs the PG day to day?', 'Ready to go live'];
+const FLOOR_KEYS = ['G', '1', '2', '3', '4'];
+
+function newSetup() {
+  return {
+    step: 0, name: 'Sunrise Residency', area: 'Wakad, Pune', upi: 'sunrise.wakad@okaxis', type: 'Boys’ PG',
+    rules: { due: '5th', notice: '30 days', lockIn: '3 months', deposit: '2 months’ rent', late: 'None' },
+    floors: [{ key: 'G', rooms: 3, sharing: 3 }, { key: '1', rooms: 5, sharing: 2 }, { key: '2', rooms: 5, sharing: 2 }],
+    std: { 1: 13000, 2: 10000, 3: 8000 },
+    wardens: [], selfManaged: false, done: false,
+  };
+}
+const roomNo = (fl, i) => (fl === 'G' ? `G0${i}` : `${fl}0${i}`);
+const setupCount = (s) => s.floors.reduce((t, f) => ({ rooms: t.rooms + f.rooms, beds: t.beds + f.rooms * f.sharing }), { rooms: 0, beds: 0 });
+const sharingUsed = (s) => [...new Set(s.floors.map((f) => f.sharing))].sort();
+const depositFor = (rent, rule) => (rule.startsWith('1') ? rent : rule.startsWith('2') ? rent * 2 : 0);
+const chipRow = (key, options, cur) => `<div class="chips wrap">${options.map((o) => `<button type="button" class="chip" aria-pressed="${cur === o}" data-action="setRule" data-key="${key}" data-val="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+
+function setupStepBody(s) {
+  const c = setupCount(s);
+  switch (s.step) {
+    case 0: return `<label class="field">PG name<input class="input" data-setup="name" value="${esc(s.name)}"></label>
+      <label class="field">Area and city<input class="input" data-setup="area" value="${esc(s.area)}"></label>
+      <div class="field">Type${chipRow('type', ['Boys’ PG', 'Girls’ PG', 'Co-living', 'Hostel'], s.type)}</div>
+      <label class="field">UPI ID for rent <small>Rent goes straight to you. DwellDesk never holds money.</small><input class="input" data-setup="upi" value="${esc(s.upi)}"></label>`;
+    case 1: return `<p class="small muted">Every bill and reminder is worked out from these. You can change them later.</p>
+      <div class="field">Rent due by${chipRow('due', ['1st', '5th', '10th'], s.rules.due)}</div>
+      <div class="field">Deposit${chipRow('deposit', ['None', '1 month’s rent', '2 months’ rent'], s.rules.deposit)}</div>
+      <div class="field">Notice to move out${chipRow('notice', ['15 days', '30 days', '60 days'], s.rules.notice)}</div>
+      <div class="field">Lock-in${chipRow('lockIn', ['None', '3 months', '6 months', '11 months'], s.rules.lockIn)}</div>
+      <div class="field">Late fee${chipRow('late', ['None', '₹100 a day after 5 days', '₹500 flat'], s.rules.late)}</div>`;
+    case 2: return `<p class="small muted">Count rooms per floor and how many beds each room has. Fine details (AC, bathroom, balcony) get added room by room later, when you send a joining link.</p>
+      ${s.floors.map((f, i) => `<div class="card stack" style="padding:12px 14px;gap:10px">
+        <div class="row between"><span><b>${f.key === 'G' ? 'Ground floor' : 'Floor ' + f.key}</b><span class="xs muted" style="display:block">Rooms ${roomNo(f.key, 1)}–${roomNo(f.key, f.rooms)}</span></span>
+          <span class="row" style="gap:8px"><button class="iconbtn" style="width:36px;height:36px" data-action="setupRooms" data-i="${i}" data-d="-1" aria-label="Fewer rooms">−</button><b class="num" style="min-width:24px;text-align:center">${f.rooms}</b><button class="iconbtn" style="width:36px;height:36px" data-action="setupRooms" data-i="${i}" data-d="1" aria-label="More rooms">+</button></span></div>
+        <div class="row wrap small" style="gap:8px"><span class="muted">Beds per room</span>${[1, 2, 3, 4].map((n) => `<button type="button" class="chip" style="min-height:32px" aria-pressed="${f.sharing === n}" data-action="setupSharing" data-i="${i}" data-n="${n}">${n}</button>`).join('')}</div></div>`).join('')}
+      <div class="row" style="gap:8px">${s.floors.length < 5 ? `<button class="btn btn-secondary btn-sm" data-action="setupFloors" data-d="1">${icon('plus')} Add a floor</button>` : ''}${s.floors.length > 1 ? `<button class="btn btn-ghost btn-sm" data-action="setupFloors" data-d="-1">Remove top floor</button>` : ''}</div>
+      <div class="card stack"><h3>Standard rent per bed</h3><p class="xs muted">Used for joining links. A warden who changes it needs your OK.</p>
+        ${sharingUsed(s).map((n) => `<label class="row between"><span class="small"><b>${sharingLabel(n)}</b> room</span><span class="row" style="gap:6px"><span class="muted">₹</span><input class="input num" style="width:120px" inputmode="numeric" data-std="${n}" value="${s.std[n] || ''}"></span></label>`).join('')}</div>
+      <div class="card flat small row">${icon('rooms')}<b>${c.beds} beds</b> in ${c.rooms} rooms</div>`;
+    case 3: return `<label class="card row" style="cursor:pointer;align-items:flex-start;border-width:${s.selfManaged ? 2 : 1}px;border-color:${s.selfManaged ? 'var(--ink)' : 'var(--line)'}">
+        <input type="checkbox" data-action="toggleSelf" ${s.selfManaged ? 'checked' : ''} style="width:20px;height:20px;margin-top:2px">
+        <span class="grow"><b>I manage the PG myself</b><span class="small muted" style="display:block">You’ll do the warden’s jobs too. Add a warden any time later.</span></span></label>
+      ${s.selfManaged ? '' : `<p class="small muted">Add each warden’s email. They sign in with it on their own phone. No codes to share.</p>
+        ${s.wardens.length ? `<div class="card list">${s.wardens.map((m, i) => `<div class="li"><span class="avatar">${initials(m.name)}</span><span class="grow"><b>${esc(m.name)}</b><span class="small muted" style="display:block">${esc(m.email)}</span></span><button class="btn btn-ghost btn-sm" data-action="dropWarden" data-i="${i}">Remove</button></div>`).join('')}</div>` : ''}
+        <form class="stack" data-form="staff"><div class="grid-2" style="grid-template-columns:1fr 1.4fr;gap:8px"><input class="input" name="name" placeholder="Name" required><input class="input" name="email" type="email" placeholder="Email" required></div>
+        <button class="btn btn-secondary" type="submit">${icon('plus')} Add warden</button></form>`}`;
+    case 4: return `<div class="card list">
+        ${[['PG', `${s.name} · ${s.area}`], ['Rooms', `${c.rooms} rooms · ${c.beds} beds`], ['Rent', sharingUsed(s).map((n) => `${sharingLabel(n)} ${fmt(s.std[n] || 0)}`).join(' · ')], ['Rules', `Due by ${s.rules.due} · ${s.rules.deposit} deposit · ${s.rules.notice} notice`], ['Wardens', s.selfManaged ? 'You manage it yourself' : s.wardens.length ? s.wardens.map((w) => w.name).join(', ') : 'None yet']].map(([k, v]) => `<div class="li"><span class="small muted" style="width:72px;flex:none">${k}</span><b class="small grow">${esc(v)}</b></div>`).join('')}</div>
+      <section class="card stack"><h3>What happens next</h3>
+        ${[['link', 'You share one link', 'Post it in your PG’s WhatsApp group, or stick the poster at the desk.'], ['user', 'Residents fill in their own details', 'Name, room, family contact and ID. About 2 minutes each.'], ['check', 'You add rent and deposit, then lock', 'Tick each person against your register. No Excel, no old history.']].map(([ic, t, d], i) => `<div class="row" style="align-items:flex-start"><span class="avatar" style="background:var(--primary-tint);color:var(--primary)">${i + 1}</span><span><b class="small">${t}</b><span class="xs muted" style="display:block">${d}</span></span></div>`).join('')}</section>`;
+  }
+  return '';
+}
+
+function ownerSetup() {
+  const s = S.setup;
+  if (s.done) {
+    const link = `dwelldesk.in/r/${s.name.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-$/, '')}-4Kd`;
+    return `<div class="stack-lg" style="max-width:640px;margin:0 auto">
+      <div class="card stack" style="align-items:center;text-align:center;padding:28px 20px">${artKeyTag('Live')}<h1>${esc(s.name)} is live</h1>
+        <p class="muted">Now bring your residents in. They do the typing; you just check.</p></div>
+      <section class="card stack"><span class="eyebrow">Step 1 · today</span><h2>Share the residents’ link</h2>
+        <p class="small muted">One link for everyone already living here. It shows only ${esc(s.name)}’s rooms and closes on its own after 10 days.</p>
+        <div class="card flat row"><span class="grow small" style="font-weight:600;word-break:break-all">${esc(link)}</span><button class="btn btn-secondary btn-sm" data-action="simulate" data-msg="Link copied">Copy</button></div>
+        <div class="card flat small"><span class="eyebrow">Message for your WhatsApp group</span><p style="margin-top:6px">"Hi all, ${esc(s.name)} is moving to DwellDesk 🎉 Please fill your details by Sunday, it takes 2 minutes: ${esc(link)}"</p></div>
+        <div class="row" style="gap:8px"><button class="btn btn-primary grow" data-action="simulate" data-msg="WhatsApp opened with the message">${icon('chat')} Share on WhatsApp</button><button class="btn btn-secondary" data-action="simulate" data-msg="A4 poster ready to print">Print poster</button></div></section>
+      <section class="card stack"><span class="eyebrow">Step 2 · for new people</span><h2>Enquiry QR for your desk</h2>
+        <div class="poster">${wordmark(22)}<b style="font:700 20px var(--f-display)">${esc(s.name)}</b>${fakeQr()}<b>Looking for a room?</b><span class="small muted">Scan to see rooms and leave your number</span></div>
+        <button class="btn btn-secondary" data-action="simulate" data-msg="A4 poster ready to print">Print QR poster</button><span class="xs muted">Sample pattern in this demo, not scannable.</span></section>
+      <button class="btn btn-primary btn-block" data-action="finishSetup">Go to my dashboard</button>
+      <p class="xs muted" style="text-align:center"><span class="demo-flag">Demo</span> Your new PG appears with empty beds. Use “Demo: residents fill the form” there to see the next step.</p></div>`;
+  }
+  const last = s.step === SETUP_STEPS.length - 1;
+  return `<div class="stack-lg" style="max-width:640px">
+    <div><span class="eyebrow">${esc(s.name)} · step ${s.step + 1} of ${SETUP_STEPS.length} · ${SETUP_STEPS[s.step]}</span><h1>${SETUP_TITLES[s.step]}</h1></div>
+    <div class="steps" aria-hidden="true">${SETUP_STEPS.map((_, i) => `<span class="${i <= s.step ? 'on' : ''}"></span>`).join('')}</div>
+    ${s.step < 3 ? `<div class="card" style="padding:8px 16px;background:var(--surface-2);border:0">${artSetup(Math.min(5, s.step * 2 + 1))}</div>` : ''}
+    <div class="stack">${setupStepBody(s)}</div>
+    <div class="row" style="gap:8px">${s.step ? `<button class="btn btn-secondary" data-action="setupStep" data-d="-1">Back</button>` : ''}
+      <button class="btn btn-primary grow" data-action="setupStep" data-d="1">${last ? 'Go live' : s.step === 3 && !s.wardens.length && !s.selfManaged ? 'Skip for now' : 'Continue'}</button></div>
+  </div>`;
+}
+
+/* Turn the finished setup into a real property, in its "existing residents" week */
+function propertyFromSetup(s) {
+  const id = 'p' + Date.now().toString(36);
+  S.props[id] = {
+    id, name: s.name, area: s.area, address: s.area, since: '2026', facilities: [],
+    floors: s.floors.map((f) => ({ name: f.key === 'G' ? 'Ground' : 'Floor ' + f.key, short: f.key,
+      rooms: Array.from({ length: f.rooms }, (_, i) => ({ no: roomNo(f.key, i + 1), sharing: f.sharing, ac: false, rent: s.std[f.sharing] || 0, maint: null, amen: [],
+        beds: 'ABCD'.slice(0, f.sharing).split('').map((l) => ({ id: `${roomNo(f.key, i + 1)}-${l}`, letter: l, state: 'unclaimed', name: null, due: 0 })) })) })),
+  };
+  S.joining[id] = { link: `dwelldesk.in/r/${s.name.toLowerCase().replace(/[^a-z]+/g, '-')}4Kd`, closes: '28 Dec', locked: false, subs: [], empty: [], fresh: true };
+  s.wardens.forEach((w) => S.people.push({ id: 'pp' + Math.random().toString(36).slice(2, 7), name: w.name, email: w.email, role: 'Warden', prop: id, status: 'added' }));
+  return id;
+}
+
+/* ----- setup actions, forms (merged into the app's maps) ----- */
+const SETUP_ACTIONS = {
+  setupStep: (d) => {
+    const s = S.setup; readStd();
+    const n = s.step + +d.d; if (n >= SETUP_STEPS.length) s.done = true; else s.step = Math.max(0, n);
+    S.enterAnim = true; render(); window.scrollTo(0, 0);
+  },
+  setRule: (d) => { const s = S.setup; if (d.key === 'type') s.type = d.val; else s.rules[d.key] = d.val; update(); },
+  setupFloors: (d) => { readStd(); const f = S.setup.floors; if (+d.d > 0 && f.length < 5) f.push({ key: FLOOR_KEYS[f.length], rooms: 4, sharing: 2 }); else if (+d.d < 0 && f.length > 1) f.pop(); update(); },
+  setupRooms: (d) => { readStd(); const f = S.setup.floors[+d.i]; f.rooms = Math.min(9, Math.max(1, f.rooms + +d.d)); update(); },
+  setupSharing: (d) => { readStd(); S.setup.floors[+d.i].sharing = +d.n; if (!S.setup.std[+d.n]) S.setup.std[+d.n] = [0, 13000, 10000, 8000, 7000][+d.n]; update(); },
+  toggleSelf: (d, el, e) => { e.preventDefault(); S.setup.selfManaged = !S.setup.selfManaged; update(); },
+  dropWarden: (d) => { S.setup.wardens.splice(+d.i, 1); update(); },
+  finishSetup: () => {
+    const id = propertyFromSetup(S.setup);
+    S.session.props = [...S.session.props, id]; S.session.places.forEach((p) => { if (p.id === S.session.id) p.props = S.session.props; });
+    S.session.setupOnly = false; S.propertyId = id; S.floorIdx = 0; S.setup = newSetup(); S.enterAnim = true; go('owner/home');
+  },
+  cancelSetup: () => { S.session.setupOnly = false; S.setup = newSetup(); S.enterAnim = true; go('owner/home'); },
+};
+function readStd() { document.querySelectorAll('[data-std]').forEach((i) => { S.setup.std[i.dataset.std] = parseInt(i.value.replace(/\D/g, ''), 10) || 0; }); }
+const SETUP_FORMS = {
+  staff: (fd) => { S.setup.wardens.push({ name: fd.get('name').trim(), email: fd.get('email').trim().toLowerCase() }); update(); toast(`${fd.get('name').trim()} can sign in with ${fd.get('email').trim()} once you go live`, false); },
+};
+const SETUP_SHEETS = {};
+
+/* ===== Existing residents' week =====
+   Residents fill in their own details through one link. The owner or warden adds rent, deposit and
+   "paid this month", ticks each person against the register, and the owner locks the list. */
+const J = (pid = S.propertyId) => S.joining[pid];
+const joiningOpen = (pid = S.propertyId) => !!J(pid) && !J(pid).locked;
+const subFor = (pid, bedId) => J(pid)?.subs.find((x) => x.bed === bedId);
+/* What a bed shows during the residents' week */
+function joinState(pid, bed) {
+  const sub = subFor(pid, bed.id);
+  if (sub) return sub.status === 'confirmed' ? 'confirmed' : 'pending';
+  return J(pid).empty.includes(bed.id) ? 'vacant' : 'unclaimed';
+}
+const JOIN_LABEL = { confirmed: 'Confirmed', pending: 'Waiting for you', unclaimed: 'Not filled yet', vacant: 'Empty bed' };
+function joinStats(pid = S.propertyId) {
+  const s = { total: 0, confirmed: 0, pending: 0, unclaimed: 0, vacant: 0 };
+  S.props[pid].floors.forEach((f) => f.rooms.forEach((r) => r.beds.forEach((b) => { s.total++; s[joinState(pid, b)]++; })));
+  return s;
+}
+const allBeds = (pid = S.propertyId) => { const out = []; S.props[pid].floors.forEach((f) => f.rooms.forEach((r) => r.beds.forEach((b) => out.push({ r, b })))); return out; };
+const isOwner = () => S.session.role === 'owner';
+const base = () => (isOwner() ? 'owner' : 'care');
+
+/* Progress card for the owner's home and the warden's Today */
+function joiningCard() {
+  const st = joinStats(); const j = J(); const pct = Math.round((st.confirmed / st.total) * 100);
+  return `<section class="card stack join-card" aria-labelledby="h-join">
+    <div class="row between wrap"><div><span class="eyebrow">Moving ${esc(prop().name)} to DwellDesk</span><h2 id="h-join">Existing residents</h2></div><span class="badge b-notice">Link open till ${esc(j.closes)}</span></div>
+    <div class="row" style="gap:16px;align-items:flex-end"><span class="kpi">${st.confirmed}<span class="muted" style="font-size:18px"> / ${st.total - st.vacant} beds</span></span><span class="small muted">confirmed</span></div>
+    <div class="bar" style="height:10px" role="img" aria-label="${pct}% confirmed">${segs(st)}</div>
+    <div class="legend"><span><i class="p-confirmed"></i>${st.confirmed} confirmed</span><span><i class="p-pending"></i>${st.pending} waiting for you</span><span><i class="p-unclaimed"></i>${st.unclaimed} not filled yet</span>${st.vacant ? `<span><i class="p-vacant"></i>${st.vacant} empty</span>` : ''}</div>
+    <div class="row wrap" style="gap:8px"><a class="btn btn-primary" href="#/${base()}/joining">${st.pending ? `Check ${st.pending} waiting` : 'Open the list'} ${icon('chev')}</a>
+      <button class="btn btn-secondary" data-action="openSheet" data-kind="residentsLink">${icon('link')} Share link</button></div></section>`;
+}
+function segs(st) {
+  const w = (n) => `${(n / st.total) * 100}%`;
+  return `<span style="width:${w(st.confirmed)};background:var(--mint)"></span><span style="width:${w(st.pending)};background:var(--mustard)"></span><span style="width:${w(st.unclaimed)};background:var(--line-2)"></span>`;
+}
+
+/* The checking page (owner and warden) */
+function joiningView() {
+  if (!J()) return `<div class="stack-lg"><h1>Residents</h1>${emptyState('Nothing to check', 'This property’s resident list is already locked.')}</div>`;
+  if (J().locked) return `<div class="stack-lg"><h1>Residents</h1>${emptyState('Resident list locked', 'Everyone confirmed is now billed from January. New people join with a bed link.')}</div>`;
+  const pid = S.propertyId; const j = J(); const st = joinStats();
+  const pending = j.subs.filter((x) => x.status === 'pending'); const confirmed = j.subs.filter((x) => x.status === 'confirmed');
+  const notFilled = allBeds().filter(({ b }) => joinState(pid, b) === 'unclaimed');
+  const rentOf = (bedId) => findBed(pid, bedId).r?.rent || 0;
+  const rule = '2 months’ rent';
+  const subCard = (x) => `<form class="card stack sub-card" data-form="confirmSub" data-id="${x.id}">
+      <div class="row" style="align-items:flex-start"><span class="avatar">${initials(x.name)}</span>
+        <span class="grow"><b>${esc(x.name)}</b><span class="small muted" style="display:block">Room ${esc(x.bed)} · ${esc(x.phone)}</span></span><span class="xs muted">${esc(x.at)}</span></div>
+      <div class="filled small"><span>${icon('user', 'icon')}${esc(x.work)}</span><span>${icon('phone', 'icon')}${esc(x.emergency)}</span><span>${icon('lock', 'icon')}${esc(x.idType)} photo · number not stored</span><span>${icon('check', 'icon')}House rules agreed</span></div>
+      <div class="you-fill"><span class="eyebrow">You fill · check your register</span>
+        <div class="grid-2" style="grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+          <label class="field">Rent (₹)<input class="input num" name="rent" inputmode="numeric" value="${rentOf(x.bed)}" required></label>
+          <label class="field">Deposit held (₹)<input class="input num" name="deposit" inputmode="numeric" value="${depositFor(rentOf(x.bed), rule)}" required></label></div>
+        <label class="row small" style="margin-top:10px;font-weight:600"><input type="checkbox" name="paid" style="width:20px;height:20px"> December rent already paid</label></div>
+      <div class="row" style="gap:8px"><button type="button" class="btn btn-ghost btn-sm" data-action="rejectSub" data-id="${x.id}">Not living here</button><button type="submit" class="btn btn-primary grow">Confirm</button></div></form>`;
+  return `<div class="stack-lg">
+    <div class="row between wrap"><div><span class="eyebrow">${esc(prop().name)} · link open till ${esc(j.closes)}</span><h1>Existing residents</h1></div>
+      <button class="btn btn-secondary" data-action="openSheet" data-kind="residentsLink">${icon('link')} Share link</button></div>
+    <div class="card stack"><div class="bar" style="height:10px">${segs(st)}</div>
+      <div class="legend"><span><i class="p-confirmed"></i>${st.confirmed} confirmed</span><span><i class="p-pending"></i>${st.pending} waiting</span><span><i class="p-unclaimed"></i>${st.unclaimed} not filled</span><span><i class="p-vacant"></i>${st.vacant} empty</span></div>
+      ${j.fresh && !j.subs.length ? `<button class="btn btn-ghost btn-sm" style="align-self:flex-start;padding:0" data-action="demoSubs">Demo: residents fill the form</button>` : ''}</div>
+
+    <section class="stack" aria-labelledby="h-wait"><div class="section-head"><h2 id="h-wait">Waiting for you · ${pending.length}</h2></div>
+      ${pending.length ? `<p class="small muted">They filled in their own details. Add rent and deposit from your register, then confirm.</p><div class="sub-grid">${pending.map(subCard).join('')}</div>` : `<div class="card row muted">${icon('check')} Nothing waiting. Nice.</div>`}</section>
+
+    <section class="card stack" aria-labelledby="h-nf"><div class="row between wrap"><h2 id="h-nf">Not filled yet · ${notFilled.length}</h2><button class="btn btn-secondary btn-sm" data-action="openSheet" data-kind="remindGroup">${icon('chat')} Remind the group</button></div>
+      <p class="small muted">Someone living here who won’t fill the form? Add them yourself. Bed really empty? Mark it.</p>
+      <div class="list">${notFilled.map(({ r, b }) => `<div class="li"><span class="pip p-unclaimed">${b.letter}</span><span class="grow"><b class="small">Room ${esc(b.id)}</b><span class="xs muted" style="display:block">${sharingLabel(r.sharing)} · ${fmt(r.rent)}</span></span>
+        <button class="btn btn-ghost btn-sm" data-action="markEmpty" data-bed="${b.id}">Empty</button><button class="btn btn-secondary btn-sm" data-action="openSheet" data-kind="addManual" data-bed="${b.id}">Add</button></div>`).join('') || '<p class="small muted">Every bed is filled or marked empty.</p>'}</div></section>
+
+    <section class="card stack" aria-labelledby="h-conf"><h2 id="h-conf">Confirmed · ${confirmed.length}</h2>
+      <div class="list">${confirmed.map((x) => `<div class="li"><span class="pip p-confirmed">${x.bed.slice(-1)}</span><span class="grow"><b class="small">${esc(x.name)}</b><span class="xs muted" style="display:block">Room ${esc(x.bed)} · ${fmt(x.rent)} rent · ${fmt(x.deposit)} deposit</span></span>${x.paid ? badge('paid', 'Dec paid') : badge('due', 'Dec due')}<button class="btn btn-ghost btn-sm" data-action="undoSub" data-id="${x.id}">Edit</button></div>`).join('') || '<p class="small muted">No one confirmed yet.</p>'}</div></section>
+
+    ${isOwner() ? `<section class="card stack lock-card"><h2>Lock the resident list</h2>
+      <p class="small muted">${pending.length ? `Check the ${pending.length} waiting first.` : `${st.confirmed} residents start on DwellDesk. January bills go out on the 1st. ${st.unclaimed + st.vacant} beds without anyone will show as vacant.`}</p>
+      <button class="btn btn-primary btn-block" data-action="lockList" ${pending.length ? 'disabled' : ''}>${icon('lock')} Lock resident list</button></section>`
+      : `<p class="small muted row" style="gap:6px">${icon('lock')} ${esc(S.session.via.replace('Added by ', '').split(' on ')[0])} locks the list once everyone is checked.</p>`}
+  </div>`;
+}
+
+/* ----- the joining link for one bed (new tenants) ----- */
+function vacantBeds(pid = S.propertyId) { return allBeds(pid).filter(({ b }) => b.state === 'vacant'); }
+function bedLinkSheet(sh) {
+  const close = `<button class="iconbtn" data-action="closeSheet" aria-label="Close">${icon('close')}</button>`;
+  if (sh.step === 'pick') {
+    const beds = vacantBeds();
+    return `<div class="row between"><div><span class="eyebrow">New tenant</span><h2>Which bed?</h2></div>${close}</div>
+      <div class="list" style="margin-top:12px">${beds.map(({ r, b }) => `<button class="li li-btn" style="padding:12px 0" data-action="pickLinkBed" data-bed="${b.id}"><span class="pip p-vacant">${b.letter}</span><span class="grow"><b>Room ${b.id}</b><span class="small muted" style="display:block">${sharingLabel(r.sharing)}${r.ac ? ' · AC' : ''} · ${fmt(r.rent)}</span></span>${icon('chev')}</button>`).join('') || '<p class="small muted">No empty beds right now.</p>'}</div>`;
+  }
+  const { r, b } = findBed(S.propertyId, sh.bed);
+  if (sh.step === 'sent') {
+    const L = S.links[sh.code];
+    return `<div class="row between"><div><span class="eyebrow">Room ${esc(b.id)} held for 48 hours</span><h2>Link ready</h2></div>${close}</div>
+      <div class="card flat small" style="margin-top:12px"><span class="eyebrow">WhatsApp message${L.name ? ` to ${esc(L.name)}` : ''}</span>
+        <p style="margin-top:6px">"Hi${L.name ? ' ' + esc(L.name.split(' ')[0]) : ''}! Your bed at ${esc(prop().name)} is ready: Room ${esc(b.id)}, ${fmt(L.rent)}/month. Fill your details here (3 min): dwelldesk.in/j/${esc(sh.code)}"</p></div>
+      ${L.needsOk ? `<div class="card flat small row" style="margin-top:8px">${icon('info')}<span>Rent differs from your standard ${fmt(r.rent)}. ${esc(ownerFirst())} will be asked to OK it. The tenant can still move in.</span></div>` : ''}
+      <div class="row" style="gap:8px;margin-top:12px"><button class="btn btn-secondary grow" data-action="simulate" data-msg="Link copied">Copy link</button><button class="btn btn-primary grow" data-action="simulate" data-msg="WhatsApp opened with the message">${icon('chat')} Share on WhatsApp</button></div>
+      <button class="btn btn-ghost btn-block" style="margin-top:8px" data-action="openCreatedLink" data-code="${sh.code}">Demo: open it as the tenant</button>`;
+  }
+  const amen = r.amen.length ? r.amen : [];
+  return `<div class="row between"><div><span class="eyebrow">Joining link · ${sharingLabel(r.sharing)}${r.ac ? ' · AC' : ''}</span><h2>Room ${esc(b.id)}</h2></div>${close}</div>
+    <form class="stack" style="margin-top:12px" data-form="bedLink" data-bed="${b.id}">
+      <div class="grid-2" style="grid-template-columns:1fr 1fr;gap:8px">
+        <label class="field">Rent / month (₹)<input class="input num" name="rent" inputmode="numeric" value="${r.rent}" required></label>
+        <label class="field">Deposit (₹)<input class="input num" name="deposit" inputmode="numeric" value="${r.rent * 2}" required></label></div>
+      ${isOwner() ? '' : `<p class="xs muted">Standard rent for this room is ${fmt(r.rent)}. If you change it, ${esc(ownerFirst())} gets asked to OK it.</p>`}
+      <label class="field">Moving in<select class="input" name="moveIn"><option>Today</option><option>20 Dec</option><option selected>1 Jan</option><option>5 Jan</option></select></label>
+      <fieldset class="field" style="border:0;padding:0;margin:0"><legend style="margin-bottom:6px">In this room ${amen.length ? '<small>Saved from last time. Change if needed.</small>' : '<small>Pick once. Saved for this room.</small>'}</legend>
+        <div class="chips wrap">${AMENITIES.map((a) => `<label class="chip"><input type="checkbox" name="amen" value="${a}" ${amen.includes(a) || (!amen.length && r.ac && a === 'AC') ? 'checked' : ''} class="sr-only">${a}</label>`).join('')}</div></fieldset>
+      <div class="grid-2" style="grid-template-columns:1fr 1fr;gap:8px">
+        <label class="field">Tenant’s name <small>Optional</small><input class="input" name="name" value="${esc(sh.lead?.name || '')}"></label>
+        <label class="field">Their mobile <small>Optional</small><input class="input" name="phone" inputmode="tel" value="${esc(sh.lead?.phone?.replace('+91 ', '') || '')}"></label></div>
+      <button class="btn btn-primary btn-block" type="submit">${icon('link')} Create joining link</button>
+      <p class="xs muted">The tenant sees these exact terms before filling anything in. The bed is held while the link is open.</p></form>`;
+}
+const ownerFirst = () => (isOwner() ? 'You' : (S.session.via.replace('Added by ', '').split(' ')[0]));
+
+/* ----- fill a bed that is opening up (notice given) ----- */
+function fillBedSheet(sh) {
+  const { r, b } = findBed(S.propertyId, sh.bed);
+  const type = sharingLabel(r.sharing);
+  const match = S.leads.filter((l) => l.prop === S.propertyId && l.stage < 4 && l.wa && (l.pref === type || (r.sharing === 2 && l.pref === '2-share')));
+  const residents = allBeds().filter(({ b: x }) => x.name && x.state !== 'vacant').length;
+  return `<div class="row between"><div><span class="eyebrow">Room ${esc(b.id)} opens ${esc(b.notice || 'soon')}</span><h2>Fill this bed</h2></div><button class="iconbtn" data-action="closeSheet" aria-label="Close">${icon('close')}</button></div>
+    <section class="card stack" style="margin-top:12px"><div class="row between"><h3>Tell people who enquired</h3>${badge('info', `${match.length} match`)}</div>
+      <p class="small muted">${type} enquiries who agreed to WhatsApp updates.</p>
+      <div class="row wrap" style="gap:6px">${match.map((l) => `<span class="badge b-vacant">${esc(l.name)}</span>`).join('') || '<span class="small muted">No matching enquiries yet.</span>'}</div>
+      <div class="card flat small">"A ${type.toLowerCase()} bed opens at ${esc(prop().name)} on ${esc(b.notice || '1 Jan')}, ${fmt(r.rent)}/month. Reply YES to book a visit."</div>
+      <button class="btn btn-primary" data-action="simulate" data-msg="Sent to ${match.length} people on WhatsApp" ${match.length ? '' : 'disabled'}>${icon('chat')} Send to ${match.length}</button></section>
+    <section class="card stack"><h3>Ask residents for a referral</h3>
+      <label class="field">Reward for a referral<select class="input"><option>₹500 off next month’s rent</option><option selected>₹1,000 off next month’s rent</option><option>No reward</option></select></label>
+      <div class="card flat small">"Know someone looking for a PG? Room ${esc(b.id)} opens on ${esc(b.notice || '1 Jan')}. Refer them and get ₹1,000 off your next rent."</div>
+      <button class="btn btn-secondary" data-action="simulate" data-msg="Sent to ${residents} residents">${icon('megaphone')} Send to ${residents} residents</button></section>
+    <p class="xs muted" style="margin-top:8px">These count as marketing messages and only go to people who agreed to them.</p>`;
+}
+
+/* ----- sheets ----- */
+const JOIN_SHEETS = {
+  bedLink: bedLinkSheet,
+  fillBed: fillBedSheet,
+  residentsLink: () => `<div class="row between"><h2>Residents’ link</h2><button class="iconbtn" data-action="closeSheet" aria-label="Close">${icon('close')}</button></div>
+    <p class="small muted" style="margin:8px 0 12px">One link for everyone already living at ${esc(prop().name)}. It shows only this PG’s rooms and closes on ${esc(J().closes)}.</p>
+    <div class="card row"><span class="grow small" style="font-weight:600;word-break:break-all">${esc(J().link)}</span><button class="btn btn-secondary btn-sm" data-action="simulate" data-msg="Link copied">Copy</button></div>
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn btn-primary grow" data-action="simulate" data-msg="WhatsApp opened with the message">${icon('chat')} Share in WhatsApp group</button><button class="btn btn-secondary" data-action="simulate" data-msg="A4 poster ready to print">Poster</button></div>
+    <button class="btn btn-ghost btn-block" style="margin-top:8px" data-action="openTenantLink" data-kind="stay">Demo: open it as a resident</button>`,
+  remindGroup: () => { const n = allBeds().filter(({ b }) => joinState(S.propertyId, b) === 'unclaimed').length; return `<div class="row between"><h2>Remind the group</h2><button class="iconbtn" data-action="closeSheet" aria-label="Close">${icon('close')}</button></div>
+    <div class="card flat small" style="margin-top:12px">"Reminder: ${n} beds still haven’t filled their details for ${esc(prop().name)}. It takes 2 minutes: ${esc(J().link)}. Link closes ${esc(J().closes)}."</div>
+    <button class="btn btn-primary btn-block" style="margin-top:12px" data-action="simulate" data-msg="WhatsApp opened with the reminder">${icon('chat')} Send in WhatsApp group</button>`; },
+  addManual: (sh) => { const { r } = findBed(S.propertyId, sh.bed); return `<div class="row between"><div><span class="eyebrow">Add a resident yourself</span><h2>Room ${esc(sh.bed)}</h2></div><button class="iconbtn" data-action="closeSheet" aria-label="Close">${icon('close')}</button></div>
+    <form class="stack" style="margin-top:12px" data-form="addManual" data-bed="${sh.bed}">
+      <label class="field">Name<input class="input" name="name" required></label>
+      <label class="field">Mobile<input class="input" name="phone" inputmode="tel" required></label>
+      <div class="grid-2" style="grid-template-columns:1fr 1fr;gap:8px"><label class="field">Rent (₹)<input class="input num" name="rent" inputmode="numeric" value="${r.rent}" required></label><label class="field">Deposit (₹)<input class="input num" name="deposit" inputmode="numeric" value="${r.rent * 2}" required></label></div>
+      <label class="row small" style="font-weight:600"><input type="checkbox" name="paid" style="width:20px;height:20px"> December rent already paid</label>
+      <button class="btn btn-primary btn-block" type="submit">Add and confirm</button>
+      <p class="xs muted">They can add their ID and family contact later from their own link.</p></form>`; },
+};
+
+/* ----- actions and forms ----- */
+const JOIN_ACTIONS = {
+  rejectSub: (d) => { const j = J(); const x = j.subs.find((s) => s.id === d.id); j.subs = j.subs.filter((s) => s.id !== d.id); render(); toast(`${x.name} removed. They’ll be told to check with the warden.`); },
+  undoSub: (d) => { const x = J().subs.find((s) => s.id === d.id); x.status = 'pending'; render(); },
+  markEmpty: (d) => { J().empty.push(d.bed); render(); toast(`Room ${d.bed} marked empty`, false); },
+  lockList: () => { const st = joinStats(); setSheet({ kind: 'confirm', title: 'Lock the resident list?', body: `${st.confirmed} residents move onto DwellDesk and get January bills on the 1st. The link closes. ${st.unclaimed + st.vacant} beds without anyone show as vacant. New people then join with a bed link.`, yes: 'doLock', yesLabel: 'Lock list' }); },
+  doLock: () => {
+    const pid = S.propertyId; const j = J();
+    allBeds(pid).forEach(({ r, b }) => {
+      const x = subFor(pid, b.id);
+      if (x && x.status === 'confirmed') Object.assign(b, { name: x.name, phone: x.phone, since: 'Before Dec', state: x.paid ? 'paid' : 'due', due: x.paid ? 0 : x.rent });
+      else Object.assign(b, { name: null, state: 'vacant', due: 0 });
+      if (x) r.rent = x.rent || r.rent;
+    });
+    j.locked = true; S.sheet = null; S.updates.unshift({ prop: pid, who: 'You', time: 'Just now', text: `Locked the resident list: ${joinStats(pid).confirmed} residents` });
+    go('owner/home'); toast('Resident list locked. January bills go out on the 1st.');
+  },
+  demoSubs: () => {
+    const pid = S.propertyId; const names = ['Aarav Shah', 'Riya Sen', 'Dev Malhotra', 'Simran Gill', 'Yash Jadhav'];
+    allBeds(pid).slice(0, 5).forEach(({ b }, i) => J(pid).subs.push({ id: 's' + Date.now() + i, bed: b.id, name: names[i], phone: `+91 98${220 + i * 7}0 ${41000 + i * 1311}`, work: ['TCS, Hinjewadi', 'Symbiosis, Lavale', 'Infosys, Hinjewadi', 'Wipro, Hinjewadi', 'Accenture, Kharadi'][i], emergency: `Father · +91 94${230 + i}0 ${55000 + i * 711}`, idType: ['Aadhaar', 'College ID', 'Driving licence', 'Aadhaar', 'Passport'][i], at: 'just now', status: 'pending' }));
+    render(); toast('5 residents filled the form');
+  },
+  createLink: (d) => setSheet({ kind: 'bedLink', step: d.bed ? 'form' : 'pick', bed: d.bed, lead: d.lead ? S.leads.find((l) => l.id === d.lead) : null }),
+  pickLinkBed: (d) => setSheet({ ...S.sheet, step: 'form', bed: d.bed }),
+  openCreatedLink: (d) => { S.sheet = null; startTenantLink(S.links[d.code]); },
+  fillBed: (d) => setSheet({ kind: 'fillBed', bed: d.bed }),
+};
+const JOIN_FORMS = {
+  confirmSub: (fd, form) => {
+    const x = J().subs.find((s) => s.id === form.dataset.id);
+    Object.assign(x, { status: 'confirmed', rent: parseInt(String(fd.get('rent')).replace(/\D/g, ''), 10) || 0, deposit: parseInt(String(fd.get('deposit')).replace(/\D/g, ''), 10) || 0, paid: fd.get('paid') === 'on' });
+    render(); toast(`${x.name} confirmed · ${fmt(x.rent)} rent`, false);
+  },
+  addManual: (fd, form) => {
+    J().subs.push({ id: 's' + Date.now(), bed: form.dataset.bed, name: fd.get('name').trim(), phone: '+91 ' + fd.get('phone').trim(), work: '—', emergency: 'Not added yet', idType: 'No', at: 'added by you', status: 'confirmed',
+      rent: parseInt(String(fd.get('rent')).replace(/\D/g, ''), 10) || 0, deposit: parseInt(String(fd.get('deposit')).replace(/\D/g, ''), 10) || 0, paid: fd.get('paid') === 'on' });
+    S.sheet = null; render(); toast(`${fd.get('name').trim()} added to Room ${form.dataset.bed}`, false);
+  },
+  bedLink: (fd, form) => {
+    const { r, b } = findBed(S.propertyId, form.dataset.bed);
+    const rent = parseInt(String(fd.get('rent')).replace(/\D/g, ''), 10) || r.rent;
+    r.amen = fd.getAll('amen');
+    const code = Math.random().toString(36).slice(2, 6);
+    const name = String(fd.get('name') || '').trim();
+    const needsOk = !isOwner() && rent !== r.rent;
+    S.links[code] = { kind: 'bed', code, prop: S.propertyId, bed: b.id, rent, deposit: parseInt(String(fd.get('deposit')).replace(/\D/g, ''), 10) || 0, moveIn: fd.get('moveIn'), amen: r.amen, by: S.session.name.split(' ')[0], name, needsOk };
+    Object.assign(b, { state: 'reserved', name: name || 'Link sent' });
+    if (needsOk) S.approvals.unshift({ id: 'a' + Date.now(), prop: S.propertyId, kind: 'rate', title: `Rent ${fmt(rent)} for ${name || 'Room ' + b.id}`, sub: `Room ${b.id} · your standard is ${fmt(r.rent)} · link by ${S.session.name.split(' ')[0]} · just now`, by: S.session.name.split(' ')[0] });
+    const lead = S.sheet.lead; if (lead) { lead.stage = 3; lead.follow = `Link sent for ${b.id}`; }
+    setSheet({ kind: 'bedLink', step: 'sent', bed: b.id, code }); render();
+  },
+};
+
+/* ===== A resident opens a link from their PG =====
+   Bed link (new tenant): terms are fixed by the warden or owner and shown first.
+   Residents' link (already living there): they pick their own room.
+   Both: sign in or create an account first, then a short form. Rent and deposit are never typed by the resident. */
+const sampleBedLink = () => ({ kind: 'bed', code: 'Xk92', prop: 'skyline', bed: '101-B', rent: 10500, deposit: 21000, moveIn: '1 Jan', amen: ['AC', 'Study table', 'Wardrobe'], by: 'Suresh', name: 'Aditi Deshmukh' });
+const TL_STEPS = { bed: ['About you', 'Family', 'ID', 'Rules'], stay: ['Your room', 'About you', 'Family', 'ID', 'Rules'] };
+const HOUSE_RULES = ['Gate closes at 11 pm. Late? Tell the warden.', 'Visitors in the common room till 8 pm.', 'No smoking or alcohol inside.', 'Keep the room tidy; housekeeping twice a week.'];
+
+function startTenantLink(link) {
+  S.tl = { link, step: 'land', id: '', name: link.name || '', f: 0, data: {}, pick: { floor: 0, bed: null }, attached: false };
+  S.enterAnim = true; go(link.kind === 'bed' ? 'join' : 'stay');
+}
+function tlLayout(inner) {
+  const p = S.props[S.tl.link.prop];
+  return `<div class="tl ${S.enterAnim ? 'page-enter' : ''}"><div class="tl-wrap">
+    <header class="row between" style="margin-bottom:16px">${wordmark(24)}<span class="row" style="gap:8px"><span class="tl-pg">${icon('pin', 'icon')}${esc(p.name)}</span><a class="btn btn-ghost btn-sm" href="#/login" aria-label="Leave">${icon('close')}</a></span></header>
+    ${inner}
+    <p class="xs muted" style="text-align:center;margin-top:24px"><span class="demo-flag">Demo</span> Fictional data. Nothing is sent or stored.</p></div></div>`;
+}
+const tlProgress = () => { const steps = TL_STEPS[S.tl.link.kind]; return `<div class="tl-progress" aria-label="Step ${S.tl.f + 1} of ${steps.length}">${steps.map((t, i) => `<span class="${i < S.tl.f ? 'done' : i === S.tl.f ? 'on' : ''}"><i></i><b>${t}</b></span>`).join('')}</div>`; };
+
+function tenantLinkView() {
+  if (!S.tl) S.tl = { link: ROUTE === 'stay' ? { kind: 'stay', prop: 'oakwood' } : sampleBedLink(), step: 'land', id: '', name: '', f: 0, data: {}, pick: { floor: 0, bed: null }, attached: false };
+  const T = S.tl; const L = T.link; const p = S.props[L.prop]; const bed = L.kind === 'bed';
+  const first = (T.name || '').split(' ')[0];
+
+  if (T.step === 'land') {
+    if (bed) {
+      const { r } = findBed(L.prop, L.bed);
+      return tlLayout(`<section class="tl-hero">
+        <span class="tl-tag">${esc(L.by)} sent you this</span>
+        <h1>${first ? `${esc(first)}, your` : 'Your'} bed is ready</h1>
+        <p>Room ${esc(L.bed.split('-')[0])} · Bed ${esc(L.bed.split('-')[1])} at ${esc(p.name)}, ${esc(p.area)}</p>
+        <div class="tl-key">${artKeyTag(L.bed)}</div></section>
+      <section class="card tl-terms">
+        <div class="tl-big"><span>Rent</span><b>${fmt(L.rent)}<small>/month</small></b></div>
+        <div class="tl-big"><span>Deposit</span><b>${fmt(L.deposit)}</b></div>
+        <div><span>Moving in</span><b>${esc(L.moveIn)}</b></div><div><span>Room</span><b>${sharingLabel(r.sharing)}</b></div>
+        <div><span>Notice</span><b>30 days</b></div><div><span>Lock-in</span><b>6 months</b></div>
+        <div class="tl-amen">${(L.amen || []).map((a) => `<span>${icon('check', 'icon')}${esc(a)}</span>`).join('')}${p.facilities.slice(0, 3).map((a) => `<span>${icon('check', 'icon')}${esc(a)}</span>`).join('')}</div>
+        <p class="xs muted" style="grid-column:1/-1">These terms are fixed. If anything looks wrong, call ${esc(L.by)} before you continue.</p></section>
+      <div class="tl-need"><span>${icon('clock', 'icon')}3 minutes</span><span>${icon('camera', 'icon')}Your ID</span><span>${icon('phone', 'icon')}A parent’s number</span></div>
+      <button class="btn btn-primary btn-block tl-cta" data-action="tlGo" data-step="auth">Looks good, let’s go</button>`);
+    }
+    const st = J(L.prop) ? joinStats(L.prop) : { confirmed: 0 };
+    return tlLayout(`<section class="tl-hero tl-hero-mint">
+        <span class="tl-tag">Shared in your PG’s group</span>
+        <h1>${esc(p.name)} is moving to DwellDesk</h1>
+        <p>Set up your stay in 2 minutes. Pay rent by UPI, get receipts, raise repairs, all in one place.</p>
+        <div class="tl-key">${artCommonRoom()}</div></section>
+      <div class="card stack"><b>How it works</b>
+        ${[['door', 'Pick your room and bed'], ['user', 'Add your details, a family contact and your ID'], ['check', 'Your warden checks it against the register']].map(([ic, t], i) => `<div class="row small"><span class="avatar" style="width:32px;height:32px;background:var(--surface-2)">${i + 1}</span>${t}</div>`).join('')}
+        <p class="xs muted">${st.confirmed} residents have already joined. You never type your rent or deposit; the PG adds those.</p></div>
+      <button class="btn btn-primary btn-block tl-cta" data-action="tlGo" data-step="auth">Start</button>`);
+  }
+  if (T.step === 'auth') return tlLayout(`<form class="stack-lg" data-form="tlAuth">
+      <div class="stack" style="gap:6px"><span class="eyebrow">Step 1 · your account</span><h1>First, sign in</h1><p class="muted">New to DwellDesk? We’ll create your account. Been here before? We’ll sign you in.</p></div>
+      <label class="field">Mobile number or email<input class="input" name="ident" autocomplete="username" value="${esc(T.id)}" required></label>
+      <button class="btn btn-primary btn-block" type="submit">Send code</button>
+      <p class="xs muted">Use the number you’ll keep. Rent reminders and receipts come here.</p></form>`);
+  if (T.step === 'otp') return tlLayout(`<form class="stack-lg" data-form="tlOtp">
+      <div class="stack" style="gap:6px"><span class="eyebrow">Step 1 · your account</span><h1>Enter the code</h1><p class="muted">Sent to <b>${esc(showId(T.id))}</b>.</p></div>
+      ${otpBoxes()}<button class="btn btn-primary btn-block" type="submit">Verify</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="tlGo" data-step="auth">Change</button></form>`);
+  if (T.step === 'done') return tlLayout(bed ? `<section class="tl-hero tl-done">
+        <span class="tl-tag">All set</span><h1>You’re in, ${esc(first)}!</h1><p>Room ${esc(L.bed)} at ${esc(p.name)} is yours from ${esc(L.moveIn)}.</p>
+        <div class="tl-key">${artTrolley(L.bed.split('-')[0], 'BED ' + L.bed.split('-')[1])}</div></section>
+      <section class="card stack"><h2>What happens next</h2>
+        ${[['door', `Move in on ${L.moveIn}`, `${L.by} hands you the keys.`], ['rupee', `Pay ${fmt(L.deposit)} deposit and your first rent`, 'By UPI from your DwellDesk page. Receipt comes straight away.'], ['phone', 'Add DwellDesk to your home screen', 'Rent, receipts and repairs in one place.']].map(([ic, t, d]) => `<div class="row" style="align-items:flex-start"><span class="avatar" style="background:var(--primary-tint);color:var(--primary)">${icon(ic)}</span><span><b class="small">${esc(t)}</b><span class="xs muted" style="display:block">${esc(d)}</span></span></div>`).join('')}</section>
+      <button class="btn btn-primary btn-block tl-cta" data-action="tlOpenPage">Open my page</button>`
+    : `<section class="tl-hero tl-hero-mint tl-done">
+        <span class="tl-tag">Sent</span><h1>Thanks, ${esc(first)}!</h1><p>${esc(wardenOf(L.prop))} will check Room ${esc(T.pick.bed)} against the register, usually within a day.</p>
+        <div class="tl-key">${artTrolley(T.pick.bed.split('-')[0], 'BED ' + T.pick.bed.split('-')[1])}</div></section>
+      <section class="card stack"><h2>What happens next</h2>
+        ${[['check', 'Your warden confirms your details', 'You’ll get a WhatsApp once it’s done.'], ['rupee', 'January rent shows up on your page', 'Pay by UPI, receipt straight away.'], ['wrench', 'Raise repairs from your phone', 'No more chasing on WhatsApp.']].map(([ic, t, d]) => `<div class="row" style="align-items:flex-start"><span class="avatar" style="background:var(--ok-tint);color:var(--ok)">${icon(ic)}</span><span><b class="small">${esc(t)}</b><span class="xs muted" style="display:block">${esc(d)}</span></span></div>`).join('')}</section>
+      <a class="btn btn-secondary btn-block" href="#/login">Done</a>`);
+
+  /* the form, one short step at a time */
+  const steps = TL_STEPS[L.kind]; const name = steps[T.f]; const D = T.data;
+  const nav = (label = 'Continue', disabled = false) => `<div class="row" style="gap:8px">${T.f ? `<button type="button" class="btn btn-secondary" data-action="tlBack">Back</button>` : ''}<button type="submit" class="btn btn-primary grow" ${disabled ? 'disabled' : ''}>${label}</button></div>`;
+  const radio = (field, opts) => `<div class="chips wrap">${opts.map((o, i) => `<label class="chip"><input type="radio" class="sr-only" name="${field}" value="${o}" ${(D[field] || (i === 0 ? o : '')) === o ? 'checked' : ''}>${o}</label>`).join('')}</div>`;
+  let body = '';
+  if (name === 'Your room') {
+    const fl = p.floors[T.pick.floor];
+    body = `<h1>Where do you stay?</h1><p class="muted">Pick your room, then your bed. Ask your roommate if you’re not sure which bed is A or B.</p>
+      <div class="chips" role="tablist">${p.floors.map((f, i) => `<button type="button" class="chip" aria-pressed="${i === T.pick.floor}" data-action="tlFloor" data-i="${i}">${esc(f.name)}</button>`).join('')}</div>
+      <div class="tl-rooms">${fl.rooms.map((r) => `<div class="tl-room"><b>${r.no}</b><span class="xs muted">${sharingLabel(r.sharing)}</span><div class="row" style="gap:6px">${r.beds.map((b) => { const taken = !!subFor(L.prop, b.id); const on = T.pick.bed === b.id; return `<button type="button" class="tl-bed ${on ? 'on' : ''}" data-action="tlBed" data-bed="${b.id}" ${taken ? 'disabled aria-label="Bed ' + b.letter + ', taken"' : `aria-pressed="${on}"`}>${b.letter}${taken ? '<small>taken</small>' : ''}</button>`; }).join('')}</div></div>`).join('')}</div>
+      ${T.pick.bed ? `<div class="card flat row small" style="color:var(--ok);font-weight:600">${icon('check')} Room ${esc(T.pick.bed)}</div>` : ''}
+      ${nav('Continue', !T.pick.bed)}`;
+  }
+  if (name === 'About you') body = `<h1>About you</h1>
+      <label class="field">Full name<input class="input" name="name" value="${esc(D.name || T.name)}" required autocomplete="name"></label>
+      <label class="field">College or company<input class="input" name="work" value="${esc(D.work || '')}" placeholder="e.g. Infosys, Hinjewadi" required></label>
+      <label class="field">Home town<input class="input" name="home" value="${esc(D.home || '')}" placeholder="e.g. Nagpur"></label>${nav()}`;
+  if (name === 'Family') body = `<h1>Someone we can call</h1><p class="muted">Only for emergencies. Your PG sees this, nobody else.</p>
+      <label class="field">Their name<input class="input" name="fname" value="${esc(D.fname || '')}" required></label>
+      <div class="field">They are your${radio('rel', ['Father', 'Mother', 'Guardian', 'Sibling'])}</div>
+      <label class="field">Their mobile<input class="input" name="fphone" inputmode="tel" value="${esc(D.fphone || '')}" required></label>${nav()}`;
+  if (name === 'ID') body = `<h1>Your ID</h1><p class="muted">A clear photo of the front. We keep the photo only, never the number.</p>
+      <div class="field">ID type${radio('idType', ['Aadhaar', 'Driving licence', 'Passport', 'Voter ID', 'College ID'])}</div>
+      ${T.attached ? `<div class="card row"><span class="avatar" style="border-radius:8px;background:repeating-linear-gradient(135deg,#E2DCD2 0 6px,#F4EFE7 6px 12px)">${icon('lock')}</span><span class="grow small"><b>id-front.jpg</b><span class="muted" style="display:block">Sample photo · only the owner can open it</span></span><button type="button" class="btn btn-ghost btn-sm" data-action="tlAttach">Remove</button></div>`
+        : `<button type="button" class="card li-btn tl-upload" data-action="tlAttach">${icon('camera')}<b>Take a photo</b><span class="xs muted">or choose one · demo attaches a sample</span></button>`}
+      ${nav('Continue', !T.attached)}`;
+  if (name === 'Rules') body = `<h1>House rules</h1>
+      <div class="card list">${HOUSE_RULES.map((r) => `<div class="li small">${icon('check', 'icon')}<span>${esc(r)}</span></div>`).join('')}<div class="li small">${icon('check', 'icon')}<span>30 days’ notice before moving out.</span></div></div>
+      <label class="row small" style="align-items:flex-start"><input type="checkbox" name="agree" required style="width:20px;height:20px;flex:none"> <span>I agree to ${esc(p.name)}’s house rules.</span></label>
+      <label class="row small" style="align-items:flex-start"><input type="checkbox" name="consent" required style="width:20px;height:20px;flex:none"> <span>${esc(p.name)} can keep my details and ID photo while I stay, and for 6 months after. They’re never shared with another PG.</span></label>
+      ${nav(bed ? 'Finish' : 'Send to my warden')}`;
+  return tlLayout(`${tlProgress()}<form class="stack-lg" data-form="tlStep">${body}</form>`);
+}
+const wardenOf = (pid) => (S.people.find((m) => m.prop === pid && m.role === 'Warden')?.name.split(' ')[0]) || 'Your warden';
+
+const TL_ACTIONS = {
+  tlGo: (d) => { S.tl.step = d.step; S.enterAnim = true; render(); window.scrollTo(0, 0); document.querySelector('[name="ident"]')?.focus(); },
+  tlBack: () => { S.tl.f = Math.max(0, S.tl.f - 1); render(); },
+  tlFloor: (d) => { S.tl.pick.floor = +d.i; render(); },
+  tlBed: (d) => { S.tl.pick.bed = d.bed; render(); },
+  tlAttach: () => { S.tl.attached = !S.tl.attached; render(); },
+  tlOpenPage: () => {
+    const T = S.tl; const L = T.link; const { r } = findBed(L.prop, L.bed); const key = idKey(T.id);
+    S.resident.me = { name: T.data.name || T.name, room: L.bed.split('-')[0], bed: L.bed.split('-')[1], type: `${sharingLabel(r.sharing)}${r.ac ? ' AC' : ''}`, since: L.moveIn, rent: L.rent, pg: S.props[L.prop].name, fresh: true };
+    S.resident.history = [];
+    PEOPLE[key] = { name: S.resident.me.name, places: [{ id: 'new-res', role: 'res', roleLabel: 'Resident', brand: 'Sharma PGs', title: S.props[L.prop].name, sub: `Room ${L.bed}`, props: [L.prop], via: `Joined through a link from ${L.by}` }] };
+    S.tl = null; enterPlace(PEOPLE[key], PEOPLE[key].places[0], T.id);
+  },
+};
+const TL_FORMS = {
+  tlAuth: (fd) => { const v = String(fd.get('ident') || '').trim(); if (!isEmail(v) && digits(v).length < 10) return toast('Enter an email or a 10-digit mobile number', false); S.tl.id = isEmail(v) ? v.toLowerCase() : digits(v); S.tl.step = 'otp'; render(); document.querySelector('[data-otp="0"]')?.focus(); },
+  tlOtp: (fd) => { if (!/^\d{6}$/.test(readOtp(fd))) return toast('Enter all 6 digits', false); const known = PEOPLE[idKey(S.tl.id)]; if (known) S.tl.name = known.name; S.tl.step = 'form'; S.tl.f = 0; S.enterAnim = true; render(); window.scrollTo(0, 0); toast(known ? `Signed in as ${known.name}` : 'Account created', false); },
+  tlStep: (fd) => {
+    const T = S.tl; for (const [k, v] of fd.entries()) T.data[k] = v;
+    if (T.data.name) T.name = T.data.name;
+    const steps = TL_STEPS[T.link.kind];
+    if (T.f < steps.length - 1) { T.f++; S.enterAnim = true; render(); window.scrollTo(0, 0); return; }
+    const L = T.link;
+    if (L.kind === 'bed') { const { b } = findBed(L.prop, L.bed); if (b) Object.assign(b, { state: 'reserved', name: T.name }); const l = S.leads.find((x) => x.name === T.name); if (l) { l.stage = 4; l.follow = `Joins ${L.moveIn}`; } S.updates.unshift({ prop: L.prop, who: T.name.split(' ')[0], time: 'Just now', text: `Filled the joining form for Room ${L.bed}, moving in ${L.moveIn}` }); }
+    else J(L.prop).subs.push({ id: 's' + Date.now(), bed: T.pick.bed, name: T.name, phone: showId(T.id), work: T.data.work || '—', emergency: `${T.data.rel || 'Family'} · +91 ${T.data.fphone || ''}`, idType: T.data.idType || 'Aadhaar', at: 'just now', status: 'pending' });
+    T.step = 'done'; S.enterAnim = true; render(); window.scrollTo(0, 0);
+  },
+};
+
+/* ===== App: state, router, rendering, actions ===== */
+let S = initialState();
+const HOME = { owner: 'owner/home', care: 'care/today', res: 'res/home' };
+const VIEWS = {
+  'owner/home': [ownerHome, { ask: true }], 'owner/rooms': [ownerRooms, { ask: true }], 'owner/leads': [ownerLeads, {}], 'owner/setup': [ownerSetup, {}], 'owner/joining': [joiningView, {}],
+  'care/today': [careToday, {}], 'care/joining': [joiningView, {}], 'care/payments': [carePayments, {}], 'care/requests': [careRequests, {}], 'care/logs': [careLogs, {}],
+  'res/home': [resHome, {}], 'res/rent': [resRent, {}], 'res/requests': [resRequests, {}], 'res/info': [resInfo, {}],
+};
+const ROLE_OF = { owner: 'owner', care: 'care', res: 'res' };
+
+let ROUTE = location.hash.replace(/^#\/?/, '') || 'login';
+function currentRoute() {
+  const r = ROUTE || 'login';
+  if (['login', 'brand', 'join', 'stay'].includes(r)) return r;
+  if (!VIEWS[r]) return S.session ? HOME[S.session.role] : 'login';
+  const needed = ROLE_OF[r.split('/')[0]];
+  if (!S.session) return 'login';
+  if (S.session.role !== needed) return HOME[S.session.role];
+  if (S.session.setupOnly && r !== 'owner/setup') return 'owner/setup';
+  return r;
+}
+function setHash(route) { try { history.replaceState(null, '', '#/' + route); } catch (_) { /* sandboxed preview: keep the route in memory */ } }
+function go(route) {
+  const changed = route !== ROUTE;
+  ROUTE = route; setHash(route);
+  if (changed) { S.sheet = null; S.enterAnim = true; }
+  render(); if (changed) window.scrollTo(0, 0);
+}
+
+/* ----- rendering ----- */
+function render() {
+  const route = currentRoute();
+  if (route !== ROUTE) { ROUTE = route; setHash(route); }
+  const app = document.getElementById('app');
+  let html;
+  if (route === 'login') html = loginView();
+  else if (route === 'brand') html = brandView();
+  else if (route === 'join' || route === 'stay') html = tenantLinkView();
+  else if (S.session.setupOnly) html = setupShell();
+  else { const [fn, opts] = VIEWS[route]; html = shell(route, fn(), opts); }
+  app.innerHTML = html;
+  renderOverlay();
+  S.enterAnim = false;
+}
+function renderOverlay() {
+  const el = document.getElementById('overlay');
+  const sh = S.sheet;
+  if (!sh) { el.innerHTML = ''; return; }
+  let body = '';
+  const titleId = 'sheet-title';
+  if (sh.kind === 'room') body = roomSheet(prop().floors[S.floorIdx].rooms[sh.idx]);
+  else if (sh.kind === 'lead') body = leadSheet(S.leads.find((l) => l.id === sh.id));
+  else if (sh.kind === 'task') body = proofSheet(S.tasks.find((t) => t.id === sh.id));
+  else body = (SHEETS[sh.kind] || (() => ''))(sh);
+  const wasOpen = !!el.firstElementChild;
+  el.innerHTML = `<div class="scrim" data-action="closeSheet"></div><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="${titleId}" style="${wasOpen ? 'animation:none' : ''}"><div class="grab"></div>${body}</section>`;
+  const h = el.querySelector('.sheet h2'); if (h) h.id = titleId;
+  if (!wasOpen) (el.querySelector('.sheet button, .sheet input, .sheet a') || {}).focus?.();
+}
+function setSheet(s) { S.sheet = s; renderOverlay(); }
+function closeSheet() { S.sheet = null; renderOverlay(); }
+
+let toastTimer;
+function toast(msg, simulated = true) {
+  const el = document.getElementById('toast');
+  el.innerHTML = `<div class="toast" role="status">${simulated ? '<span class="tag">Demo</span>' : ''}<span>${esc(msg)}</span></div>`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.innerHTML = ''; }, 3200);
+}
+const update = () => render();
+
+/* ----- sheets that aren't tied to a list item ----- */
+const SHEETS = {
+  account: () => { const ss = S.session; return `<div class="row between"><h2>Account</h2><button class="iconbtn" data-action="closeSheet" aria-label="Close">${icon('close')}</button></div>
+    <div class="card stack" style="margin-top:16px"><div class="row"><span class="avatar">${initials(ss.name)}</span><div><b>${esc(ss.name)}</b><p class="small muted">${esc(showId(ss.ident))}</p></div></div>
+    <p class="xs muted">${ss.roleLabel} · ${esc(ss.title)}. ${esc(ss.via)}.</p></div>
+    ${ss.places.length > 1 ? `<div class="stack" style="margin-top:12px"><span class="eyebrow">Switch to</span>${ss.places.filter((p) => p.id !== ss.id).map((p) => `<button class="card li-btn row" data-action="switchPlace" data-id="${p.id}"><span class="grow"><b>${esc(p.title)}</b><span class="small muted" style="display:block">${p.roleLabel} · ${esc(p.brand)}</span></span>${icon('chev')}</button>`).join('')}</div>` : ''}
+    <button class="btn btn-secondary btn-block" style="margin-top:12px" data-action="signOut">${icon('logout')} Sign out</button>
+    <button class="btn btn-ghost btn-block" data-action="resetDemo">Reset demo data</button>`; },
+  property: () => `<div class="row between"><h2>Your properties</h2><button class="iconbtn" data-action="closeSheet" aria-label="Close">${icon('close')}</button></div>
+    <div class="stack" style="margin-top:16px">${myProps().map((p) => { const st = propStats(p); return `<button class="card li-btn row" style="border-width:${p.id === S.propertyId ? 2 : 1}px;border-color:${p.id === S.propertyId ? 'var(--ink)' : 'var(--line)'}" data-action="switchProperty" data-id="${p.id}">
+      <span class="grow"><b>${esc(p.name)}</b><span class="small muted" style="display:block">${esc(p.area)} · ${st.total} beds · ${st.vacant} vacant</span></span>${p.id === S.propertyId ? badge('paid', 'Open') : icon('chev')}</button>`; }).join('')}
+      <button class="btn btn-secondary btn-block" data-action="addProperty">${icon('plus')} Add a PG</button></div>`,
+  handled: () => `<div class="row between"><h2>Handled for you today</h2><button class="iconbtn" data-action="closeSheet" aria-label="Close">${icon('close')}</button></div>
+    <p class="small muted" style="margin:8px 0 12px">Routine work DwellDesk did on its own. Anything involving money leaving your account or a new resident waits for you.</p>
+    <div class="card list">${S.handled.map((h) => `<div class="li"><span style="color:var(--ok)">${icon('check')}</span><span class="small">${esc(h)}</span></div>`).join('')}</div>
+    <p class="xs muted" style="margin-top:12px"><span class="demo-flag">Demo</span> Sample activity, not real events.</p>`,
+  ask: (sh) => `<div class="row between"><h2>Ask DwellDesk</h2><button class="iconbtn" data-action="closeSheet" aria-label="Close">${icon('close')}</button></div>
+    <form class="row" style="margin-top:16px;gap:8px" data-form="ask"><input class="input" name="q" placeholder="e.g. Who hasn't paid?" aria-label="Your question" value="${esc(sh.q || '')}"><button class="btn btn-primary" type="submit">Ask</button></form>
+    <div class="chips wrap" style="margin-top:12px">${['Who hasn’t paid?', 'Which beds open up next month?', 'How much rent is pending?'].map((q) => `<button class="chip" data-action="ask" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    ${sh.answer ? `<div class="card stack" style="margin-top:16px"><b>${esc(sh.answer.title)}</b>${sh.answer.lines.length ? `<div class="list">${sh.answer.lines.map((l) => `<div class="li small">${esc(l)}</div>`).join('')}</div>` : ''}
+      <p class="xs muted">Worked out from ${esc(prop().name)}'s demo data. The assistant is simulated and can't change anything.</p></div>` : ''}`,
+  enquiryLink: () => `<div class="row between"><h2>Enquiry QR</h2><button class="iconbtn" data-action="closeSheet" aria-label="Close">${icon('close')}</button></div>
+    <p class="small muted" style="margin:8px 0 16px">For your desk, gate and listings. People see your rooms and leave their number, without signing up. Their details land in Enquiries.</p>
+    <div class="poster">${wordmark(22)}<b style="font:700 20px var(--f-display)">${esc(prop().name)}</b>${fakeQr()}<b>Looking for a room?</b><span class="small muted">Scan to see rooms and leave your number</span></div>
+    <span class="xs muted">Sample pattern for the demo · not scannable. See the separate “QR enquiry” prototype for what people see after scanning.</span>
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn btn-secondary grow" data-action="simulate" data-msg="Link copied">Copy link</button><button class="btn btn-primary grow" data-action="simulate" data-msg="A4 poster ready to print">Print poster</button></div>`,
+  confirm: (sh) => `<h2>${esc(sh.title)}</h2><p class="muted" style="margin:8px 0 20px">${esc(sh.body)}</p>
+    <div class="row" style="gap:8px"><button class="btn btn-secondary grow" data-action="${sh.back || 'closeSheet'}">Cancel</button><button class="btn btn-primary grow" data-action="${sh.yes}" ${Object.entries(sh.args || {}).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>${esc(sh.yesLabel)}</button></div>`,
+  handover: (sh) => { const a = S.approvals.find((x) => x.id === sh.id); if (!a) return ''; return `<div class="row between"><div><span class="eyebrow">Cash handover</span><h2>${fmt(a.items.reduce((t, x) => t + x.amt, 0))} from ${esc(a.by)}</h2></div><button class="iconbtn" data-action="closeSheet" aria-label="Close">${icon('close')}</button></div>
+    <div class="card list" style="margin-top:12px">${a.items.map((x) => `<div class="li"><span class="grow"><b class="small">${esc(x.name)}</b><span class="xs muted" style="display:block">Room ${esc(x.bed)} · ${esc(x.mode)}</span></span><b class="small num">${fmt(x.amt)}</b></div>`).join('')}</div>
+    <p class="small muted" style="margin-top:12px">Count the cash before approving. Each resident gets a receipt once you approve.</p>
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn btn-secondary grow" data-action="decline" data-id="${a.id}">Doesn't match</button><button class="btn btn-primary grow" data-action="approve" data-id="${a.id}">Approve all</button></div>`; },
+  addWarden: () => `<div class="row between"><h2>Add a warden</h2><button class="iconbtn" data-action="closeSheet" aria-label="Close">${icon('close')}</button></div>
+    <form class="stack" style="margin-top:16px" data-form="addWarden">
+      <label class="field">Name<input class="input" name="name" required></label>
+      <label class="field">Email<input class="input" name="email" type="email" required></label>
+      <label class="field">PG<select class="input" name="prop">${myProps().map((p) => `<option value="${p.id}" ${p.id === S.propertyId ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+      <button class="btn btn-primary btn-block" type="submit">Add warden</button>
+      <p class="xs muted">They sign in with this email on their own phone. They see beds, residents’ details, repairs and the cash they collect. Money totals and ID photos stay with you.</p></form>`,
+};
+function fakeQr() {
+  let cells = '';
+  for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) {
+    const finder = (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13);
+    const on = finder ? (x % 6 === 0 || y % 6 === 0 || (x % 14 > 1 && x % 14 < 5 && y % 14 > 1 && y % 14 < 5) || x === 20 || y === 20) : ((x * 7 + y * 13 + x * y) % 5 < 2);
+    if (on) cells += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+  }
+  return `<svg viewBox="-1 -1 23 23" width="150" height="150" aria-hidden="true" fill="#16181D">${cells}</svg>`;
+}
+
+/* ----- domain helpers ----- */
+function findBed(pid, bedId) {
+  for (const f of S.props[pid].floors) for (const r of f.rooms) for (const b of r.beds) if (b.id === bedId) return { r, b };
+  return {};
+}
+function curRoom() { return prop().floors[S.floorIdx].rooms[S.sheet.idx]; }
+function answer(q) {
+  const p = prop(); const st = propStats(p); const lc = q.toLowerCase();
+  const all = []; p.floors.forEach((f) => f.rooms.forEach((r) => r.beds.forEach((b) => all.push({ ...b, room: r.no }))));
+  if (/paid|due|owe|late/.test(lc) && !/pending|how much/.test(lc)) {
+    const d = all.filter((b) => b.state === 'due');
+    return { title: d.length ? `${d.length} residents haven't paid December rent` : 'Everyone has paid', lines: d.map((b) => `${b.name} · Room ${b.room}-${b.letter} · ${fmt(b.due)}`) };
+  }
+  if (/open|vacan|free|next month|empty|bed/.test(lc)) {
+    const n = all.filter((b) => b.state === 'notice'); const v = all.filter((b) => b.state === 'vacant');
+    return { title: `${v.length} beds are empty now, ${n.length} more open up soon`, lines: n.map((b) => `Room ${b.room}-${b.letter} · ${b.name} leaves ${b.notice}`) };
+  }
+  if (/pending|how much|rent|collect/.test(lc)) return { title: `${fmt(st.outstanding)} pending of ${fmt(st.expected)} expected this month`, lines: [`${fmt(st.expected - st.outstanding)} collected so far`] };
+  return { title: 'Try asking about unpaid rent, empty beds or pending amounts.', lines: [] };
+}
+
+/* ----- actions (event delegation; no inline handlers) ----- */
+const A = {
+  openSheet: (d) => setSheet({ ...d }),
+  closeSheet: () => closeSheet(),
+  switchPlace: (d) => { const p = PEOPLE[idKey(S.session.ident)]; S.sheet = null; enterPlace(p, p.places.find((x) => x.id === d.id), S.session.ident); },
+  addProperty: () => { S.sheet = null; S.setup = newSetup(); S.session.setupOnly = 'add'; S.enterAnim = true; go('owner/setup'); },
+  reviewHandover: (d) => setSheet({ kind: 'handover', id: d.id }),
+  removePerson: (d) => { const m = S.people.find((x) => x.id === d.id); setSheet({ kind: 'confirm', title: `Remove ${m.name}?`, body: `${m.name} loses access to ${S.props[m.prop].name} straight away and is signed out on every phone. Their past entries stay in the records.`, yes: 'doRemovePerson', yesLabel: 'Remove access', args: { id: m.id } }); },
+  doRemovePerson: (d) => { const m = S.people.find((x) => x.id === d.id); S.people = S.people.filter((x) => x.id !== d.id); delete PEOPLE[m.email]; S.sheet = null; render(); toast(`${m.name} removed. Access ended.`); },
+  sendHandover: () => {
+    const items = S.handover; if (!items.length) return;
+    const total = items.reduce((t, x) => t + x.amt, 0);
+    S.approvals.unshift({ id: 'h' + Date.now(), prop: 'skyline', kind: 'handover', by: S.session.name.split(' ')[0], items, title: `Cash handover from ${S.session.name.split(' ')[0]}: ${fmt(total)}`, sub: `${items.length} payments · ${items.map((x) => x.name.split(' ')[0]).join(', ')} · just now` });
+    S.handover = []; render(); toast(`Report sent: ${fmt(total)} for the owner to approve`);
+  },
+  signOut: () => { S.session = null; S.sheet = null; S.login = { mode: 'signin', role: null, step: 'start', id: '' }; S.enterAnim = true; go('login'); },
+  resetDemo: () => { S = initialState(); S.enterAnim = true; go('login'); toast('Demo data reset'); },
+  switchProperty: (d) => { S.propertyId = d.id; S.floorIdx = 0; S.roomFilter = 'all'; S.sheet = null; render(); toast(`Showing ${S.props[d.id].name}`, false); },
+  approve: (d) => {
+    const a = S.approvals.find((x) => x.id === d.id); if (!a) return;
+    if (a.kind === 'refund' && !d.confirmed) return setSheet({ kind: 'confirm', title: 'Approve this refund?', body: `${a.title}. You'll pay it from your own bank or UPI; DwellDesk records it.`, yes: 'approve', yesLabel: 'Approve refund', args: { id: a.id, confirmed: 1 } });
+    S.approvals = S.approvals.filter((x) => x.id !== a.id);
+    const pay = (pid, bedId, amt) => { const { b } = findBed(pid, bedId); if (b && b.due) { b.due = Math.max(0, b.due - amt); if (!b.due) b.state = 'paid'; } };
+    let msg = '';
+    if (a.kind === 'cash') { if (a.bed) pay(a.bed[0], a.bed[1], parseInt(a.title.replace(/[^\d]/g, ''), 10) || 0); msg = 'Payment confirmed. Receipt sent to the resident.'; }
+    if (a.kind === 'handover') { a.items.forEach((x) => pay('skyline', x.bed, x.amt)); msg = `All ${a.items.length} payments confirmed. Receipts sent.`; }
+    if (a.kind === 'rate') msg = `Rate approved. ${a.by} has been told.`;
+    if (a.kind === 'refund') msg = 'Refund approved and recorded.';
+    if (a.kind === 'quote') { const r = S.requests.find((x) => x.id === 'r1'); if (r) r.status = 'progress'; msg = 'Quote approved. Suresh has been told.'; }
+    S.updates.unshift({ prop: a.prop, who: 'You', time: 'Just now', text: `Approved: ${a.title}` });
+    S.sheet = null; render(); toast(msg);
+  },
+  decline: (d) => {
+    const a = S.approvals.find((x) => x.id === d.id); if (!a) return;
+    S.approvals = S.approvals.filter((x) => x.id !== a.id); S.sheet = null; render();
+    toast({ cash: 'Marked not received. The warden will check.', handover: 'Sent back to the warden to recount.', rate: `Flagged. ${a.by} will be asked why. The resident’s bills use your standard rate until you decide.`, refund: 'Refund sent back for editing.', quote: 'Quote declined.' }[a.kind]);
+  },
+  remind: (d) => toast(`WhatsApp reminder ready for ${d.name}`),
+  setFloor: (d) => { S.floorIdx = +d.idx; update(); },
+  setFilter: (d) => { S.roomFilter = d.id; update(); },
+  openRoom: (d) => setSheet({ kind: 'room', idx: +d.idx, mode: 'view' }),
+  roomMode: (d) => setSheet({ ...S.sheet, kind: 'room', mode: d.mode, bedId: d.bed || S.sheet.bedId }),
+  recordPayment: (d) => { const r = curRoom(); const b = r.beds.find((x) => x.id === d.bed);
+    setSheet({ ...S.sheet, kind: 'confirm', room: S.sheet.idx, title: `Record ${fmt(b.due)} from ${b.name}?`, body: 'Only do this once the money is in your account or in hand. A receipt goes to the resident.', yes: 'doRecordPayment', yesLabel: 'Record payment', back: 'backToRoom', args: { bed: b.id } }); },
+  doRecordPayment: (d) => { const r = prop().floors[S.floorIdx].rooms[S.sheet.room]; const b = r.beds.find((x) => x.id === d.bed); b.state = 'paid'; b.due = 0; S.sheet = { kind: 'room', idx: S.sheet.room, mode: 'view' }; render(); toast(`Payment recorded for ${b.name}. Receipt sent.`); },
+  backToRoom: () => setSheet({ kind: 'room', idx: S.sheet.room, mode: 'view' }),
+  resolveMaint: () => setSheet({ kind: 'confirm', room: S.sheet.idx, title: 'Mark as fixed?', body: `${curRoom().maint} in Room ${curRoom().no}. The resident who reported it will be told.`, yes: 'doResolve', yesLabel: 'Mark fixed', back: 'backToRoom' }),
+  doResolve: () => { const r = prop().floors[S.floorIdx].rooms[S.sheet.room]; r.maint = null; S.sheet = { kind: 'room', idx: S.sheet.room, mode: 'view' }; render(); toast(`Room ${r.no} marked fixed`); },
+  openLead: (d) => setSheet({ kind: 'lead', id: d.id }),
+  advanceLead: (d) => {
+    const l = S.leads.find((x) => x.id === d.id);
+    const visit = document.querySelector('[data-lead-visit]');
+    l.stage = Math.min(5, l.stage + 1);
+    l.follow = [null, visit ? 'Visit ' + new Date(visit.value).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'Visit booked', 'Call back after visit', 'Token received', 'Collect ID and rules', 'Moved in'][l.stage];
+    render(); toast(`${l.name} moved to ${STAGES[l.stage]}`, false);
+  },
+  simulate: (d, el, e) => { e.preventDefault(); toast(d.msg); },
+  ask: (d) => setSheet({ kind: 'ask', q: d.q, answer: answer(d.q) }),
+  openTask: (d) => setSheet({ kind: 'task', id: d.id, attached: false }),
+  attachProof: () => setSheet({ ...S.sheet, attached: true }),
+  detachProof: () => setSheet({ ...S.sheet, attached: false }),
+  stepRequest: (d) => { const r = S.requests.find((x) => x.id === d.id); r.status = r.status === 'open' ? 'progress' : 'fixed'; if (r.status === 'fixed') S.updates.unshift({ prop: 'skyline', who: S.session.name.split(' ')[0], time: 'Just now', text: `${r.title} in ${r.where} marked fixed` }); render(); toast(r.status === 'fixed' ? 'Marked fixed. Resident and owner told.' : 'Marked as being fixed', r.status !== 'fixed'); },
+  checkOut: (d) => { S.visitors[+d.i].out = new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }); update(); },
+  payRent: () => setSheet({ kind: 'confirm', title: `Pay ${fmt(me().rent)} by UPI?`, body: `Your UPI app would open with ${me().pg}’s UPI ID and the amount filled in. In this demo, nothing is paid.`, yes: 'doPay', yesLabel: 'Continue (demo)' }),
+  doPay: () => { S.resident.paid = true; S.approvals.unshift({ id: 'a' + Date.now(), prop: 'skyline', kind: 'cash', title: `UPI ${fmt(me().rent)} from ${me().name}`, sub: `Reference submitted by resident · Room ${me().room}-${me().bed} · just now`, bed: ['skyline', `${me().room}-${me().bed}`] }); S.sheet = null; render(); toast('Sent for the owner to confirm'); },
+};
+
+/* ----- forms ----- */
+const F = {
+  addWarden: (fd) => { const email = fd.get('email').trim().toLowerCase(); const m = { id: 'pp' + Date.now(), name: fd.get('name').trim(), email, role: 'Warden', prop: fd.get('prop'), status: 'added' }; S.people.push(m);
+    PEOPLE[email] = { name: m.name, firstTime: true, places: [{ id: 'w' + Date.now(), role: 'care', roleLabel: 'Warden', brand: S.session.brand, title: S.props[m.prop].name, sub: S.props[m.prop].area, props: [m.prop], via: `Added by ${S.session.name} today` }] };
+    S.sheet = null; render(); toast(`${m.name} can now sign in with ${email}`); },
+  /* cash: "now" goes straight to the owner; "handover" collects into one report */
+  maint: (fd) => { const r = curRoom(); r.maint = fd.get('issue') + (fd.get('note') ? ` · ${fd.get('note')}` : ''); S.requests.unshift({ id: 'r' + Date.now(), title: fd.get('issue'), where: 'Room ' + r.no, by: 'Owner', age: 'just now', status: 'open' }); S.sheet.mode = 'view'; render(); toast(`Sent to Suresh: ${fd.get('issue')} in Room ${r.no}`); },
+  proof: (fd, form) => { const t = S.tasks.find((x) => x.id === form.dataset.id); t.done = true; t.proof = 'Photo added' + (fd.get('note') ? ` · ${fd.get('note')}` : ''); S.updates.unshift({ prop: 'skyline', who: S.session.name.split(' ')[0], time: 'Just now', text: `Done: ${t.title} (${t.where}), photo attached` }); S.sheet = null; render(); toast('Task done. The owner can see the photo.'); },
+  cash: (fd, form) => { const [bed, name] = fd.get('bed').split('|'); const amt = parseInt(String(fd.get('amount')).replace(/\D/g, ''), 10); if (!amt) return toast('Enter the amount', false); const mode = fd.get('mode'); const who = S.session.name.split(' ')[0];
+    if (form.dataset.via === 'handover') { S.handover.push({ bed, name, amt, mode }); update(); return toast(`Added ${fmt(amt)} from ${name.split(' ')[0]} to today's handover`); }
+    S.approvals.unshift({ id: 'a' + Date.now(), prop: 'skyline', kind: 'cash', title: `${mode === 'UPI' ? 'UPI' : 'Cash'} ${fmt(amt)} from ${name}`, sub: `Recorded by ${who} (warden) · Room ${bed} · just now`, bed: ['skyline', bed] }); update(); toast(`Sent to the owner to confirm: ${fmt(amt)} from ${name}`); },
+  visitor: (fd) => { S.visitors.unshift({ name: fd.get('name'), purpose: fd.get('purpose'), in: new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }), out: null, kind: fd.get('kind') }); update(); toast('Entry logged'); },
+  resRequest: (fd) => { S.resident.requests.unshift({ title: `${fd.get('cat')}: ${fd.get('note')}`, status: 'open', when: 'Just now' }); S.requests.unshift({ id: 'r' + Date.now(), title: `${fd.get('cat')}: ${fd.get('note')}`, where: 'Room 204', by: 'Karan Deshpande', age: 'just now', status: 'open' }); update(); toast('Sent to Suresh, the caretaker'); },
+  ask: (fd) => { const q = (fd.get('q') || '').trim(); if (q) setSheet({ kind: 'ask', q, answer: answer(q) }); },
+};
+
+/* ----- wiring ----- */
+function submitForm(form) {
+  if (!form.reportValidity()) return;
+  F[form.dataset.form]?.(new FormData(form), form);
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (el && A[el.dataset.action]) {
+    if (el.tagName === 'A' && el.dataset.action === 'closeSheet') { S.sheet = null; renderOverlay(); }
+    else {
+      if (el.tagName === 'BUTTON' || el.classList.contains('scrim')) e.preventDefault();
+      A[el.dataset.action](el.dataset, el, e);
+      if (e.defaultPrevented) return;
+    }
+  }
+  const link = e.target.closest('a[href^="#/"]');
+  if (link) { e.preventDefault(); go(link.getAttribute('href').slice(2)); return; }
+  const sub = e.target.closest('button[type="submit"]');
+  const form = sub && sub.closest('[data-form]');
+  if (form) { e.preventDefault(); form.dataset.via = sub.dataset.via || ''; submitForm(form); }
+});
+document.addEventListener('submit', (e) => {
+  const form = e.target.closest('[data-form]');
+  if (!form) return;
+  e.preventDefault();
+  submitForm(form);
+});
+document.addEventListener('input', (e) => {
+  const k = e.target.dataset.setup;
+  if (k) S.setup[k] = k === 'stdRent' ? parseInt(e.target.value.replace(/\D/g, ''), 10) || 0 : e.target.value;
+});
+document.addEventListener('change', (e) => {
+  if (e.target.dataset.change === 'setProperty') { S.propertyId = e.target.value; S.floorIdx = 0; S.roomFilter = 'all'; render(); }
+});
+document.addEventListener('input', (e) => {
+  const i = e.target.dataset.otp;
+  if (i === undefined) return;
+  const v = e.target.value.replace(/\D/g, '');
+  if (v.length > 1) { // pasted a whole code
+    [...v.slice(0, 6)].forEach((c, k) => { const box = document.querySelector(`[data-otp="${k}"]`); if (box) box.value = c; });
+    document.querySelector('[data-otp="5"]')?.focus(); return;
+  }
+  e.target.value = v;
+  if (v) document.querySelector(`[data-otp="${+i + 1}"]`)?.focus();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') {
+    const form = e.target.closest('[data-form]');
+    if (form) { e.preventDefault(); submitForm(form); return; }
+  }
+  if (e.key === 'Escape' && S.sheet) closeSheet();
+  if (e.key === 'Backspace' && e.target.dataset?.otp && !e.target.value) document.querySelector(`[data-otp="${+e.target.dataset.otp - 1}"]`)?.focus();
+});
+Object.assign(A, SETUP_ACTIONS, ACCESS_ACTIONS, JOIN_ACTIONS, TL_ACTIONS); Object.assign(F, SETUP_FORMS, ACCESS_FORMS, JOIN_FORMS, TL_FORMS); Object.assign(SHEETS, SETUP_SHEETS, JOIN_SHEETS);
+window.addEventListener('hashchange', () => { const r = location.hash.replace(/^#\/?/, '') || 'login'; if (r !== ROUTE) go(r); });
+render();
+
+</script>
+</body>
+</html>

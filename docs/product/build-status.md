@@ -1,0 +1,79 @@
+# Build status against the 18 Dec plan
+
+The roadmap changed on 18 Dec 2026 ([roadmap.md](roadmap.md)) and the design moved to
+Design Lock V4 ([prototype](../design/DwellDesk%20Prototype%20V4.html)). This page maps
+what was already built (up to commit `b41e91e`, 19 Dec) onto the new items, and sets the
+order for the rest.
+
+**How the prototype is used:** it is the design reference for look, words and screen flow.
+The roadmap decides what is built and when. Prototype screens that no roadmap item asks for
+in Phase 1 (announcements, visitors and technicians, warden task lists, check-in and checkout
+inspections, electricity readings, vendor quotes, "Ask DwellDesk") are not built until a
+roadmap item covers them.
+
+**Words:** the code says organization / property / tenant. The new plan says account /
+PG / resident. Mapping: **one PG = one property**; one owner account (organization) holds
+many PGs. Screens say "PG" and "resident"; the database names stay.
+
+## Item by item
+
+Built = works and is tested locally (unit, pgTAP, e2e at 390px). Nothing is ticked yet:
+the Definition of Done also needs it deployed to staging and demoed, and staging isn't
+serving yet.
+
+| New item | State | What exists | What the new plan adds or changes |
+|---|---|---|---|
+| 0.1 Repo and tooling | Built | Monorepo, strict TS, lint, Vitest, Playwright, CI | Staging deploy from `main` (Vercel setup in progress) |
+| 0.2 Supabase projects | Built | Local dev; staging and prod in Mumbai; all migrations applied | — |
+| 0.3 Design and shell | **Redo** | Old look: deep green, Manrope + Inter, phone-width layout | V4 colours and fonts, "dwelldesk" wordmark with the lintel, desktop sidebar and full width, sheet and toast restyled |
+| 0.4 External setup | Waiting on you | Gmail SMTP being set up | WhatsApp Business verification (new); SMS DLT for resident codes |
+| 1.1 Sign in and create an account | Partly | Email code sign-in; naming a PG creates the account | Welcome (Sign in · Create an account), "Who are you?", owner name + PG + area, "Sign in instead", **residents get accounts** (email now, mobile once SMS is live) |
+| 1.2 Owners, PGs and wardens | Mostly | Many PGs per account with a switcher; wardens added by email per PG; removal | Warden name; first sign-in welcome ("Rajesh added you…"); "Not signed in yet" badge; signed out within a minute of removal (to verify) |
+| 1.3 Setup in five steps | **Redo** | One setup form; floors, rooms, beds | Five-step wizard; **standard rent per sharing type**; "I manage the PG myself"; summary; **Go live** (app hidden until live) |
+| 1.4 Bed board | Mostly | Board with filters, warden view | "Maintenance" filter; room amenities shown |
+| 1.5 Tenancy model | Mostly | Tenants, tenancies, bed assignments (no double booking), terms | `room_amenities` table |
+| 1.6 Existing residents: one link | **New** | Paste-a-sheet import (to be retired: "no Excel import") | Residents' link, residents pick their own bed, "Waiting for you" check with rent/deposit/paid filled by staff, room board, Add/Empty per bed, **Lock resident list** |
+| 1.7 New tenants: bed link | **Redo** | Joining link (7 days, one use), 3-step form, owner approves everyone | 48-hour hold; terms shown first; resident account; amenities picked once per room; **no approval at standard rent**; **Approve rate / Flag** for a different rent |
+| 1.8 ID upload pipeline | Built | One-time slot, checks, metadata stripped, owner-only 5-minute view, audit | — |
+| 1.9 Desk QR enquiries | **New** | — | Public PG page, "I'm interested" form with WhatsApp opt-in, Enquiries pipeline, link from a visited enquiry |
+| 1.10 Fill this bed | **New** | WhatsApp reminder links with an outbox log (pattern to reuse) | Message opted-in enquiries and ask residents for referrals when a bed opens |
+| 1.11 Billing engine | Built | Pure core, 98% branch coverage | Opening balances now come from the lock (1.6) |
+| 1.12 Invoice job | Partly | Owner presses "Create bills" (idempotent); one-off charges | Daily job waits on the worker host; dry-run preview |
+| 1.13 Payments | Mostly | UPI link + reference, warden cash, owner confirm/reject, oldest-first, duplicate reference blocked | **Cash handover report** (warden hands over several at once) |
+| 1.14 Receipts | Partly | Numbered printable page on the tenant link and Rent tab | PDF waits on the worker host |
+| 1.15 WhatsApp alerts | **New** | — | Needs a WhatsApp Business provider, approved templates and a webhook for buttons |
+| 1.16 Resident page | Partly | Tenant link page: rent, UPI, reference, receipts, complaints, notice | Behind the resident's own sign-in; code step-up for notice |
+| 1.17 Complaints | Built | Open → in progress → fixed, reopen within 3 days, old ones on owner home | Wording ("fixing") to match V4 |
+| 1.18 Notice and move-out | Built | Lock-in check, deposit ledger, settlement, refund, bed freed | Notice starts "Fill this bed" (1.10) |
+| 1.19 Owner home | Partly | To-do cards, collection ring | Residents-week card; "Needs your decision"; opening beds with Fill this bed; wardens |
+| 1.20 Privacy operations | Partly | Retention setting, owner deletes due ID photos, CSV downloads, audit | Automatic deletion waits on the worker; consent withdrawal waits on legal |
+| 1.21 Observability | Not started | — | Needs a Sentry account and the worker host |
+| 1.22 Pilot launch | Not started | — | — |
+
+## Order for the rest
+
+Pilot target is 25 Jan 2027, five weeks away. Each step gets its spec first, as before.
+
+1. **Design V4 and words (0.3).** Every screen changes, so do it first and build the new
+   screens once.
+2. **Accounts (1.1, 1.2).** Welcome and create-account paths, owner details, warden name and
+   welcome, resident accounts by email.
+3. **Setup wizard and go-live (1.3, 1.5).** Standard rent per sharing type, room amenities,
+   hidden until live.
+4. **Existing residents' week (1.6).** Residents' link, check, room board, lock with opening
+   balances. Retires the sheet import.
+5. **Bed joining link (1.7).** Hold, terms first, resident account, rate approval.
+6. **Resident page behind sign-in (1.16).**
+7. **Enquiries and Fill this bed (1.9, 1.10).** Using WhatsApp share links with a log until
+   1.15.
+8. **Cash handover and owner home (1.13, 1.19).**
+9. **WhatsApp alerts (1.15)** once a provider is chosen and verified.
+10. **Worker jobs, monitoring and launch (1.12, 1.14, 1.20, 1.21, 1.22)** once the host is chosen.
+
+## Changes to `mission.md`
+
+The mission was written for the 9 Dec plan. Updated on 19 Dec to match the 18 Dec decisions:
+residents have accounts on the website (still no app), the residents' link replaces import,
+owner approval only for a different rent, enquiries and Fill this bed are in, WhatsApp
+alerts are in Phase 1, pricing is a flat monthly price per PG in size tiers. The domain
+rules are unchanged.
