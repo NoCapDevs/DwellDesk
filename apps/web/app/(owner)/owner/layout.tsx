@@ -18,6 +18,7 @@ export default async function OwnerLayout({ children }: { children: ReactNode })
       nav={ownerNav}
       properties={ctx.properties}
       currentPropertyId={ctx.current?.id ?? null}
+      menuLinks={[{ href: '/owner/whatsapp', label: 'WhatsApp' }]}
     >
       {children}
     </AreaShell>

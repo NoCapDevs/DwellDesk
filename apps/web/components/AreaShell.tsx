@@ -15,6 +15,7 @@ export function AreaShell({
   nav,
   properties,
   currentPropertyId,
+  menuLinks,
   children,
 }: {
   personName: string;
@@ -24,6 +25,7 @@ export function AreaShell({
   nav: readonly NavItem[];
   properties: readonly PropertyOption[];
   currentPropertyId: string | null;
+  menuLinks?: readonly { href: string; label: string }[];
   children: ReactNode;
 }) {
   // Re-check access every minute: a removed warden is moved out without reloading.
@@ -69,7 +71,13 @@ export function AreaShell({
         <AppHeader
           withSidebar
           place={place}
-          action={<HeaderMenu properties={properties} currentPropertyId={currentPropertyId} />}
+          action={
+            <HeaderMenu
+              properties={properties}
+              currentPropertyId={currentPropertyId}
+              links={menuLinks ?? []}
+            />
+          }
         />
         <main className="mx-auto w-full max-w-[1120px] px-4 pb-44 pt-4 min-[900px]:px-8 min-[900px]:pb-12 min-[900px]:pt-8">
           <div className="max-w-3xl">{children}</div>

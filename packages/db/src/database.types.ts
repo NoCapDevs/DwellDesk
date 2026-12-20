@@ -1666,6 +1666,7 @@ export type Database = {
           property_id: string;
           updated_at: string;
           upi_id: string | null;
+          whatsapp_assistant: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -1686,6 +1687,7 @@ export type Database = {
           property_id: string;
           updated_at?: string;
           upi_id?: string | null;
+          whatsapp_assistant?: boolean;
         };
         Update: {
           billing_mode?: Database['public']['Enums']['billing_mode'] | null;
@@ -1705,6 +1707,7 @@ export type Database = {
           property_id?: string;
           updated_at?: string;
           upi_id?: string | null;
+          whatsapp_assistant?: boolean;
         };
         Relationships: [
           {
@@ -2522,6 +2525,186 @@ export type Database = {
           },
         ];
       };
+      wa_identities: {
+        Row: {
+          code_expires_at: string | null;
+          code_hash: string | null;
+          created_at: string;
+          id: string;
+          linked_at: string | null;
+          org_id: string;
+          property_id: string;
+          role: Database['public']['Enums']['membership_role'];
+          status: Database['public']['Enums']['wa_link_status'];
+          unlinked_at: string | null;
+          user_id: string;
+          wa_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          code_expires_at?: string | null;
+          code_hash?: string | null;
+          created_at?: string;
+          id?: string;
+          linked_at?: string | null;
+          org_id: string;
+          property_id: string;
+          role: Database['public']['Enums']['membership_role'];
+          status?: Database['public']['Enums']['wa_link_status'];
+          unlinked_at?: string | null;
+          user_id: string;
+          wa_id?: string | null;
+        };
+        Update: {
+          code_expires_at?: string | null;
+          code_hash?: string | null;
+          created_at?: string;
+          id?: string;
+          linked_at?: string | null;
+          org_id?: string;
+          property_id?: string;
+          role?: Database['public']['Enums']['membership_role'];
+          status?: Database['public']['Enums']['wa_link_status'];
+          unlinked_at?: string | null;
+          user_id?: string;
+          wa_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'wa_identities_org_id_property_id_fkey';
+            columns: ['org_id', 'property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
+      wa_messages: {
+        Row: {
+          body: string | null;
+          created_at: string;
+          direction: string;
+          id: string;
+          identity_id: string | null;
+          kind: string;
+          org_id: string | null;
+          property_id: string | null;
+          reply_to: string | null;
+          send_status: string | null;
+          wa_id: string;
+          wa_message_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string | null;
+          created_at?: string;
+          direction: string;
+          id?: string;
+          identity_id?: string | null;
+          kind: string;
+          org_id?: string | null;
+          property_id?: string | null;
+          reply_to?: string | null;
+          send_status?: string | null;
+          wa_id: string;
+          wa_message_id?: string | null;
+        };
+        Update: {
+          body?: string | null;
+          created_at?: string;
+          direction?: string;
+          id?: string;
+          identity_id?: string | null;
+          kind?: string;
+          org_id?: string | null;
+          property_id?: string | null;
+          reply_to?: string | null;
+          send_status?: string | null;
+          wa_id?: string;
+          wa_message_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'wa_messages_identity_id_fkey';
+            columns: ['identity_id'];
+            isOneToOne: false;
+            referencedRelation: 'wa_identities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'wa_messages_org_id_property_id_fkey';
+            columns: ['org_id', 'property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['org_id', 'id'];
+          },
+          {
+            foreignKeyName: 'wa_messages_reply_to_fkey';
+            columns: ['reply_to'];
+            isOneToOne: false;
+            referencedRelation: 'wa_messages';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      wa_pending_actions: {
+        Row: {
+          created_at: string;
+          decided_at: string | null;
+          expires_at: string;
+          id: string;
+          identity_id: string;
+          kind: string;
+          org_id: string;
+          payload: NonNullable<Json>;
+          property_id: string;
+          status: string;
+          summary: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          decided_at?: string | null;
+          expires_at: string;
+          id?: string;
+          identity_id: string;
+          kind: string;
+          org_id: string;
+          payload?: NonNullable<Json>;
+          property_id: string;
+          status?: string;
+          summary: string;
+        };
+        Update: {
+          created_at?: string;
+          decided_at?: string | null;
+          expires_at?: string;
+          id?: string;
+          identity_id?: string;
+          kind?: string;
+          org_id?: string;
+          payload?: NonNullable<Json>;
+          property_id?: string;
+          status?: string;
+          summary?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'wa_pending_actions_identity_id_fkey';
+            columns: ['identity_id'];
+            isOneToOne: false;
+            referencedRelation: 'wa_identities';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'wa_pending_actions_org_id_property_id_fkey';
+            columns: ['org_id', 'property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
     };
     Views: {
       bed_status: {
@@ -2872,6 +3055,7 @@ export type Database = {
           tenancy_id: string;
         }[];
       };
+      my_wa_links: { Args: { p_property_id: string }; Returns: Json };
       note_bed_alert: { Args: { p_bed_id: string; p_enquiry_id: string }; Returns: undefined };
       note_referral_ask: { Args: { p_bed_id: string; p_reward: number }; Returns: undefined };
       note_reminders: { Args: { p_tenancy_ids: string[] }; Returns: undefined };
@@ -3063,6 +3247,7 @@ export type Database = {
       };
       staff_welcome: { Args: Record<PropertyKey, never>; Returns: Json };
       standard_rent_for_bed: { Args: { p_bed_id: string }; Returns: number };
+      start_wa_link: { Args: { p_property_id: string }; Returns: Json };
       submit_enquiry: {
         Args: {
           p_beds_per_room: number;
@@ -3175,6 +3360,7 @@ export type Database = {
       tenant_view: { Args: { p_token: string }; Returns: Json };
       tenant_withdraw_notice: { Args: { p_token: string }; Returns: undefined };
       today_ist: { Args: Record<PropertyKey, never>; Returns: string };
+      unlink_wa: { Args: { p_identity_id: string }; Returns: undefined };
       update_complaint: {
         Args: {
           p_complaint_id: string;
@@ -3184,6 +3370,33 @@ export type Database = {
         Returns: undefined;
       };
       uuid_v7: { Args: Record<PropertyKey, never>; Returns: string };
+      wa_code_hash: { Args: { p_code: string }; Returns: string };
+      wa_has_access: {
+        Args: {
+          p_org_id: string;
+          p_property_id: string;
+          p_role: Database['public']['Enums']['membership_role'];
+          p_user_id: string;
+        };
+        Returns: boolean;
+      };
+      wa_inbound: {
+        Args: {
+          p_body: string;
+          p_key: string;
+          p_kind: string;
+          p_message_id: string;
+          p_wa_id: string;
+        };
+        Returns: Json;
+      };
+      wa_key_ok: { Args: { p_key: string }; Returns: boolean };
+      wa_month_start: { Args: Record<PropertyKey, never>; Returns: string };
+      wa_reply_result: {
+        Args: { p_id: string; p_key: string; p_sent: boolean; p_wa_message_id: string };
+        Returns: undefined;
+      };
+      wa_reserve_reply: { Args: { p_body: string; p_key: string; p_wa_id: string }; Returns: Json };
       write_audit: {
         Args: {
           p_action: string;
@@ -3220,6 +3433,7 @@ export type Database = {
       rate_status: 'waiting' | 'approved' | 'flagged';
       tenancy_status: 'pending' | 'active' | 'cancelled';
       visit_time: 'morning' | 'afternoon' | 'evening';
+      wa_link_status: 'pending' | 'active' | 'unlinked';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -3360,6 +3574,7 @@ export const Constants = {
       rate_status: ['waiting', 'approved', 'flagged'],
       tenancy_status: ['pending', 'active', 'cancelled'],
       visit_time: ['morning', 'afternoon', 'evening'],
+      wa_link_status: ['pending', 'active', 'unlinked'],
     },
   },
 } as const;

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { Sheet } from '@dwelldesk/ui';
 import { signOut } from '@/app/login/actions';
@@ -15,9 +16,12 @@ export interface PropertyOption {
 export function HeaderMenu({
   properties,
   currentPropertyId,
+  links = [],
 }: {
   properties: readonly PropertyOption[];
   currentPropertyId: string | null;
+  /** Extra pages under Account, e.g. WhatsApp. */
+  links?: readonly { href: string; label: string }[];
 }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -81,6 +85,21 @@ export function HeaderMenu({
               })}
             </ul>
           </div>
+        )}
+        {links.length > 0 && (
+          <ul className="mb-4 space-y-2">
+            {links.map((l) => (
+              <li key={l.href}>
+                <Link
+                  href={l.href}
+                  onClick={() => setOpen(false)}
+                  className="flex min-h-12 w-full items-center rounded-md border border-line p-3 text-base font-semibold"
+                >
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
         <form action={signOut}>
           <button

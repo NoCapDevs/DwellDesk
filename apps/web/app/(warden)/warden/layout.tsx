@@ -20,6 +20,7 @@ export default async function WardenLayout({ children }: { children: ReactNode }
       nav={wardenNav}
       properties={ctx.properties}
       currentPropertyId={ctx.current?.id ?? null}
+      menuLinks={[{ href: '/warden/whatsapp', label: 'WhatsApp' }]}
     >
       {children}
     </AreaShell>

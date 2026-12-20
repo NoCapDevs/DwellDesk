@@ -1,5 +1,8 @@
 # Hosting move: Vercel → Cloudflare Workers
 
+> **On hold (20 Dec 2026).** The owner paused this move to build the WhatsApp assistant pilot
+> first. Vercel stays the host. Nothing below has been started.
+
 Decided by the owner on 20 Dec 2026. The web app moves from Vercel to Cloudflare.
 Supabase (Mumbai) is unchanged.
 

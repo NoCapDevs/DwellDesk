@@ -1,0 +1,163 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import { Card, PrimaryButton, SecondaryButton, StatusPill } from '@dwelldesk/ui';
+import type { ActionResult } from '@/lib/action';
+import type { WaLink, WaLinks } from '@/lib/wa/links';
+
+const time = (iso: string) =>
+  new Intl.DateTimeFormat('en-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  }).format(new Date(iso));
+
+/** Connect WhatsApp (roadmap 1.23): link this person's number with a 10-minute code. */
+export function WhatsAppLink({
+  view,
+  pgName,
+  business,
+  start,
+  unlink,
+}: {
+  view: WaLinks;
+  pgName: string;
+  business: string | null;
+  start: () => Promise<ActionResult<{ code: string; expiresAt: string }>>;
+  unlink: (id: string) => Promise<ActionResult>;
+}) {
+  const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null);
+  const [error, setError] = useState('');
+  const [pending, startTransition] = useTransition();
+
+  if (!view.enabled) {
+    return (
+      <Card>
+        <p className="text-lg font-bold">Not on for {pgName} yet</p>
+        <p className="mt-1 text-base text-ink-muted">
+          DwellDesk on WhatsApp is in a small pilot. We’ll tell you when it opens for your PG.
+        </p>
+      </Card>
+    );
+  }
+
+  const mine = view.links.find((l) => l.mine && l.status === 'active');
+  const warden =
+    view.role === 'owner'
+      ? view.links.find((l) => l.role === 'warden' && l.status === 'active')
+      : undefined;
+
+  const newCode = () =>
+    startTransition(async () => {
+      setError('');
+      const r = await start();
+      if (r.ok) setCode(r.data);
+      else setError(r.error.message);
+    });
+  const remove = (l: WaLink) =>
+    startTransition(async () => {
+      setError('');
+      const r = await unlink(l.id);
+      if (r.ok) setCode(null);
+      else setError(r.error.message);
+    });
+
+  const message = code ? `LINK ${code.code}` : '';
+
+  return (
+    <div className="space-y-4">
+      <div role="group" aria-label="Your WhatsApp">
+        <Card className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-lg font-bold">Your WhatsApp</p>
+            {mine ? (
+              <StatusPill tone="good">Connected</StatusPill>
+            ) : (
+              <StatusPill tone="neutral">Not connected</StatusPill>
+            )}
+          </div>
+          {mine ? (
+            <>
+              <p className="text-base">
+                Number ending {mine.number_end}. Message the DwellDesk number any time.
+              </p>
+              <SecondaryButton type="button" disabled={pending} onClick={() => remove(mine)}>
+                Unlink my number
+              </SecondaryButton>
+            </>
+          ) : code ? (
+            <>
+              <p className="text-base">
+                Send this from your WhatsApp before {time(code.expiresAt)}:
+              </p>
+              <p
+                className="num rounded-xl bg-surface-2 p-3 text-center text-2xl font-bold tracking-widest"
+                data-testid="wa-code"
+              >
+                {message}
+              </p>
+              {business ? (
+                <a
+                  href={`https://wa.me/${business}?text=${encodeURIComponent(message)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex min-h-12 items-center justify-center rounded-md bg-primary px-4 text-base font-semibold text-white"
+                >
+                  Open WhatsApp
+                </a>
+              ) : (
+                <p className="text-sm text-ink-muted">Send it to the DwellDesk WhatsApp number.</p>
+              )}
+              <p className="text-sm text-ink-muted">Then reload this page. Didn’t work?</p>
+              <SecondaryButton type="button" disabled={pending} onClick={newCode}>
+                Make a new code
+              </SecondaryButton>
+            </>
+          ) : (
+            <>
+              <p className="text-base">
+                Ask DwellDesk about {pgName} on WhatsApp. Only your own number, and only after you
+                send a code from it.
+              </p>
+              <PrimaryButton type="button" disabled={pending} onClick={newCode}>
+                {pending ? 'Making a code…' : 'Connect WhatsApp'}
+              </PrimaryButton>
+            </>
+          )}
+          {error && (
+            <p role="alert" className="text-base font-semibold text-danger">
+              {error}
+            </p>
+          )}
+        </Card>
+      </div>
+
+      {view.role === 'owner' && (
+        <div role="group" aria-label="Warden’s WhatsApp">
+          <Card className="space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-lg font-bold">Warden’s WhatsApp</p>
+              {warden ? (
+                <StatusPill tone="good">Connected</StatusPill>
+              ) : (
+                <StatusPill tone="neutral">Not connected</StatusPill>
+              )}
+            </div>
+            {warden ? (
+              <>
+                <p className="text-base">Number ending {warden.number_end}. One warden per PG.</p>
+                <SecondaryButton type="button" disabled={pending} onClick={() => remove(warden)}>
+                  Unlink warden’s number
+                </SecondaryButton>
+              </>
+            ) : (
+              <p className="text-base text-ink-muted">
+                One warden can connect, from the WhatsApp page in their own DwellDesk.
+              </p>
+            )}
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}

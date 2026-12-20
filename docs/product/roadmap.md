@@ -87,6 +87,10 @@
 - [ ] **1.22 Pilot launch.** 3–5 pilot owners through 1.3 → 1.6 with us beside them; warden training; support channel.
   *Done when:* pilot owners live by 25 Jan 2027.
 
+### WhatsApp assistant pilot (added 20 Dec 2026)
+- [ ] **1.23 WhatsApp assistant, 2 PGs.** Owner and one warden per PG chat with DwellDesk on WhatsApp: read-only answers first, then actions with a Confirm tap. Plan: [`whatsapp-assistant-pilot.md`](whatsapp-assistant-pilot.md). Week 1 (linking and webhook) is built now; weeks 2–6 follow.
+  *Done when:* the pilot decision on 8 Mar 2027.
+
 ## Phase 1.1 — After the pilot (Feb–Apr 2027)
 
 - [ ] DwellDesk subscription: flat monthly price per PG in size tiers (e.g. up to 50 beds / 50–150 / 150+), trial handling
@@ -111,6 +115,7 @@ Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-20 | WhatsApp assistant pilot (2 PGs, owner + one warden each) pulled forward from Phase 2; Cloudflare hosting move on hold | Owner decision; builds on the web app, read-only first, ₹0 for WhatsApp |
 | 2026-12-19 | An account is a membership (later also a resident's linked stay), not a sign-in identity. A code sent to an unknown email still creates an identity, which sees "No account for this login"; "You already have an account" is shown after the code, never before | Invited wardens can sign in the first time; nobody can find out whether an email has an account without receiving its code |
 | 2026-12-18 | Existing residents join through one link and fill their own details; the owner/warden adds rent, deposit and "paid this month", confirms each, then the owner locks the list | Most owners keep paper registers, not Excel. Typing becomes ticking |
 | 2026-12-18 | Residents never type money amounts | Removes disputes and wrong opening balances |
