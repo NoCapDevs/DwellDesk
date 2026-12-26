@@ -1,6 +1,6 @@
 # WhatsApp assistant, task 9: record cash, approvals, complaint fixed
 
-**Status: waiting for the owner's approval. No code written.**
+**Status: built 26 Dec 2026, after the owner said to start.**
 Plan: [`dwelldesk-whatsapp-assistant.md`](../dwelldesk-whatsapp-assistant.md), task 9.
 All decisions for tasks 8 to 14: [review page](../2026-12-26-wa-tasks-8-to-14-review.md).
 
@@ -9,7 +9,7 @@ All decisions for tasks 8 to 14: [review page](../2026-12-26-wa-tasks-8-to-14-re
 The three actions work on WhatsApp and join the menu.
 **Done when** the record matches one made on the web.
 
-## Decisions to approve
+## Decisions
 
 **2. Everyone who joins through a joining link waits for the owner's approval, on the web too.** Today only
 a different rent does. The plan says to follow it here.
@@ -49,9 +49,10 @@ what was done. Asking for one on WhatsApp would lose the one-tap answer.
 |---|---|---|
 | Warden's entry | Who recorded it, amount, cash or UPI, resident, room, date | Approve, Send back |
 | Resident's UPI payment | Name, room, amount, UPI reference, date | Approve, Send back |
-| Handover | Warden, number of entries, total, up to 10 names with amounts | Approve, See on web |
+| Handover | Warden, number of entries, total, up to 10 names with amounts | Approve (the web link is in the text) |
 | New resident | Name, room, rent, standard rent, deposit, moving-in date | Approve, Flag |
 
+- A flagged person's old button still offers Approve. The list has only what is waiting.
 - **Send back** asks why: **Money not received**, **Amount is wrong** or **Wrong tenant**. Tapping a reason
   does it. The reason is saved as on the web.
 - **Already handled:** "Approved by Meera on the web, 26 Dec, 10:42 am". Nothing changes.
@@ -60,7 +61,7 @@ what was done. Asking for one on WhatsApp would lose the one-tap answer.
 ## Complaint fixed
 
 - `204 fixed`, `204 theek`: "Mark *geyser not working*, room 204, as fixed?" with Confirm and Cancel.
-- Several open complaints for the room, or no room given: choose one first. None open: it says so.
+- Several open complaints fit: choose one first. Only one: Confirm at once. None open: it says so.
 - Owner and warden can both do it. The resident can still reopen it for 3 days.
 
 ## On the web
@@ -95,4 +96,5 @@ what was done. Asking for one on WhatsApp would lose the one-tap answer.
 
 ## Not in task 9
 
-Automatic messages about these events (task 10). Until then the existing alerts keep working.
+Automatic messages about these events (task 10). Until then the existing alerts keep working; the one about
+a rent is still sent only when the rent differs from the standard.

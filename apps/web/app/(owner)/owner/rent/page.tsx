@@ -38,7 +38,7 @@ export default async function OwnerRentPage() {
   const supabase = await createClient();
   const today = businessToday();
   const [view, due, handovers] = await Promise.all([
-    loadRentView(supabase, ctx.current.id, today),
+    loadRentView(supabase, ctx.current.id, today, ctx.orgId),
     findDueBills(supabase, ctx.current.id, today),
     loadWaitingHandovers(supabase, ctx.current.id),
   ]);

@@ -33,7 +33,7 @@ DwellDesk is a simple, mobile-first web app that runs the monthly cycle of an In
 1. Sign in and create an account; one owner account can hold many PGs; wardens added by email
 2. PG setup in five steps (rooms, beds, standard rent per sharing type), then go live
 3. Existing residents join through one residents' link; staff fill rent and deposit, confirm, and the owner locks the list
-4. New residents join through a bed link with fixed terms, ID photo and consent; a rent different from the standard goes to the owner
+4. New residents join through a bed link with fixed terms, ID photo and consent; they move in, and the owner approves each one
 5. Desk QR enquiries, and "Fill this bed" when someone gives notice (opted-in enquiries and referrals only)
 6. Monthly bills, pro-rata first month, one-off charges
 7. Payments: UPI link to the owner's UPI ID, resident submits the UPI reference, warden records cash, owner confirms, receipts

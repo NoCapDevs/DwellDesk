@@ -81,7 +81,17 @@ test.describe.serial('one tenant, joining to leaving', () => {
     await tenant.getByRole('button', { name: 'Join' }).click();
     await expect(tenant.getByRole('heading', { name: `You’re in, ${first}!` })).toBeVisible();
 
-    // The owner set the rent, so no approval: the bed is taken.
+    // They have moved in, and wait for the owner like everyone who joins through a link.
+    await owner.goto('/owner');
+    await owner.getByText(`Approve ${fullName}`).click();
+    const joiner = owner.getByRole('group', { name: fullName });
+    await joiner.getByRole('link', { name: /See their details/ }).click();
+    await expect(owner.getByText('Waiting for your approval')).toBeVisible();
+    await owner.getByRole('link', { name: /Approve on New residents/ }).click();
+    await joiner.getByRole('button', { name: 'Approve' }).click();
+    await expect(owner.getByText(`Approved: ${fullName}`)).toBeVisible();
+    await expect(joiner).toHaveCount(0);
+
     await owner.goto('/owner/beds');
     await owner
       .getByRole('button', { name: new RegExp(`^Room ${room} bed ${label}, Occupied`) })

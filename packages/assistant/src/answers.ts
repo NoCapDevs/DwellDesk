@@ -1,7 +1,7 @@
 import { diffDays, formatDate, formatINR, type LocalDate, type Paise } from '@dwelldesk/core';
-import type { Role, Understood } from './match';
-import { choiceReply, labelOf, withMenu, type MenuContext, type Reply } from './menu';
-import type { MenuItem } from './words';
+import type { Match, Role, Understood } from './match';
+import type { BackReason, Decision, ItemKind } from './approvals';
+import { choiceReply, withMenu, type MenuContext, type Reply } from './menu';
 
 /** All WhatsApp wording for answers. Spec: docs/specs/2026-12-26-wa-task-6-answers/spec.md */
 
@@ -108,8 +108,8 @@ export function answerText(a: Answer, site: string): string {
       }
       const todo = (
         [
-          [d.residents, (n) => `${many(n, 'new resident')} to approve`],
-          [d.rates, (n) => `${many(n, 'rent')} to approve`],
+          // Joined through a link, and older applications.
+          [(d.residents ?? 0) + (d.rates ?? 0), (n) => `${many(n, 'new resident')} to approve`],
           [d.payments, (n) => `${many(n, 'payment')} to check`],
           [d.notices, (n) => `${many(n, 'notice')} to confirm`],
           a.role === 'owner'
@@ -244,31 +244,41 @@ export type Plan =
   /** Get their PGs, then `pgListReply`. */
   | { kind: 'pgs'; page: number }
   /** Keep the action (`wa_ask_action`), then `askReply`. */
-  | { kind: 'ask'; action: 'record_cash'; tenancyId: string; amount: Paise }
+  | { kind: 'ask'; action: 'record_cash'; details: { tenancy_id: string; amount: Paise } }
+  | { kind: 'ask'; action: 'record_cash'; details: { tenancy_id: string; draft: string } }
+  | { kind: 'ask'; action: 'complaint_fixed'; details: { complaint_id: string } }
+  /** Keep the amount (`wa_ask_action`, "cash_draft"), then `whoReply`. */
+  | { kind: 'who'; amount: Paise; options: Match[] }
+  /** Get the open complaints (`wa_open_complaints`): ask about the only one, or `fixedReply`. */
+  | { kind: 'fixed'; room: string | null }
+  /** `wa_approvals`, then `waitingReply`. */
+  | { kind: 'approvals'; page: number }
+  /** `wa_approval`, then `itemReply` or `whyReply`. */
+  | { kind: 'see'; what: ItemKind; id: string }
+  | { kind: 'why'; what: ItemKind; id: string }
+  /** `wa_decide`, then `decidedReply`. */
+  | {
+      kind: 'decide';
+      what: ItemKind;
+      id: string;
+      decision: Decision;
+      reason: BackReason | null;
+    }
   /** Confirm or Cancel (`wa_run_action`), then `ranReply`. */
   | { kind: 'run'; id: string; yes: boolean }
   /** `tapReply` if a question is open (`wa_waiting`); otherwise `reply`. */
   | { kind: 'yes'; reply: Reply }
   | { kind: 'reply'; reply: Reply };
 
-/** The rest of the actions comes with task 9; until then, where to do them on the web. */
-const SOON = {
-  record_cash: { owner: 'rent', warden: 'cash' },
-  approvals: { owner: '', warden: '' },
-  complaint_fixed: { owner: 'complaints', warden: 'complaints' },
-} as const;
-const isSoon = (item: MenuItem): item is keyof typeof SOON => item in SOON;
-
-/** The reply, or what to fetch for it. `site` is the web app's address. */
-export function planReply(u: Understood, c: MenuContext, site: string): Plan {
+/** The reply, or what to fetch for it. */
+export function planReply(u: Understood, c: MenuContext): Plan {
   const say = (body: string): Plan => ({
     kind: 'reply',
     reply: withMenu(`*${c.pg}*\n${body}`, c),
   });
-  const soon = (item: keyof typeof SOON) =>
-    say(
-      `${labelOf(item, c.role)} is coming to WhatsApp soon. Nothing was saved. For now, use the web: ${[site, c.role, SOON[item][c.role]].filter(Boolean).join('/')}`,
-    );
+  const notYours = () => say('Only the owner can do this.');
+  const howToRecord = () =>
+    say('To record cash, type the amount and who paid, like _cash 6000 rahul_ or _6k cash 204_.');
 
   const unclear = `*${c.pg}*\nI didn’t get that. Pick one from the menu, or type a name or room.`;
 
@@ -289,24 +299,58 @@ export function planReply(u: Understood, c: MenuContext, site: string): Plan {
       return { kind: 'reply', reply: withMenu(`You’re now on *${c.pg}*`, c) };
     case 'change_pg':
       return c.pgs > 1 ? { kind: 'pgs', page: u.page } : say('This is your only PG on WhatsApp.');
+    case 'pick':
+      return {
+        kind: 'ask',
+        action: 'record_cash',
+        details: { tenancy_id: u.tenancyId, draft: u.draft },
+      };
+    case 'fixed':
+      return { kind: 'ask', action: 'complaint_fixed', details: { complaint_id: u.complaintId } };
+    case 'approvals':
+    case 'see':
+    case 'why':
+    case 'decide':
+      return c.role === 'owner' ? u : notYours();
     case 'choice': {
       const options = u.options.filter((o) => o.allowed);
       const [first] = options;
-      if (!first) return say('Only the owner can do this.');
-      // Two people for the same action: nothing to choose yet.
-      if (isSoon(first.item) && options.every((o) => o.item === first.item))
-        return soon(first.item);
-      return { kind: 'reply', reply: choiceReply(options, c) };
+      if (!first) return notYours();
+      if (options.every((o) => o.item === 'record_cash')) {
+        const amount = first.item === 'record_cash' ? first.amount : null;
+        return amount !== null && options.every((o) => o.person && o.amount === amount)
+          ? { kind: 'who', amount, options }
+          : howToRecord();
+      }
+      if (options.every((o) => o.item === 'complaint_fixed'))
+        return say('Type one room at a time, like _204 fixed_.');
+      // Anything else is chosen by what it is, so an action appears once.
+      const seen = new Set<string>();
+      const each = options.filter((o) => {
+        if (o.item === 'find_resident') return true;
+        return !seen.has(o.item) && Boolean(seen.add(o.item));
+      });
+      const bare = each.map((o) =>
+        o.item === 'record_cash' ? { ...o, person: null, room: null } : o,
+      );
+      return { kind: 'reply', reply: choiceReply(bare, c) };
     }
     case 'match': {
       const m = u.match;
-      if (!m.allowed) return say('Only the owner can do this.');
+      if (!m.allowed) return notYours();
       if (m.item === 'find_resident')
         return { kind: 'answer', item: m.item, tenancyId: m.person?.id ?? null, room: m.room };
-      if (m.item === 'record_cash' && m.person && m.amount !== null)
-        return { kind: 'ask', action: m.item, tenancyId: m.person.id, amount: m.amount };
-      if (isSoon(m.item)) return soon(m.item);
-      return { kind: 'answer', item: m.item as AnswerItem, tenancyId: null, room: null };
+      if (m.item === 'record_cash')
+        return m.person && m.amount !== null
+          ? {
+              kind: 'ask',
+              action: m.item,
+              details: { tenancy_id: m.person.id, amount: m.amount },
+            }
+          : howToRecord();
+      if (m.item === 'complaint_fixed') return { kind: 'fixed', room: m.room };
+      if (m.item === 'approvals') return { kind: 'approvals', page: 1 };
+      return { kind: 'answer', item: m.item, tenancyId: null, room: null };
     }
   }
 }

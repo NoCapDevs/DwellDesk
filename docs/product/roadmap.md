@@ -54,7 +54,7 @@
   *Done when:* a 60-bed pilot PG is fully confirmed and locked in one week, with under 15 minutes of the owner's own time; two claims on one bed are blocked.
 - [ ] **1.7 New tenants: bed joining link.** Warden or owner picks an empty bed → rent and deposit prefilled from standard → move-in date → room amenities (pick once, saved for the room) → optional name and mobile → **Create joining link** → WhatsApp share. Bed shows "Link sent · held" for 48 hours.
   - Tenant opens it → website landing with the **fixed terms first** (rent, deposit, move-in, notice, lock-in, amenities) → sign in or create account → about you → family → ID → rules + consent → "You're in" with next steps → their resident page.
-  - **Rate rule:** standard rent → no approval. A warden-set rent that differs → owner gets **Approve rate / Flag**; the tenant still moves in; bills use the standard until the owner decides.
+  - **Approval rule (changed 26 Dec 2026):** everyone who joins through a link waits for the owner: **Approve / Flag**. They still move in, and bills run. A standard rent is billed as agreed; a different rent is billed at the standard until the owner approves. A flagged person can be approved later.
   *Done when:* a new tenant finishes in under 3 minutes on a slow phone; the e2e test "warden discount → owner flag" passes.
 - [ ] **1.8 ID upload pipeline.** One-time upload URL, type/size checks, re-encode, private storage, owner-only 5-minute view with audit. Photo only, never the number.
   *Done when:* a warden can't fetch an ID by any route; every view is logged.
@@ -115,6 +115,7 @@ Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-26 | Everyone who joins through a bed link waits for the owner (Approve / Flag); they still move in and bills run. Replaces "standard rent needs no approval" of 2026-12-18 | The WhatsApp plan asks for it: the owner knows every new resident |
 | 2026-12-26 | Wardens see how much rent each resident owes, on the web and on WhatsApp, but no total | Owner decision; they are the ones who ask residents for it. Bills, balances and past payments stay closed to them |
 | 2026-12-26 | No alert may be missed: WhatsApp alerts are tried until delivered or dealt with, and undelivered ones show on the home page. A rare repeated alert is accepted | Owner decision |
 | 2026-12-26 | WhatsApp background work runs in the web app, woken each minute by Supabase's scheduler (`pg_cron` + `pg_net`) when something is due; no always-on worker for now | Owner decision; no new server or cost, replies are still sent straight away. Revisit after the 500-PG load test (task 13) |

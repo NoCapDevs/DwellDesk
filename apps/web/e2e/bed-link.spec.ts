@@ -10,7 +10,7 @@ import {
 
 // Bed joining link (roadmap 1.7). Spec: docs/specs/2026-12-20-bed-joining-link/spec.md
 
-test('warden discount → owner flag', async ({ browser }) => {
+test('warden discount → owner flags, then approves', async ({ browser }) => {
   test.setTimeout(90_000);
   const warden = await newPhone(browser, 'warden');
   const owner = await newPhone(browser, 'owner');
@@ -71,14 +71,16 @@ test('warden discount → owner flag', async ({ browser }) => {
   await other.goto(new URL(link).pathname);
   await expect(other.getByRole('heading', { name: 'This link was already used' })).toBeVisible();
 
-  // The owner gets Approve rate / Flag; they flag it.
+  // The owner gets Approve / Flag; they flag it.
   await owner.goto('/owner');
-  await owner.getByText(`Approve rate: ${name}`).click();
+  await owner.getByText(`Approve ${name}`).click();
+  const card = owner.getByRole('group', { name });
   await expect(owner.getByText(`set a different rent for ${name}`)).toBeVisible();
   await expect(owner.getByText('instead of your standard ₹9,000')).toBeVisible();
-  await owner.getByRole('button', { name: 'Flag' }).click();
+  await noHorizontalScroll(owner);
+  await card.getByRole('button', { name: 'Flag' }).click();
   await expect(owner.getByText(/^Flagged\./)).toBeVisible();
-  await expect(owner.getByText(`set a different rent for ${name}`)).toHaveCount(0);
+  await expect(card.getByRole('button', { name: 'Flag' })).toHaveCount(0);
 
   // Bills stay on the standard rent.
   await owner.goto('/owner/beds');
@@ -86,6 +88,12 @@ test('warden discount → owner flag', async ({ browser }) => {
     .getByRole('button', { name: new RegExp(`^Room ${room} bed ${label}, Occupied`) })
     .click();
   await expect(owner.getByText('₹9,000', { exact: false }).first()).toBeVisible();
+
+  // Changing their mind: the agreed rent, and it says who approved.
+  await owner.goto('/owner/approvals');
+  await card.getByRole('button', { name: 'Approve' }).click();
+  await expect(owner.getByText(`Approved: ${name} pays ₹8,500`)).toBeVisible();
+  await expect(card).toHaveCount(0);
 
   for (const p of [warden, owner, tenant, other]) await p.context().close();
 });

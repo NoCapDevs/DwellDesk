@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { loadBoard } from '@/lib/bed-board';
 import { createAnonClient } from '@/lib/supabase/anon';
+import { firstNames, whenIn } from '@/lib/wa/via';
 import type { Supabase } from '@/lib/supabase/server';
 
 export * from '@/lib/complaint-categories';
@@ -21,6 +22,8 @@ export interface StaffComplaint {
   hoursOpen: number;
   reopened: number;
   lastNote: string | null;
+  /** "Suresh via WhatsApp, 26 Dec, 10:42 am" when that update came from there. */
+  lastVia: string | null;
 }
 
 export async function loadStaffComplaints(supabase: Supabase, propertyId: string) {
@@ -29,7 +32,7 @@ export async function loadStaffComplaints(supabase: Supabase, propertyId: string
     supabase
       .from('complaints')
       .select(
-        'id, tenancy_id, category, note, status, created_at, reopened, complaint_updates(note, created_at)',
+        'id, tenancy_id, category, note, status, created_at, reopened, complaint_updates(note, created_at, channel, actor_id, actor_role)',
       )
       .eq('property_id', propertyId)
       .order('created_at', { ascending: false })
@@ -48,11 +51,21 @@ export async function loadStaffComplaints(supabase: Supabase, propertyId: string
             label: `${b.tenantName} · Room ${r.name} ${b.label}`,
           });
         }
+  const names = await firstNames(
+    supabase,
+    data.flatMap((c) =>
+      c.complaint_updates.flatMap((u) => (u.channel === 'whatsapp' ? [u.actor_id] : [])),
+    ),
+  );
   const now = Date.now();
   const complaints: StaffComplaint[] = data.map((c) => {
     const notes = (c.complaint_updates ?? [])
       .filter((u) => u.note)
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const last = notes[0];
+    const by =
+      (last?.actor_id && names.get(last.actor_id)) ||
+      (last?.actor_role === 'owner' ? 'The owner' : 'The warden');
     return {
       id: c.id,
       tenancyId: c.tenancy_id,
@@ -64,7 +77,9 @@ export async function loadStaffComplaints(supabase: Supabase, propertyId: string
       createdAt: c.created_at,
       hoursOpen: Math.floor((now - Date.parse(c.created_at)) / 3_600_000),
       reopened: c.reopened,
-      lastNote: notes[0]?.note ?? null,
+      lastNote: last?.note ?? null,
+      lastVia:
+        last?.channel === 'whatsapp' ? `${by} via WhatsApp, ${whenIn(last.created_at)}` : null,
     };
   });
   const rank = { open: 0, in_progress: 1, fixed: 2 } as const;

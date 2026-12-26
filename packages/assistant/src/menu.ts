@@ -1,5 +1,5 @@
 import type { Match, Role } from './match';
-import type { MenuItem } from './words';
+import { OWNER_ONLY, type MenuItem } from './words';
 import { shortNames } from './answers';
 
 /**
@@ -62,7 +62,6 @@ const LABELS: Record<MenuItem, string> = {
 export const labelOf = (item: MenuItem, role: Role): string =>
   item === 'cash_with_warden' && role === 'warden' ? 'Your cash' : LABELS[item];
 
-/** What works today. The three actions join with task 9. */
 const IN_MENU = [
   'today',
   'rent_due',
@@ -70,6 +69,9 @@ const IN_MENU = [
   'find_resident',
   'complaints',
   'cash_with_warden',
+  'record_cash',
+  'approvals',
+  'complaint_fixed',
 ] as const satisfies readonly MenuItem[];
 
 const clean = (s: string) => s.replace(/\s+/gu, ' ').trim();
@@ -89,7 +91,7 @@ export function cut(text: string, max: number): string {
 /** The reply with the menu one tap away. Too long for that: plain text, never cut short. */
 export function withMenu(text: string, c: MenuContext): Reply {
   if (text.length > LIMITS.text) return { text: `${text}\n\nType _menu_ for more.` };
-  const rows = IN_MENU.map((item) => ({
+  const rows = IN_MENU.filter((i) => c.role === 'owner' || !OWNER_ONLY.has(i)).map((item) => ({
     id: menuButton(item, c.pgId),
     title: labelOf(item, c.role),
   }));
@@ -98,7 +100,12 @@ export function withMenu(text: string, c: MenuContext): Reply {
 }
 
 /** "Which one?" with something to tap for each. */
-export function choiceReply(options: readonly Match[], c: MenuContext): Reply {
+export function choiceReply(
+  options: readonly Match[],
+  c: MenuContext,
+  /** For an action: what comes first, and what a tap on someone means. */
+  act?: { lead: string; button: (o: Match) => string },
+): Reply {
   const shown = options.slice(0, LIMITS.rows);
   const short = shortNames(shown.map((o) => ('person' in o && o.person ? o.person.name : '')));
   const labels = shown.map((o, i) => label(o, short[i]!, c.role));
@@ -107,9 +114,9 @@ export function choiceReply(options: readonly Match[], c: MenuContext): Reply {
     const same = labels.filter((l) => l.full === labels[i]!.full).length > 1;
     const l =
       same && 'person' in o && o.person ? label(o, clean(o.person.name), c.role) : labels[i]!;
-    return { id: buttonFor(o, c.pgId), ...l };
+    return { id: act ? act.button(o) : buttonFor(o, c.pgId), ...l };
   });
-  const text = `*${c.pg}*\n${
+  const text = `*${c.pg}*\n${act ? `${act.lead} ` : ''}${
     options.length === 1
       ? 'Did you mean this?'
       : options.length > shown.length

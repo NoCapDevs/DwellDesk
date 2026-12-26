@@ -153,7 +153,7 @@ export default async function OwnerHome() {
       .eq('org_id', ctx.orgId)
       .eq('role', 'warden')
       .eq('status', 'active'),
-    loadRentView(supabase, ctx.current.id, today),
+    loadRentView(supabase, ctx.current.id, today, ctx.orgId),
     findDueBills(supabase, ctx.current.id, today),
     supabase
       .from('complaints')
@@ -176,7 +176,7 @@ export default async function OwnerHome() {
   const [week, rates, { count: newEnquiries }, handovers, wardens, undelivered, askWhatsApp] =
     await Promise.all([
       loadResidentsWeek(supabase, ctx.current.id),
-      loadRateDecisions(supabase, ctx.current.id),
+      loadRateDecisions(supabase, ctx.current.id, ctx.userId),
       supabase
         .from('enquiries')
         .select('id', { count: 'exact', head: true })
@@ -239,10 +239,14 @@ export default async function OwnerHome() {
       pill: 'Approve',
     });
   }
-  for (const d of rates) {
+  for (const d of rates.filter((x) => !x.flagged)) {
+    const rent = `₹${d.offered.toLocaleString('en-IN')}`;
     todos.push({
-      title: `Approve rate: ${d.name}, Room ${d.bed}`,
-      hint: `${d.askedBy} set ₹${d.offered.toLocaleString('en-IN')}${d.standard ? ` (standard ₹${d.standard.toLocaleString('en-IN')})` : ''}`,
+      title: `Approve ${d.name}, Room ${d.bed}`,
+      hint:
+        d.standard === d.offered
+          ? `New resident · ${rent}, your standard rent`
+          : `New resident · ${rent}${d.standard ? ` (standard ₹${d.standard.toLocaleString('en-IN')})` : ''}`,
       href: '/owner/approvals',
       tone: 'attention',
       pill: 'Decide',

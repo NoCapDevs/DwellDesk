@@ -187,6 +187,7 @@ function ComplaintSheet({
         </p>
         <p className="text-lg">{c.note}</p>
         {c.lastNote && <p className="text-base text-ink-muted">Last update: {c.lastNote}</p>}
+        {c.lastVia && <p className="text-sm text-ink-muted">{c.lastVia}</p>}
         <StatusPill tone={tone(c.status)}>{STATUS_LABEL[c.status]}</StatusPill>
       </div>
       {fixing ? (

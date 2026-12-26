@@ -23,8 +23,7 @@ Collected this month: ₹3,12,000
 Late: 4 residents, ₹38,500
 
 Needs you:
-• 2 new residents to approve
-• 1 rent to approve
+• 3 new residents to approve
 • 3 payments to check
 • 1 notice to confirm
 • 2 complaints open over 2 days`);
@@ -252,7 +251,7 @@ describe('replies when it is not one answer', () => {
     warden: 'Suresh Patil',
   };
   const reply = (typed: string, role: Role = 'owner', pgs = 1) =>
-    planReply(matchText(typed, role, PG), { pg: 'Sunrise', pgId: 'x', role, pgs }, SITE);
+    planReply(matchText(typed, role, PG), { pg: 'Sunrise', pgId: 'x', role, pgs });
   const said = (typed: string, role: Role = 'owner') => {
     const p = reply(typed, role);
     if (p.kind !== 'reply') throw new Error(p.kind);
@@ -281,14 +280,9 @@ describe('replies when it is not one answer', () => {
       buttons: [{ id: 'resident:d@x', title: 'Deepa · 102' }],
     });
   });
-  it('not for a warden, and not there yet', () => {
+  it('approvals: a list for the owner, nothing for a warden', () => {
     expect(said('approvals', 'warden').text).toBe('*Sunrise*\nOnly the owner can do this.');
-    expect(said('approvals').text).toContain(
-      'Nothing was saved. For now, use the web: https://x.test/owner',
-    );
-    expect(said('cash 6000', 'warden').text).toMatch(/Nothing was saved.*\/warden\/cash$/);
-    expect(said('cash 6000').text).toMatch(/^\*Sunrise\*\nRecord cash is coming.*\/owner\/rent$/);
-    expect(said('204 fixed').text).toMatch(/\/owner\/complaints$/);
+    expect(reply('approve', 'owner')).toEqual({ kind: 'approvals', page: 1 });
   });
   it('an answer or an action', () => {
     expect(said('cash', 'warden').buttons).toEqual([
@@ -297,7 +291,7 @@ describe('replies when it is not one answer', () => {
     ]);
   });
   it('everything else brings the menu', () => {
-    for (const typed of ['kya haal hai boss', 'menu', 'approvals', 'change pg'])
+    for (const typed of ['kya haal hai boss', 'menu', 'cash 6000', 'change pg'])
       expect(said(typed).list?.button, typed).toBe('Menu');
     expect(said('change pg').text).toContain('only PG');
     expect(reply('change pg', 'owner', 2)).toEqual({ kind: 'pgs', page: 1 });

@@ -781,6 +781,7 @@ export type Database = {
         Row: {
           actor_id: string | null;
           actor_role: string;
+          channel: string;
           complaint_id: string;
           created_at: string;
           id: string;
@@ -792,6 +793,7 @@ export type Database = {
         Insert: {
           actor_id?: string | null;
           actor_role: string;
+          channel?: string;
           complaint_id: string;
           created_at?: string;
           id?: string;
@@ -802,6 +804,7 @@ export type Database = {
         Update: {
           actor_id?: string | null;
           actor_role?: string;
+          channel?: string;
           complaint_id?: string;
           created_at?: string;
           id?: string;
@@ -3564,6 +3567,8 @@ export type Database = {
         Returns: undefined;
       };
       uuid_v7: { Args: Record<PropertyKey, never>; Returns: string };
+      wa_act_as: { Args: { p_user_id: string }; Returns: string };
+      wa_act_done: { Args: { p_before: string }; Returns: undefined };
       wa_alert_backoff: { Args: { p_attempts: number }; Returns: string };
       wa_alert_for: { Args: { p_about: string; p_template: string }; Returns: number };
       wa_alert_result: {
@@ -3587,6 +3592,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      wa_approval: {
+        Args: { p_id: string; p_key: string; p_message_id: string; p_what: string };
+        Returns: Json;
+      };
+      wa_approvals: {
+        Args: { p_key: string; p_message_id: string; p_page: number };
+        Returns: Json;
+      };
       wa_ask_action: {
         Args: { p_action: string; p_details: Json; p_key: string; p_message_id: string };
         Returns: Json;
@@ -3596,6 +3609,17 @@ export type Database = {
       wa_claim_alerts_if: { Args: { p_limit: number; p_open: boolean }; Returns: Json };
       wa_claim_inbound: { Args: { p_key: string; p_limit: number }; Returns: Json };
       wa_code_hash: { Args: { p_code: string }; Returns: string };
+      wa_decide: {
+        Args: {
+          p_decision: string;
+          p_id: string;
+          p_key: string;
+          p_message_id: string;
+          p_reason: string;
+          p_what: string;
+        };
+        Returns: Json;
+      };
       wa_event: { Args: { p_about: string; p_template: string }; Returns: string };
       wa_find_missing_alerts: { Args: Record<PropertyKey, never>; Returns: number };
       wa_inbound: {
@@ -3620,8 +3644,16 @@ export type Database = {
         };
         Returns: string;
       };
+      wa_item: {
+        Args: { p_id: string; p_property_id: string; p_user_id: string; p_what: string };
+        Returns: Json;
+      };
       wa_key_ok: { Args: { p_key: string }; Returns: boolean };
       wa_link_status: { Args: { p_property_id: string }; Returns: Json };
+      wa_open_complaints: {
+        Args: { p_key: string; p_message_id: string; p_room: string };
+        Returns: Json;
+      };
       wa_open_hours: { Args: { p_at: string }; Returns: boolean };
       wa_people: { Args: { p_key: string; p_message_id: string }; Returns: Json };
       wa_pgs: { Args: { p_key: string; p_message_id: string }; Returns: Json };
@@ -3650,6 +3682,7 @@ export type Database = {
         Returns: Json;
       };
       wa_resident_name: { Args: { p_tenancy_id: string }; Returns: string };
+      wa_room_of: { Args: { p_tenancy_id: string }; Returns: string };
       wa_run_action: {
         Args: { p_action_id: string; p_confirm: boolean; p_key: string; p_message_id: string };
         Returns: Json;

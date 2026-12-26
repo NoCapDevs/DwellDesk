@@ -3,6 +3,9 @@ import {
   answerText,
   askReply,
   buttonNeedsPeople,
+  decidedReply,
+  fixedReply,
+  itemReply,
   matchButton,
   matchText,
   needsPeople,
@@ -11,15 +14,23 @@ import {
   planReply,
   ranReply,
   tapReply,
+  waitingReply,
+  whoReply,
+  whyReply,
   withMenu,
   type Answer,
   type Asked,
+  type Decided,
+  type Item,
   type MenuContext,
+  type OpenComplaints,
   type PgPeople,
   type Plan,
   type Ran,
   type Reply,
+  type Seen,
   type Understood,
+  type Waiting,
 } from '@dwelldesk/assistant';
 import { localDate, paise } from '@dwelldesk/core';
 import { categoryLabel } from '@/lib/complaint-categories';
@@ -128,20 +139,29 @@ const answers = {
   ]),
 };
 
-const asked: z.ZodType<Asked> = z.discriminatedUnion('status', [
-  z.object({
-    status: z.literal('asked'),
-    id: z.uuid(),
-    action: z.literal('record_cash'),
-    name: z.string(),
-    room: z.string(),
-    amount: money,
-    repeated: z.boolean(),
-  }),
+const complaint = {
+  action: z.literal('complaint_fixed'),
+  note: z.string(),
+  room: z.string().nullable(),
+};
+const askedCash = z.object({
+  status: z.literal('asked'),
+  id: z.uuid(),
+  action: z.literal('record_cash'),
+  name: z.string(),
+  room: z.string(),
+  amount: money,
+  repeated: z.boolean(),
+});
+const asked: z.ZodType<Asked> = z.union([
+  askedCash,
+  z.object({ status: z.literal('asked'), id: z.uuid(), ...complaint }),
+  z.object({ status: z.literal('draft'), id: z.uuid() }),
   z.object({ status: z.literal('too_much'), max: money }),
-  z.object({ status: z.literal('gone') }),
+  z.object({ status: z.enum(['gone', 'expired', 'already_fixed']) }),
 ]);
-const ran: z.ZodType<Ran> = z.discriminatedUnion('status', [
+const ran: z.ZodType<Ran> = z.union([
+  z.object({ status: z.enum(['saved', 'already_saved']), ...complaint, at: z.string() }),
   z.object({
     status: z.enum(['saved', 'already_saved']),
     action: z.literal('record_cash'),
@@ -151,6 +171,67 @@ const ran: z.ZodType<Ran> = z.discriminatedUnion('status', [
     at: z.string(),
   }),
   z.object({ status: z.enum(['cancelled', 'was_cancelled', 'expired', 'stale']) }),
+  z.object({ status: z.literal('refused'), reason: z.string() }),
+]);
+
+const openComplaints: z.ZodType<OpenComplaints> = z.object({
+  count,
+  rows: z.array(z.object({ id: z.uuid(), note: z.string(), room: z.string().nullable() })),
+});
+
+const itemBase = {
+  id: z.uuid(),
+  state: z.enum(['waiting', 'approved', 'sent_back', 'flagged']),
+  handled: z
+    .object({
+      ...{ by: z.string(), me: z.boolean(), at: z.string() },
+      channel: z.enum(['web', 'whatsapp']),
+    })
+    .optional(),
+};
+const item: z.ZodType<Item> = z.discriminatedUnion('what', [
+  z.object({
+    ...itemBase,
+    what: z.literal('payment'),
+    ...{ name: z.string(), room: z.string().nullable(), amount: money },
+    method: z.enum(['cash', 'upi', 'deposit']),
+    ...{ upi_ref: z.string().nullable(), paid_on: date, by: z.string().nullable() },
+  }),
+  z.object({
+    ...itemBase,
+    what: z.literal('handover'),
+    ...{ by: z.string(), handed_on: date, count, amount: money },
+    rows: z.array(z.object({ name: z.string(), amount: money })),
+  }),
+  z.object({
+    ...itemBase,
+    what: z.literal('resident'),
+    ...{ name: z.string(), room: z.string().nullable(), tenancy_id: z.uuid(), rent: money },
+    ...{ standard: money.nullable(), deposit: money.nullable(), joining_on: date },
+    by: z.string().nullable(),
+  }),
+]);
+const waiting: z.ZodType<Waiting> = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('not_owner') }),
+  z.object({
+    ...{ status: z.literal('ok'), count, more: z.boolean(), notices: count },
+    rows: z.array(item),
+  }),
+]);
+const seen: z.ZodType<Seen> = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('not_owner') }),
+  z.object({ status: z.literal('stale') }),
+  z.object({ status: z.literal('ok'), item }),
+]);
+const decided: z.ZodType<Decided> = z.discriminatedUnion('status', [
+  z.object({ status: z.enum(['not_owner', 'stale']) }),
+  z.object({ status: z.literal('handled'), item }),
+  z.object({
+    status: z.literal('done'),
+    decision: z.enum(['approve', 'back', 'flag']),
+    reason: z.string().nullable(),
+    item,
+  }),
   z.object({ status: z.literal('refused'), reason: z.string() }),
 ]);
 
@@ -165,8 +246,12 @@ async function rpc(
     | 'wa_ask_action'
     | 'wa_run_action'
     | 'wa_waiting'
+    | 'wa_open_complaints'
+    | 'wa_approvals'
+    | 'wa_approval'
+    | 'wa_decide'
   >,
-  args: Record<string, string | boolean | object | null>,
+  args: Record<string, string | number | boolean | object | null>,
 ): Promise<unknown> {
   const { data, error } = await deps.db.rpc(fn, { p_key: deps.key, ...args });
   if (error) throw new Error(`${fn}: ${error.code}`);
@@ -267,7 +352,7 @@ export async function answerFor(
     people = pgPeople.parse(await rpc(deps, 'wa_people', { p_message_id: m.id }));
   const u = (button ? matchButton : matchText)(body, c.role, people);
   const matched = MATCHED[u.kind] ?? (u.kind === 'match' ? u.match.item : u.kind);
-  const plan = planReply(u, c, deps.site);
+  const plan = planReply(u, c);
   if (plan.kind === 'reply') return { reply: plan.reply, matched };
   if (plan.kind === 'pgs')
     return { reply: await pgList(m, deps, plan.page, `Now: *${c.pg}*`), matched };
@@ -278,13 +363,52 @@ export async function answerFor(
 
   // Null: they lost their place, or the PG was switched off, since the message was claimed.
   const paused = { text: replyFor({ result: 'paused', pg_name: c.pg }, deps.site) };
+  const ask = async (action: string, details: object) => {
+    const args = { p_message_id: m.id, p_action: action, p_details: details };
+    const data = await rpc(deps, 'wa_ask_action', args);
+    return data === null ? null : asked.parse(data);
+  };
   if (plan.kind === 'ask') {
-    const data = await rpc(deps, 'wa_ask_action', {
-      p_message_id: m.id,
-      p_action: plan.action,
-      p_details: { tenancy_id: plan.tenancyId, amount: plan.amount },
+    const a = await ask(plan.action, plan.details);
+    return { reply: a ? askReply(a, c, deps.site, 'draft' in plan.details) : paused, matched };
+  }
+  if (plan.kind === 'who') {
+    const a = await ask('cash_draft', { amount: plan.amount });
+    if (a?.status === 'draft')
+      return { reply: whoReply(plan.options, plan.amount, a.id, c), matched };
+    return { reply: a ? askReply(a, c, deps.site) : paused, matched };
+  }
+  if (plan.kind === 'fixed') {
+    const data = await rpc(deps, 'wa_open_complaints', { p_message_id: m.id, p_room: plan.room });
+    if (data === null) return { reply: paused, matched };
+    const open = openComplaints.parse(data);
+    const [one] = open.rows;
+    if (!one || open.rows.length > 1) return { reply: fixedReply(open, plan.room, c), matched };
+    const a = await ask('complaint_fixed', { complaint_id: one.id });
+    return { reply: a ? askReply(a, c, deps.site) : paused, matched };
+  }
+  if (plan.kind === 'approvals') {
+    const data = await rpc(deps, 'wa_approvals', { p_message_id: m.id, p_page: plan.page });
+    return {
+      reply: data === null ? paused : waitingReply(waiting.parse(data), plan.page, c, deps.site),
+      matched,
+    };
+  }
+  if (plan.kind === 'see' || plan.kind === 'why') {
+    const about = { p_message_id: m.id, p_what: plan.what, p_id: plan.id };
+    const data = await rpc(deps, 'wa_approval', about);
+    const say = plan.kind === 'see' ? itemReply : whyReply;
+    return { reply: data === null ? paused : say(seen.parse(data), c, deps.site), matched };
+  }
+  if (plan.kind === 'decide') {
+    const data = await rpc(deps, 'wa_decide', {
+      ...{ p_message_id: m.id, p_what: plan.what, p_id: plan.id },
+      ...{ p_decision: plan.decision, p_reason: plan.reason },
     });
-    return { reply: data === null ? paused : askReply(asked.parse(data), c, deps.site), matched };
+    return {
+      reply: data === null ? paused : decidedReply(decided.parse(data), c),
+      matched: { approve: 'approve', back: 'send_back', flag: 'flag' }[plan.decision],
+    };
   }
   if (plan.kind === 'run') {
     const data = await rpc(deps, 'wa_run_action', {
@@ -305,4 +429,8 @@ const MATCHED: Partial<Record<Understood['kind'], string>> = {
   changed: 'change_pg',
   ask_who: 'find_resident',
   gone: 'find_resident',
+  pick: 'record_cash',
+  fixed: 'complaint_fixed',
+  see: 'approvals',
+  why: 'approvals',
 };

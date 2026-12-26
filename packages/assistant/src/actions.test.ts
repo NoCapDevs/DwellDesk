@@ -1,6 +1,6 @@
 import { paise } from '@dwelldesk/core';
 import { describe, expect, it } from 'vitest';
-import { askReply, ranReply, tapReply, type Ran } from './actions';
+import { askReply, fixedReply, ranReply, tapReply, whoReply, type Ran } from './actions';
 import { matchButton, matchText, NOBODY } from './match';
 import { LIMITS, type MenuContext } from './menu';
 import { planReply } from './answers';
@@ -87,18 +87,81 @@ describe('what is asked', () => {
     rooms: ['204'],
     warden: null,
   };
-  const plan = (text: string) => planReply(matchText(text, 'warden', pg), c, '');
+  const plan = (text: string) => planReply(matchText(text, 'warden', pg), c);
   it('a clear entry is asked about, never saved', () => {
     for (const text of ['cash 6000 rahul', '6k cash 204'])
       expect(plan(text)).toEqual({
         kind: 'ask',
         action: 'record_cash',
-        tenancyId: 'a',
-        amount: 600000,
+        details: { tenancy_id: 'a', amount: 600000 },
       });
   });
-  it('something missing, or a name one letter off, is not asked yet', () => {
-    for (const text of ['cash rahul', 'cash 6000 room', 'cash 6000 rahal'])
-      expect(plan(text).kind, text).toBe('reply');
+  it('something missing: how to type it', () => {
+    for (const text of ['cash rahul', 'cash 6000 room', 'cash 6000'])
+      expect(plan(text), text).toMatchObject({
+        kind: 'reply',
+        reply: { text: expect.stringContaining('_cash 6000 rahul_') as string },
+      });
   });
+  it('a name one letter off, or two people: choose first, with the amount kept', () => {
+    expect(plan('cash 6000 rahal')).toMatchObject({ kind: 'who', amount: 600000 });
+    const two = [...pg.people, { id: 'b', name: 'Rahul Mehta', room: '204' }];
+    const all = matchText('cash 6000 rahul', 'warden', { ...pg, people: two });
+    const p = planReply(all, c);
+    if (p.kind !== 'who') throw new Error(p.kind);
+    const r = whoReply(p.options, p.amount, ID, c);
+    expect(r.text).toBe('*Skyline PG*\n₹6,000 cash. Which one?');
+    expect(r.buttons?.map((b) => b.title)).toEqual(['Rahul V · 204', 'Rahul M · 204']);
+    expect(r.buttons?.[0]?.id).toBe(`pick:${ID}:a@${PG}`);
+    expect(JSON.stringify(r.buttons)).not.toContain('6000');
+  });
+  it('after choosing, the question has the full name', () => {
+    expect(askReply(asked, c, '', true).text).toContain('cash from Rahul Verma, room 204?');
+    expect(planReply(matchButton(`pick:${ID}:${PG}@${PG}`, 'warden', NOBODY), c)).toEqual({
+      kind: 'ask',
+      action: 'record_cash',
+      details: { tenancy_id: PG, draft: ID },
+    });
+  });
+});
+
+describe('complaint fixed', () => {
+  const about = { action: 'complaint_fixed', note: 'Geyser not working', room: '204' } as const;
+  const row = (n: number) => ({ id: ID.slice(0, -1) + n, note: 'x'.repeat(500), room: '204' });
+  it('asks about the complaint in its own words', () => {
+    expect(askReply({ status: 'asked', id: ID, ...about }, c, '').text).toBe(
+      '*Skyline PG*\nMark “Geyser not working”, room 204, as fixed?',
+    );
+    const long = askReply({ status: 'asked', id: ID, ...about, note: 'क '.repeat(250) }, c, '');
+    expect(long.text.length).toBeLessThan(200);
+    expect(ranReply({ status: 'saved', ...about, at: '' }, c).text).toContain(
+      'Marked fixed: “Geyser not working”, room 204.',
+    );
+    expect(askReply({ status: 'already_fixed' }, c, '').text).toContain('already marked fixed');
+  });
+  it('none, or several to choose from', () => {
+    expect(fixedReply({ count: 0, rows: [] }, '204', c).text).toContain(
+      'No open complaints for room 204.',
+    );
+    const r = fixedReply(
+      { count: 12, rows: Array.from({ length: 10 }, (_, i) => row(i)) },
+      null,
+      c,
+    );
+    expect(r.list!.rows).toHaveLength(LIMITS.rows);
+    expect(r.text).toContain('The oldest are shown');
+    for (const x of r.list!.rows) {
+      expect(x.description!.length).toBeLessThanOrEqual(LIMITS.rowDescription);
+      expect(matchButton(x.id, 'warden', NOBODY).kind).toBe('fixed');
+    }
+  });
+  it('typed for a room, or from the menu', () => {
+    expect(plan2('204 fixed')).toEqual({ kind: 'fixed', room: '204' });
+    expect(planReply(matchButton(`menu:complaint_fixed@${PG}`, 'warden', NOBODY), c)).toEqual({
+      kind: 'fixed',
+      room: null,
+    });
+  });
+  const plan2 = (t: string) =>
+    planReply(matchText(t, 'warden', { people: [], rooms: ['204'], warden: null }), c);
 });

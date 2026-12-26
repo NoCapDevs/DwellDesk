@@ -56,8 +56,8 @@ function LinkReady({
       </Card>
       {made.needsOk && (
         <p className="rounded-card bg-notice-tint p-3 text-base">
-          Rent differs from your standard{standard ? ` ${rupees(standard)}` : ''}. The owner will be
-          asked to OK it. The tenant can still move in.
+          Rent differs from your standard{standard ? ` ${rupees(standard)}` : ''}. Bills use the
+          standard until the owner approves. The tenant can still move in.
         </p>
       )}
       <div className="flex gap-2">
@@ -178,8 +178,8 @@ export function JoiningLinkPanel({
       {!info.isOwner && (
         <p className="text-sm text-ink-muted">
           {standard
-            ? `Standard rent for this room is ${rupees(standard)}. If you change it, the owner gets asked to OK it.`
-            : 'No standard rent is set for this room size, so the owner gets asked to OK the rent.'}
+            ? `Standard rent for this room is ${rupees(standard)}. The owner approves everyone who joins.`
+            : 'No standard rent is set for this room size. The owner approves everyone who joins.'}
         </p>
       )}
       <TextField

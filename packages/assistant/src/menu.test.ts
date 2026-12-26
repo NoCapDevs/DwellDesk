@@ -49,16 +49,19 @@ function expectWithinLimits(r: Reply) {
 describe('menu', () => {
   const answers = ['Today', 'Rent due', 'Empty beds', 'Find resident', 'Complaints'];
   it('for each person', () => {
-    expect(titles(withMenu('x', c()))).toEqual([...answers, 'Cash with warden']);
-    expect(titles(withMenu('x', c({ role: 'warden' })))).toEqual([...answers, 'Your cash']);
+    const actions = ['Record cash', 'Approvals', 'Complaint fixed'];
+    expect(titles(withMenu('x', c()))).toEqual([...answers, 'Cash with warden', ...actions]);
+    expect(titles(withMenu('x', c({ role: 'warden' })))).toEqual([
+      ...answers,
+      ...['Your cash', 'Record cash', 'Complaint fixed'],
+    ]);
     expect(titles(withMenu('x', c({ pgs: 2 })))).toEqual([
       ...answers,
       'Cash with warden',
+      ...actions,
       'Change PG',
     ]);
     expectWithinLimits(withMenu('x', c({ pgs: 2 })));
-    // Three actions still to come (task 9), and WhatsApp allows ten lines.
-    expect(titles(withMenu('x', c({ pgs: 2 }))).length + 3).toBeLessThanOrEqual(LIMITS.rows);
   });
   it('every line says which PG it is for', () => {
     for (const row of withMenu('x', c({ pgs: 2 })).list!.rows)

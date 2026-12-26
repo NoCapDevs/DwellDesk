@@ -235,7 +235,7 @@ export async function resendJoinId(_prev: State, form: FormData): Promise<State>
   redirect(`/j/${parsed.data.token}`);
 }
 
-/** Owner: Approve rate / Flag for a warden's different rent. */
+/** Owner: approve or flag someone who joined through a link. */
 export async function decideRate(decisionId: string, approve: boolean): Promise<ActionResult> {
   await requireOwner();
   if (!z.uuid().safeParse(decisionId).success) return fail('not_found', 'Not found.');

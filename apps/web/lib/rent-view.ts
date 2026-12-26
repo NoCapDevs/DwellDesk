@@ -1,6 +1,7 @@
 import { endOfMonth, localDate, startOfMonth, type LocalDate, type Paise } from '@dwelldesk/core';
 import { receiptNumber } from '@/lib/receipt';
 import { loadBoard } from '@/lib/bed-board';
+import { loadViaWhatsApp } from '@/lib/wa/via';
 import type { Supabase } from '@/lib/supabase/server';
 import type { PaymentMethod } from '@/lib/payment-label';
 
@@ -38,6 +39,8 @@ export interface RentPayment {
   rejectReason: string | null;
   /** "R-0007" once confirmed (1.13). */
   receiptNo: string | null;
+  /** What was done to it on WhatsApp, by whom and when. */
+  via: string[];
 }
 export interface RentTenant {
   tenancyId: string;
@@ -64,8 +67,9 @@ export async function loadRentView(
   supabase: Supabase,
   propertyId: string,
   today: LocalDate,
+  orgId: string,
 ): Promise<RentView> {
-  const [floors, tenancies, balances, bills, payments] = await Promise.all([
+  const [floors, tenancies, balances, bills, payments, via] = await Promise.all([
     loadBoard(supabase, propertyId),
     supabase
       .from('tenancies')
@@ -86,10 +90,11 @@ export async function loadRentView(
     supabase
       .from('payments')
       .select(
-        'id, tenancy_id, amount, method, upi_ref, paid_on, note, status, recorded_by, recorded_role, reject_reason, receipts(number)',
+        'id, tenancy_id, amount, method, upi_ref, paid_on, note, status, recorded_by, recorded_role, reject_reason, handover_id, receipts(number)',
       )
       .eq('property_id', propertyId)
       .order('created_at', { ascending: false }),
+    loadViaWhatsApp(supabase, orgId),
   ]);
   for (const r of [tenancies, balances, bills, payments]) if (r.error) throw r.error;
 
@@ -130,6 +135,11 @@ export async function loadRentView(
     recordedRole: p.recorded_role,
     rejectReason: p.reject_reason,
     receiptNo: p.receipts ? receiptNumber(p.receipts.number) : null,
+    via: [
+      ...(via.get(p.id) ?? []),
+      // Approved with the rest of its handover, unless it was sent back before.
+      ...(p.handover_id && p.status === 'confirmed' ? (via.get(p.handover_id) ?? []) : []),
+    ],
   });
   const allPayments = payments.data!.map(toPayment);
 

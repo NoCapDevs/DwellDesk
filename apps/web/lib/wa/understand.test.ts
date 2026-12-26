@@ -111,6 +111,76 @@ describe('answerFor', () => {
     await answerFor(msg(`do:${id}@p`), typed.deps);
     expect(typed.asked()).not.toContain('wa_run_action');
   });
+  it('two people: keeps the amount and asks who; over the limit says so instead', async () => {
+    const id = '01900000-0000-7000-8000-000000000001';
+    const t = setup({ status: 'draft', id });
+    const r = await answerFor(msg('cash 6000 rahul'), t.deps);
+    expect(r.reply.buttons?.map((b) => b.id)).toEqual([`pick:${id}:a@p`, `pick:${id}:b@p`]);
+    expect(t.rpc).toHaveBeenLastCalledWith(
+      'wa_ask_action',
+      expect.objectContaining({ p_action: 'cash_draft', p_details: { amount: 600000 } }),
+    );
+    const much = setup({ status: 'too_much', max: 10_000_000 });
+    expect((await answerFor(msg('cash 200000 rahul'), much.deps)).reply.text).toContain(
+      'on the web',
+    );
+  });
+  it('complaint fixed: asks about the only one, or which', async () => {
+    const id = '01900000-0000-7000-8000-000000000001';
+    const one = { id, note: 'Geyser not working', room: '204' };
+    const both = (rows: object[]) => {
+      const t = setup(null);
+      t.rpc.mockImplementation((fn) =>
+        Promise.resolve({
+          data:
+            fn === 'wa_people'
+              ? people
+              : fn === 'wa_ask_action'
+                ? { status: 'asked', action: 'complaint_fixed', ...one }
+                : { count: rows.length, rows },
+          error: null,
+        }),
+      );
+      return t;
+    };
+    const t = both([one]);
+    const r = await answerFor(msg('204 fixed'), t.deps);
+    expect(r).toMatchObject({ matched: 'complaint_fixed', reply: { buttons: [{}, {}] } });
+    expect(r.reply.text).toContain('“Geyser not working”, room 204, as fixed?');
+    const two = both([one, one]);
+    expect((await answerFor(msg('204 fixed'), two.deps)).reply.list?.rows).toHaveLength(2);
+    expect(two.asked()).not.toContain('wa_ask_action');
+  });
+  it('approvals: the list, one item, and a decision by tap only', async () => {
+    const id = '01900000-0000-7000-8000-000000000001';
+    const item = {
+      ...{
+        what: 'payment',
+        id,
+        state: 'waiting',
+        name: 'Rahul Verma',
+        room: '204',
+        amount: 600000,
+      },
+      ...{ method: 'cash', upi_ref: null, paid_on: '2026-12-26', by: 'Suresh Patil' },
+    };
+    const list = setup({ status: 'ok', count: 1, more: false, notices: 0, rows: [item] });
+    const r = await answerFor(msg('approve'), list.deps);
+    expect(r).toMatchObject({ matched: 'approvals', reply: { list: { rows: [{}] } } });
+    const tap = (body: string) => msg(body, { kind: 'button' });
+    const one = setup({ status: 'ok', item });
+    expect((await answerFor(tap(`see:payment:${id}@p`), one.deps)).reply.buttons).toHaveLength(2);
+    expect((await answerFor(tap(`back:payment:${id}@p`), one.deps)).reply.buttons).toHaveLength(3);
+    expect(one.asked()).toEqual(['wa_approval', 'wa_approval']);
+    const done = setup({ status: 'done', decision: 'back', reason: 'Wrong tenant', item });
+    expect(await answerFor(tap(`back-tenant:payment:${id}@p`), done.deps)).toMatchObject({
+      matched: 'send_back',
+    });
+    expect(done.rpc).toHaveBeenCalledExactlyOnceWith('wa_decide', {
+      ...{ p_key: 'k', p_message_id: 'm1', p_what: 'payment', p_id: id },
+      ...{ p_decision: 'back', p_reason: 'tenant' },
+    });
+  });
   it('"yes" saves nothing, whether or not something waits', async () => {
     const open = setup(true);
     expect((await answerFor(msg('haan'), open.deps)).reply.text).toContain('Tap Confirm');

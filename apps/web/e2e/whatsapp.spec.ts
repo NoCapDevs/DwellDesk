@@ -275,8 +275,7 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   expect(await askWa(owner, ownerNumber, 'complaints')).toContain(
     openComplaints === '0' ? 'No open complaints' : `· ${openComplaints} open complaint`,
   );
-  // An action doesn't happen yet, and says so.
-  expect(await askWa(owner, ownerNumber, 'approvals')).toContain('Nothing was saved');
+  expect(await askWa(owner, ownerNumber, 'approvals')).toMatch(/\d+ waiting\. Tap one to see it/);
 
   // Meta refuses the owner's number: the alert shows on their home page instead.
   const alert = localSql(
@@ -394,6 +393,77 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   );
   expect(race.sort()).toEqual(['already_saved', 'saved']);
   expect(Number(saved())).toBe(before + 2);
+
+  // The owner approves one on WhatsApp; the web has the receipt and says where it was done.
+  const [one, two] = localSql(`select id from payments where tenancy_id = '${tenancy}'
+    and amount = ${amount * 100} and status = 'pending' order by created_at desc limit 2`).split(
+    '\n',
+  ) as [string, string];
+  const status = (id: string) => localSql(`select status from payments where id = '${id}'`);
+  const button = (kind: string, id: string) => `${kind}:payment:${id}@${KORAMANGALA}`;
+  expect(await askWa(warden, wardenNumber, button('approve', one), true)).toContain(
+    'Only the owner',
+  );
+  expect(await askWa(owner, ownerNumber, button('see', one), true)).toContain('Entered by');
+  expect(await askWa(owner, ownerNumber, button('back', one), true)).toContain('Why?');
+  expect(status(one)).toBe('pending');
+  expect(await askWa(owner, ownerNumber, button('approve', one), true)).toContain('Approved: ₹');
+  expect(status(one)).toBe('confirmed');
+  expect(await askWa(owner, ownerNumber, button('approve', one), true)).toMatch(
+    /Approved by you on WhatsApp, .* Nothing changed/,
+  );
+  await owner.goto(`/owner/rent/receipt/${one}`);
+  await expect(owner.getByText(/R-\d{4}/).first()).toBeVisible();
+  await owner.goto('/owner/rent');
+  const person = owner.getByRole('button', { name: new RegExp(resident) }).first();
+  if (!(await person.isVisible())) await owner.getByText(/^Paid up/).click();
+  await person.click();
+  await expect(
+    owner
+      .getByRole('dialog')
+      .getByText(/^Approved by \S+ via WhatsApp, /)
+      .first(),
+  ).toBeVisible();
+  await noHorizontalScroll(owner);
+
+  // Approved on the web and on WhatsApp at the same moment: one of them does it.
+  const ownerMsg = localSql(`select id from wa_messages where wa_id = '${ownerNumber}'
+    and direction = 'in' and property_id = '${KORAMANGALA}' order by seq desc limit 1`);
+  const asOwner = `select set_config('request.jwt.claims',
+    '{"sub":"11111111-1111-7111-8111-111111111111","role":"authenticated"}', true);`;
+  const [web, wa] = await Promise.all([
+    localSqlSoon(`begin; ${asOwner} select decide_payment('${two}', true);
+      select pg_sleep(1); commit; select 'done';`).then(
+      () => 'done',
+      (e: Error) => (e.message.includes('already decided') ? 'handled' : e.message),
+    ),
+    localSqlSoon(`begin; update wa_messages set work_status = 'working' where id = '${ownerMsg}';
+      select 'was ' || (wa_decide('${WEBHOOK_KEY}', '${ownerMsg}', 'payment', '${two}', 'approve', null) ->> 'status');
+      select pg_sleep(1); update wa_messages set work_status = 'done' where id = '${ownerMsg}'; commit;`),
+  ]);
+  expect([web, /was (\w+)/.exec(wa)?.[1]].sort()).toEqual(['done', 'handled']);
+  expect(status(two)).toBe('confirmed');
+  expect(localSql(`select count(*) from receipts where payment_id = '${two}'`)).toBe('1');
+
+  // A complaint marked fixed on WhatsApp.
+  const note = `Geyser ${digits(6)}`;
+  localSql(
+    `begin; ${asOwner} select staff_raise_complaint('${tenancy}', 'plumbing', '${note}'); commit;`,
+  );
+  const complaint = localSql(`select id from complaints where note = '${note}'`);
+  const fixed = `fixed:${complaint}@${KORAMANGALA}`;
+  expect(await askWa(warden, wardenNumber, fixed, true)).toContain(`Mark “${note}”`);
+  const question = localSql(
+    `select a.id from wa_pending_actions a where a.details ->> 'complaint_id' = '${complaint}'`,
+  );
+  expect(await askWa(warden, wardenNumber, `do:${question}@${KORAMANGALA}`, true)).toContain(
+    `Marked fixed: “${note}”`,
+  );
+  await warden.goto('/warden/complaints');
+  await warden.getByText(/^Fixed \(/).click();
+  await warden.getByRole('button', { name: new RegExp(note) }).click();
+  await expect(warden.getByRole('dialog').getByText(/via WhatsApp, /)).toBeVisible();
+  await noHorizontalScroll(warden);
 
   await warden.goto('/warden/beds');
   await warden.getByRole('button', { name: 'Rent due' }).click();

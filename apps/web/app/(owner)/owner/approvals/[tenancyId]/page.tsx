@@ -10,6 +10,7 @@ import { RemindButton } from '@/components/Reminders';
 import { loadApplication } from '@/lib/approvals';
 import { businessToday } from '@/lib/bed-board';
 import { idTypeLabel } from '@/lib/joining';
+import { loadApprovalLine } from '@/lib/rate-decisions';
 import { requireOwner } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
@@ -42,8 +43,10 @@ export default async function ApplicationPage({
   const { tenancyId } = await params;
   const ctx = await requireOwner();
   if (!ctx.current || !/^[0-9a-f-]{36}$/i.test(tenancyId)) notFound();
-  const a = await loadApplication(await createClient(), ctx.current.id, tenancyId);
+  const supabase = await createClient();
+  const a = await loadApplication(supabase, ctx.current.id, tenancyId);
   if (!a) notFound();
+  const approval = a.status === 'active' ? await loadApprovalLine(supabase, tenancyId) : null;
   const docStatus = a.doc
     ? (ID_STATUS[a.doc.status] ?? ID_STATUS.awaiting_file!)
     : ID_STATUS.awaiting_file!;
@@ -59,6 +62,20 @@ export default async function ApplicationPage({
           {a.place} · from {formatDate(a.joinDate, true)}
         </p>
       </div>
+
+      {approval && (
+        <Card className="space-y-1">
+          <p className="text-base font-semibold">{approval.text}</p>
+          {approval.waiting && (
+            <Link
+              href="/owner/approvals"
+              className="flex min-h-tap items-center text-base font-semibold text-primary"
+            >
+              Approve on New residents →
+            </Link>
+          )}
+        </Card>
+      )}
 
       <Card className="space-y-1">
         <a href={`tel:${a.phone}`} className="block text-base font-semibold text-primary">

@@ -3,7 +3,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(43);
+select plan(47);
 
 insert into auth.users (id, email, email_confirmed_at, aud, role) values
   ('00000000-0000-0000-0000-0000000000e1', 'owner.a@j.test', now(), 'authenticated', 'authenticated'),
@@ -98,8 +98,8 @@ select results_eq(
                    (select count(*)::int from public.rate_decisions where tenancy_id = t.id),
                    x.user_id::text, x.family_phone
             from public.tenancies t join public.tenants x on x.id = t.tenant_id where t.id = %L $$, current_setting('t.t1')),
-  $$ values ('active', 'active', 900000::bigint, 1800000::bigint, 0, '00000000-0000-0000-0000-0000000000e4', '+919700000001') $$,
-  'standard rent: active at once, rent term, deposit bill, no decision, linked to their account');
+  $$ values ('active', 'active', 900000::bigint, 1800000::bigint, 1, '00000000-0000-0000-0000-0000000000e4', '+919700000001') $$,
+  'standard rent: active at once, rent term, deposit bill, waiting for the owner, linked to their account');
 select is((select status from public.bed_status where bed_id = current_setting('t.bA')::uuid), 'occupied', 'the bed is taken');
 select is((select count(*)::int from public.consents where tenancy_id = current_setting('t.t1')::uuid and rules_text = 'No guests after 10 pm.'), 1,
   'the consent keeps the rules they agreed to');
@@ -175,12 +175,23 @@ set local role postgres;
 select set_config('t.r2', (select id::text from public.rate_decisions where tenancy_id = current_setting('t.t2')::uuid), true);
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
 select public.decide_rate(current_setting('t.r2')::uuid, false);
-select throws_ok(format($$ select public.decide_rate(%L, true) $$, current_setting('t.r2')), '22023', 'You already decided this', 'once');
+select throws_ok(format($$ select public.decide_rate(%L, false) $$, current_setting('t.r2')), '22023', 'You already decided this', 'flagged once');
 set local role postgres;
 select results_eq(
   format($$ select r.status::text, (select array_agg(monthly_rent) from public.tenancy_terms where tenancy_id = r.tenancy_id)
             from public.rate_decisions r where r.id = %L $$, current_setting('t.r2')),
   $$ values ('flagged', '{900000}'::bigint[]) $$, 'flag: bills stay on the standard');
+
+-- A standard rent waits too, and approving it changes no bill. A flagged person can be approved later.
+select set_config('t.terms', (select jsonb_agg(to_jsonb(x)) from public.tenancy_terms x where tenancy_id = current_setting('t.t1')::uuid)::text, true);
+select set_config('t.r1', (select id::text from public.rate_decisions where tenancy_id = current_setting('t.t1')::uuid), true);
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+select public.decide_rate(current_setting('t.r1')::uuid, false);
+select public.decide_rate(current_setting('t.r1')::uuid, true);
+select throws_ok(format($$ select public.decide_rate(%L, false) $$, current_setting('t.r1')), '22023', 'You already decided this', 'approved is final');
+set local role postgres;
+select is((select status::text from public.rate_decisions where id = current_setting('t.r1')::uuid), 'approved', 'flagged, then approved');
+select is((select jsonb_agg(to_jsonb(x))::text from public.tenancy_terms x where tenancy_id = current_setting('t.t1')::uuid), current_setting('t.terms'), 'a standard rent: the bills'' rent is untouched');
 
 -- Approve: nothing billed yet, so the offered rent applies from the start.
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e3');
@@ -195,7 +206,7 @@ set local role postgres;
 select results_eq(
   format($$ select effective_from, monthly_rent from public.tenancy_terms where tenancy_id = %L $$, current_setting('t.t3')),
   $$ values (public.today_ist() + 3, 950000::bigint) $$, 'approve: the warden''s rent applies from the first unbilled day');
-select is((select count(*)::int from public.audit_log where org_id = current_setting('t.org')::uuid and action in ('rate.approved', 'rate.flagged')), 2,
+select is((select count(*)::int from public.audit_log where org_id = current_setting('t.org')::uuid and action in ('rate.approved', 'rate.flagged')), 4,
   'decisions are in the audit log');
 
 -- ---------- cancel before moving in ----------
@@ -205,6 +216,9 @@ select throws_ok(format($$ select public.cancel_application(%L) $$, current_sett
 select lives_ok(format($$ select public.cancel_application(%L) $$, current_setting('t.t2')), 'a booking before move-in can be cancelled');
 set local role postgres;
 select is((select status from public.bed_status where bed_id = current_setting('t.bB')::uuid), 'vacant', 'and the bed is free again');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+select throws_ok(format($$ select public.decide_rate(%L, true) $$, current_setting('t.r2')), '22023', 'This booking was cancelled', 'and can''t be approved any more');
+set local role postgres;
 
 -- ---------- isolation ----------
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e2');

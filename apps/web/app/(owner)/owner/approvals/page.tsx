@@ -17,9 +17,11 @@ export default async function ApprovalsPage() {
   const [apps, rates] = ctx.current
     ? await Promise.all([
         loadApplications(supabase, ctx.current.id),
-        loadRateDecisions(supabase, ctx.current.id),
+        loadRateDecisions(supabase, ctx.current.id, ctx.userId),
       ])
     : [[], []];
+  const waiting = rates.filter((d) => !d.flagged);
+  const flagged = rates.filter((d) => d.flagged);
   return (
     <div className="space-y-4">
       <div>
@@ -27,14 +29,26 @@ export default async function ApprovalsPage() {
           ← Home
         </Link>
         <h1 className="text-2xl font-bold text-ink">New residents</h1>
-        <p className="text-base text-ink-muted">Rents to OK, and older applications.</p>
+        <p className="text-base text-ink-muted">
+          Everyone who joined through a link waits here for your approval.
+        </p>
       </div>
-      {rates.length > 0 && (
+      {waiting.length > 0 && (
         <section aria-labelledby="rates-h" className="space-y-2">
           <h2 id="rates-h" className="text-lg font-bold">
-            Rent to OK · {rates.length}
+            To approve · {waiting.length}
           </h2>
-          {rates.map((d) => (
+          {waiting.map((d) => (
+            <RateDecisionCard key={d.id} d={d} decide={decideRate} />
+          ))}
+        </section>
+      )}
+      {flagged.length > 0 && (
+        <section aria-labelledby="flagged-h" className="space-y-2">
+          <h2 id="flagged-h" className="text-lg font-bold">
+            Flagged · {flagged.length}
+          </h2>
+          {flagged.map((d) => (
             <RateDecisionCard key={d.id} d={d} decide={decideRate} />
           ))}
         </section>
@@ -42,8 +56,8 @@ export default async function ApprovalsPage() {
       {apps.length === 0 && rates.length > 0 ? null : apps.length === 0 ? (
         <Card>
           <p className="text-base">
-            Nothing waiting. New residents join through a bed’s joining link; at your standard rent
-            they need no approval.
+            Nothing waiting. New residents join through a bed’s joining link, then wait here for
+            your approval.
           </p>
         </Card>
       ) : (

@@ -1,4 +1,5 @@
 import type { Paise } from '@dwelldesk/core';
+import type { BackReason, Decision, ItemKind } from './approvals';
 import { oneLetterOff, readChunks, roomKey, tidy, type Chunk } from './read';
 import {
   CHANGE_PG_WORDS,
@@ -59,6 +60,21 @@ export type Understood =
   | { kind: 'gone' }
   /** Tapped Confirm or Cancel under a question. */
   | { kind: 'confirm'; id: string; yes: boolean }
+  /** Tapped a person for cash whose amount the database keeps (`wa_ask_action`). */
+  | { kind: 'pick'; draft: string; tenancyId: string }
+  /** Tapped one of several open complaints. */
+  | { kind: 'fixed'; complaintId: string }
+  /** Approvals: a page of the list, one item, "Send back", or a decision. */
+  | { kind: 'approvals'; page: number }
+  | { kind: 'see'; what: ItemKind; id: string }
+  | { kind: 'why'; what: ItemKind; id: string }
+  | {
+      kind: 'decide';
+      what: ItemKind;
+      id: string;
+      decision: Decision;
+      reason: BackReason | null;
+    }
   /** Typed "yes" instead of tapping. */
   | { kind: 'yes' }
   | { kind: 'none' };
@@ -121,6 +137,8 @@ export function matchButton(id: string, role: Role, pg: PgPeople): Understood {
   if (page) return { kind: 'change_pg', page: Number(page) };
   const [, answer, question] = /^(do|no):([0-9a-f-]{36})@[^@]+$/.exec(id) ?? [];
   if (answer) return { kind: 'confirm', id: question!, yes: answer === 'do' };
+  const action = actionButton(id);
+  if (action) return action;
   const [, kind, value] = /^(menu|resident|room):(.+)@[^@]+$/.exec(id) ?? [];
   if (kind === 'menu') {
     if (value === 'change_pg') return { kind: 'change_pg', page: 1 };
@@ -140,6 +158,41 @@ export function matchButton(id: string, role: Role, pg: PgPeople): Understood {
   if (person) return { kind: 'match', match: { ...found, person, room: person.room } };
   // It was there when the button was sent.
   return kind ? { kind: 'gone' } : NONE;
+}
+
+const UUID = '([0-9a-f-]{36})';
+const PICK = new RegExp(`^pick:${UUID}:${UUID}@[^@]+$`);
+const FIXED = new RegExp(`^fixed:${UUID}@[^@]+$`);
+const ITEM = new RegExp(`^(see|approve):(payment|handover|resident):${UUID}@[^@]+$`);
+const BACK = new RegExp(`^back(?:-(money|amount|tenant))?:(payment):${UUID}@[^@]+$`);
+const FLAG = new RegExp(`^flag:(resident):${UUID}@[^@]+$`);
+
+function actionButton(id: string): Understood | null {
+  const pick = PICK.exec(id);
+  if (pick) return { kind: 'pick', draft: pick[1]!, tenancyId: pick[2]! };
+  const fixed = FIXED.exec(id);
+  if (fixed) return { kind: 'fixed', complaintId: fixed[1]! };
+  const page = /^approvals:([1-9]\d{0,2})@[^@]+$/.exec(id)?.[1];
+  if (page) return { kind: 'approvals', page: Number(page) };
+  const item = ITEM.exec(id);
+  if (item) {
+    const about = { what: item[2] as ItemKind, id: item[3]! };
+    return item[1] === 'see'
+      ? { kind: 'see', ...about }
+      : { kind: 'decide', ...about, decision: 'approve', reason: null };
+  }
+  const back = BACK.exec(id);
+  if (back) {
+    const about = { what: 'payment', id: back[3]! } as const;
+    const reason = back[1] as BackReason | undefined;
+    return reason
+      ? { kind: 'decide', ...about, decision: 'back', reason }
+      : { kind: 'why', ...about };
+  }
+  const flag = FLAG.exec(id);
+  return flag
+    ? { kind: 'decide', what: 'resident', id: flag[2]!, decision: 'flag', reason: null }
+    : null;
 }
 const allowed = (item: MenuItem, role: Role) => role === 'owner' || !OWNER_ONLY.has(item);
 

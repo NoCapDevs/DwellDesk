@@ -273,6 +273,14 @@ function AllTenants({ tenants, onOpen }: { tenants: RentTenant[]; onOpen: (id: s
   );
 }
 
+function Via({ lines }: { lines: string[] }) {
+  return lines.map((l) => (
+    <span key={l} className="block text-sm text-ink-muted">
+      {l}
+    </span>
+  ));
+}
+
 function PendingCard({ payment: p, action }: { payment: RentPayment; action: Action }) {
   const [state, formAction, pending] = useActionState<State, FormData>(action, null);
   const [rejecting, setRejecting] = useState(false);
@@ -290,6 +298,7 @@ function PendingCard({ payment: p, action }: { payment: RentPayment; action: Act
             {p.recordedRole === 'warden' ? 'Entered by your warden' : 'Sent by the resident'}
             {p.note ? ` · “${p.note}”` : ''}
           </p>
+          <Via lines={p.via} />
         </div>
         <p className="num text-lg font-bold">{formatINR(p.amount)}</p>
       </div>
@@ -431,6 +440,7 @@ function TenantMoney({
                 {p.status === 'rejected' && p.rejectReason ? (
                   <span className="block text-sm text-ink-muted">{p.rejectReason}</span>
                 ) : null}
+                <Via lines={p.via} />
                 {p.receiptNo && (
                   <Link
                     href={`/owner/rent/receipt/${p.id}`}
