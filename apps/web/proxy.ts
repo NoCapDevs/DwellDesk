@@ -44,5 +44,6 @@ export const config = {
     '/w/:path*',
     '/owner/:path*',
     '/warden/:path*',
+    '/founders',
   ],
 };

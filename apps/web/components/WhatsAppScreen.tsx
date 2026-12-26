@@ -15,6 +15,10 @@ export async function WhatsAppScreen({ ctx }: { ctx: StaffContext }) {
         <p className="text-base text-ink-muted">
           No ID photos or residents’ phone numbers are sent on WhatsApp.
         </p>
+        <p className="text-base text-ink-muted">
+          If we don’t understand a message, the DwellDesk team may read it, with phone numbers
+          hidden, to add the words you use.
+        </p>
       </div>
       <WhatsAppLink
         view={view}

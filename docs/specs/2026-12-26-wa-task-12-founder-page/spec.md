@@ -1,6 +1,6 @@
 # WhatsApp assistant, task 12: the founder page
 
-**Status: waiting for the owner's approval. No code written.**
+**Status: built 26 Dec 2026, after the owner said to start.**
 Plan: [`dwelldesk-whatsapp-assistant.md`](../dwelldesk-whatsapp-assistant.md), task 12.
 All decisions for tasks 8 to 14: [review page](../2026-12-26-wa-tasks-8-to-14-review.md).
 
@@ -48,6 +48,16 @@ Anyone else gets "not found", signed in or not.
 - Nothing returned holds a phone number, an amount or a resident's name from our records.
 - Failures of each kind appear with a clear reason. Try again sends once.
 - **The "done when":** with 500 PGs and 50 failures, find one by PG and day in under a minute at phone width.
+
+## Settled while building
+
+- "Failed" covers 30 days: messages still being tried after a failure, ones that went by email, and
+  messages from people we couldn't answer. A message delivered in the end drops off the list.
+- What someone wrote is never shown in "Failed", only that we couldn't answer it.
+- Every switch asks to confirm, also a single PG's.
+- An unanswered message can be tried again for 24 hours; after that WhatsApp refuses free answers.
+- "Not understood" shows the newest 100. It is loaded only when tapped, so the record is true.
+- Checked with 500 PGs and 300,000 messages: each part answers in under 0.1 seconds.
 
 ## Not in task 12
 

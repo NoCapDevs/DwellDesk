@@ -5,6 +5,7 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select plan(16);
 
+update public.wa_settings set assistant_on = true, messages_on = true, email_on = false;
 delete from vault.secrets where name = 'wa_webhook_key';
 select vault.create_secret('test-wa-key-0123456789abcdef0123456789', 'wa_webhook_key');
 insert into auth.users (id, email, email_confirmed_at, aud, role) values

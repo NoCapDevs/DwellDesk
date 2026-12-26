@@ -1106,6 +1106,61 @@ export type Database = {
           },
         ];
       };
+      founder_log: {
+        Row: {
+          action: string;
+          created_at: string;
+          details: NonNullable<Json>;
+          founder_id: string;
+          id: string;
+          message_id: string | null;
+          property_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          founder_id: string;
+          id?: string;
+          message_id?: string | null;
+          property_id?: string | null;
+        };
+        Update: {
+          action?: string;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          founder_id?: string;
+          id?: string;
+          message_id?: string | null;
+          property_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'founder_log_property_id_fkey';
+            columns: ['property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      founders: {
+        Row: {
+          added_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          added_at?: string;
+          user_id: string;
+        };
+        Update: {
+          added_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       id_documents: {
         Row: {
           claim_id: string | null;
@@ -3261,6 +3316,18 @@ export type Database = {
       ensure_audit_partition: { Args: { p_month: string }; Returns: undefined };
       fill_bed_view: { Args: { p_bed_id: string }; Returns: Json };
       finish_id_deletion: { Args: { p_doc_ids: string[] }; Returns: number };
+      founder_failed: {
+        Args: { p_day: string; p_page: number; p_pg: string; p_type: string };
+        Returns: Json;
+      };
+      founder_not_understood: { Args: Record<PropertyKey, never>; Returns: Json };
+      founder_overview: { Args: Record<PropertyKey, never>; Returns: Json };
+      founder_pgs: { Args: { p_page: number; p_search: string }; Returns: Json };
+      founder_switch: {
+        Args: { p_on: boolean; p_part: string; p_property_id: string };
+        Returns: undefined;
+      };
+      founder_try_again: { Args: { p_id: string }; Returns: string };
       go_live: { Args: { p_property_id: string }; Returns: undefined };
       id_delete_allowed: { Args: { p_name: string }; Returns: boolean };
       id_deletion_due: {
@@ -3483,6 +3550,7 @@ export type Database = {
         Returns: undefined;
       };
       request_id_reupload: { Args: { p_reason: string; p_tenancy_id: string }; Returns: undefined };
+      require_founder: { Args: Record<PropertyKey, never>; Returns: undefined };
       require_owner: { Args: { p_org_id: string }; Returns: undefined };
       require_pg_owner: { Args: { p_property_id: string }; Returns: string };
       require_pg_staff: { Args: { p_property_id: string }; Returns: string };
@@ -3781,6 +3849,20 @@ export type Database = {
         Returns: undefined;
       };
       wa_event: { Args: { p_about: string; p_template: string }; Returns: string };
+      wa_failures: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          at: string;
+          can_retry: boolean;
+          email: string;
+          error: string;
+          id: string;
+          property_id: string;
+          to_role: string;
+          tries: number;
+          type: string;
+        }[];
+      };
       wa_find_missing_alerts: { Args: Record<PropertyKey, never>; Returns: number };
       wa_fix_complaint: {
         Args: { p_complaint_id: string; p_key: string; p_message_id: string };
@@ -3872,6 +3954,10 @@ export type Database = {
       wa_run_action: {
         Args: { p_action_id: string; p_confirm: boolean; p_key: string; p_message_id: string };
         Returns: Json;
+      };
+      wa_seat_state: {
+        Args: { p_property_id: string; p_role: Database['public']['Enums']['membership_role'] };
+        Returns: string;
       };
       wa_seats: {
         Args: { p_user_id: string };

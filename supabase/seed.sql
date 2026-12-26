@@ -3,6 +3,7 @@
 -- (http://127.0.0.1:54324):
 --   owner  owner@sunrise.test   (+91 99999 00001 once phone sign-in is back)
 --   warden warden@sunrise.test  (+91 99999 00002), Koramangala only
+--   founder founder@dwelldesk.test, no PG: opens /founders
 -- Demo org: 2 properties, 60 beds.
 
 -- Supabase Auth expects these token columns to be '' rather than NULL.
@@ -19,9 +20,12 @@ select id, '00000000-0000-0000-0000-000000000000', phone, email, 'authenticated'
   '', '', '', '', '', '', '', ''
 from (values
   ('11111111-1111-7111-8111-111111111111'::uuid, '919999900001', 'owner@sunrise.test'),
-  ('22222222-2222-7222-8222-222222222222'::uuid, '919999900002', 'warden@sunrise.test')
+  ('22222222-2222-7222-8222-222222222222'::uuid, '919999900002', 'warden@sunrise.test'),
+  ('55555555-5555-7555-8555-555555555555'::uuid, '919999900003', 'founder@dwelldesk.test')
 ) as u(id, phone, email)
 on conflict (id) do nothing;
+
+insert into public.founders (user_id) values ('55555555-5555-7555-8555-555555555555') on conflict do nothing;
 
 update public.profiles set full_name = 'Demo Owner' where id = '11111111-1111-7111-8111-111111111111';
 update public.profiles set full_name = 'Ramesh (Warden)' where id = '22222222-2222-7222-8222-222222222222';

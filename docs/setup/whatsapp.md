@@ -123,6 +123,20 @@ Then the owner opens
 **Account › WhatsApp** in DwellDesk, taps **Connect WhatsApp**, sends the code from their phone, and
 chooses one warden there. That warden then connects from their own WhatsApp page.
 
+Founders can do all of this except the limit on their page, `/founders`, and see what failed there.
+
+### Adding a founder
+
+They sign in to DwellDesk once with their email. Then, in the SQL editor:
+
+```sql
+insert into public.founders (user_id)
+select id from auth.users where email = '<their email>';
+```
+
+They open `/founders`. To remove them: `delete from public.founders where user_id = '<id>';`.
+What they open and change is kept in `founder_log`.
+
 ## 7. Is it working?
 
 Every message is a row in `wa_messages`: `queued` → `sent` → `delivered` → `read`. An alert that fails

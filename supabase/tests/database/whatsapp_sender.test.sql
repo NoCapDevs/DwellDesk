@@ -8,6 +8,7 @@ select plan(56);
 -- Local leftovers would be claimed too.
 update public.wa_messages set send_status = 'failed' where kind = 'alert';
 update public.wa_messages set work_status = 'done' where work_status is not null;
+update public.wa_settings set assistant_on = true, messages_on = true, email_on = false;
 delete from vault.secrets where name = 'wa_webhook_key';
 select vault.create_secret('test-wa-key-0123456789abcdef0123456789', 'wa_webhook_key');
 insert into auth.users (id, email, email_confirmed_at, aud, role) values
