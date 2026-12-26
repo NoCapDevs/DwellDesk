@@ -164,4 +164,3 @@ Newest first.
 - [ ] ID retention period: legal opinion
 - [ ] App icon now that there is no separate symbol
 - [ ] Worker hosting provider (scheduled bills, PDF receipts, ID deletion, outbox)
-- [ ] WhatsApp Business provider for 1.15 (Meta Cloud API directly, or a provider such as Gupshup or Interakt)

@@ -4,7 +4,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(20);
+select plan(21);
 
 insert into auth.users (id, email, email_confirmed_at, aud, role) values
   ('00000000-0000-0000-0000-0000000000d1', 'owner.a@r.test', now(), 'authenticated', 'authenticated'),
@@ -74,8 +74,9 @@ set local role postgres;
 select is(pg_temp.receipt(current_setting('t.upi')::uuid), 3, 'a tenant''s UPI payment once confirmed: R-3');
 select is(pg_temp.receipt(current_setting('t.other')::uuid), 1, 'numbers run per building');
 
-insert into public.payments (org_id, property_id, tenancy_id, amount, method, paid_on, status, recorded_role, decided_at)
-values (current_setting('t.org')::uuid, current_setting('t.p1')::uuid, current_setting('t.t2')::uuid, 100000, 'deposit',
+select set_config('t.deposit', gen_random_uuid()::text, true);
+insert into public.payments (id, org_id, property_id, tenancy_id, amount, method, paid_on, status, recorded_role, decided_at)
+values (current_setting('t.deposit')::uuid, current_setting('t.org')::uuid, current_setting('t.p1')::uuid, current_setting('t.t2')::uuid, 100000, 'deposit',
         public.today_ist(), 'confirmed', 'owner', now());
 select is((select count(*)::int from public.receipts r join public.payments p on p.id = r.payment_id where p.method = 'deposit'), 0,
   'money taken from the deposit gets no receipt');
@@ -85,6 +86,8 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
 select public.decide_payment(current_setting('t.cash')::uuid, false, 'Note was fake');
 select is((public.receipt_view(current_setting('t.cash')::uuid)) ->> 'cancelled', 'true', 'marked not received: the receipt shows cancelled');
 select is((public.receipt_view(current_setting('t.cash')::uuid) ->> 'number')::int, 1, 'and keeps its number');
+select throws_ok(format($$ select public.decide_payment(%L, false, 'x') $$, current_setting('t.deposit')), '22023',
+  'Money taken from the deposit at move-out can''t be undone', 'the settlement counts on deposit money');
 select set_config('t.next', public.record_payment(current_setting('t.t1')::uuid, 500000, 'cash', null, public.today_ist())::text, true);
 set local role postgres;
 select is(pg_temp.receipt(current_setting('t.next')::uuid), 4, 'the next one is R-4, nothing reused');

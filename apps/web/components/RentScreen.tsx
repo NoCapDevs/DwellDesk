@@ -337,7 +337,7 @@ function PendingCard({ payment: p, action }: { payment: RentPayment; action: Act
   );
 }
 
-type Mode = 'view' | 'pay' | 'charge' | { cancel: string };
+type Mode = 'view' | 'pay' | 'charge' | { cancel: string } | { undo: RentPayment };
 
 function TenantMoney({
   tenant: t,
@@ -356,7 +356,11 @@ function TenantMoney({
   if (mode === 'charge')
     return <ChargeForm tenant={t} today={today} action={actions.addCharge} onDone={back} />;
   if (typeof mode === 'object') {
-    return <CancelForm lineId={mode.cancel} action={actions.cancelLine} onDone={back} />;
+    return 'undo' in mode ? (
+      <UndoForm payment={mode.undo} action={actions.decidePayment} onDone={back} />
+    ) : (
+      <CancelForm lineId={mode.cancel} action={actions.cancelLine} onDone={back} />
+    );
   }
 
   return (
@@ -456,6 +460,16 @@ function TenantMoney({
                 >
                   {formatINR(p.amount)}
                 </span>
+                {p.status === 'confirmed' && p.method !== 'deposit' && (
+                  <button
+                    type="button"
+                    onClick={() => setMode({ undo: p })}
+                    className="min-h-tap px-1 text-sm font-semibold text-danger"
+                    aria-label={`Undo ${formatINR(p.amount)}, ${formatDate(p.paidOn)}`}
+                  >
+                    Undo
+                  </button>
+                )}
                 {p.status === 'pending' && <StatusPill tone="warn">Waiting</StatusPill>}
                 {p.status === 'rejected' && <StatusPill tone="bad">Not received</StatusPill>}
               </span>
@@ -624,6 +638,55 @@ function ChargeForm({
       <PrimaryButton type="submit" disabled={pending}>
         {pending ? 'Adding…' : 'Add charge'}
       </PrimaryButton>
+    </ActionForm>
+  );
+}
+
+/** A confirmed payment that was wrong: it stays on record, and no longer counts as paid. */
+function UndoForm({
+  payment: p,
+  action,
+  onDone,
+}: {
+  payment: RentPayment;
+  action: Action;
+  onDone: () => void;
+}) {
+  const [state, formAction, pending] = useActionState<State, FormData>(action, null);
+  useDone(state, onDone);
+  return (
+    <ActionForm action={formAction} className="space-y-4" noValidate>
+      <input type="hidden" name="paymentId" value={p.id} />
+      <input type="hidden" name="decision" value="reject" />
+      <div>
+        <p className="text-lg font-bold">Undo this payment?</p>
+        <p className="text-base">
+          {formatINR(p.amount)} · {methodLabel(p.method, p.upiRef)} · {formatDate(p.paidOn)}
+        </p>
+      </div>
+      <p className="text-base">
+        It will no longer count as paid
+        {p.receiptNo && (
+          <>
+            , and receipt <span className="whitespace-nowrap">{p.receiptNo}</span> will say
+            Cancelled
+          </>
+        )}
+        . If only the amount was wrong, record the right one after this.
+      </p>
+      <TextField
+        name="reason"
+        label="Why?"
+        placeholder="Wrong amount"
+        error={fieldsOf(state)?.reason}
+      />
+      <FormError message={errorOf(state)} />
+      <div className="grid grid-cols-2 gap-2">
+        <SecondaryButton onClick={onDone}>Back</SecondaryButton>
+        <PrimaryButton type="submit" disabled={pending}>
+          Undo payment
+        </PrimaryButton>
+      </div>
     </ActionForm>
   );
 }

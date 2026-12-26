@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { foundersHref, founderQuery, MESSAGE_TYPES, reasonText, waited } from './founders';
+import {
+  figureNames,
+  foundersHref,
+  founderQuery,
+  MESSAGE_TYPES,
+  reasonText,
+  waited,
+} from './founders';
 import { TEMPLATES } from './wa/templates';
 
 describe('the founder page', () => {
@@ -12,6 +19,12 @@ describe('the founder page', () => {
     expect(reasonText('503')).toBe('Meta had a problem');
     expect(reasonText('999999')).toBe('Meta refused it (code 999999)');
     expect(reasonText('constructor')).toBe('Meta refused it (code constructor)');
+  });
+
+  it('names the figures that differ, each once', () => {
+    expect(figureNames(['each', 'rates', 'residents', 'odd'])).toBe(
+      'What a resident owes, New residents to approve, odd',
+    );
   });
 
   it('ignores odd filters', () => {

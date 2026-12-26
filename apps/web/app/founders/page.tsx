@@ -5,6 +5,7 @@ import { signOut } from '@/app/login/actions';
 import { TextField } from '@/components/fields';
 import {
   EMAIL_TEXT,
+  figureNames,
   founderQuery,
   foundersHref,
   loadFailed,
@@ -61,6 +62,7 @@ export default async function FoundersPage({
       <main className="mx-auto max-w-[1120px] space-y-4 px-4 py-4 min-[900px]:px-8">
         <h1 className="text-2xl font-bold">WhatsApp</h1>
         <Top top={top} />
+        <Figures figures={top.figures} />
         <nav aria-label="Parts" className="flex flex-wrap gap-2">
           {TABS.map(([tab, label]) => (
             <Link
@@ -109,6 +111,46 @@ function Top({ top }: { top: FounderOverview }) {
         ))}
       </dl>
     </Card>
+  );
+}
+
+/** Each morning: are the answers on WhatsApp the website's figures? Never the amounts. */
+function Figures({ figures: f }: { figures: FounderOverview['figures'] }) {
+  // A day and two hours: the morning's check didn't run.
+  const missed = !!f && Date.now() - Date.parse(f.at) > 26 * 3_600_000;
+  const bad = 'rounded-md bg-danger-tint p-3 text-base font-semibold text-danger';
+  return (
+    <section aria-labelledby="figures-h">
+      <Card className="space-y-2">
+        <h2 id="figures-h" className="text-lg font-bold">
+          WhatsApp and website figures
+        </h2>
+        {!f ? (
+          <p className="text-base">Not checked yet. It runs every morning at 6.</p>
+        ) : (
+          <>
+            {f.different.length > 0 ? (
+              <ul className={`${bad} space-y-1`}>
+                {f.different.map((d) => (
+                  <li key={`${d.pg}|${d.city}`}>
+                    {d.pg}, {d.city}: {figureNames(d.figures)}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-base font-semibold">
+                No difference{f.same_since && ` since ${when(f.same_since)}`}
+              </p>
+            )}
+            {missed && <p className={bad}>This morning’s check didn’t run.</p>}
+            <p className="text-base text-ink-muted">
+              {f.checked < f.live ? `${f.checked} of ${f.live}` : f.checked}{' '}
+              {f.live === 1 ? 'PG' : 'PGs'} checked, {when(f.at)}
+            </p>
+          </>
+        )}
+      </Card>
+    </section>
   );
 }
 

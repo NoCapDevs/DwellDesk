@@ -16,7 +16,7 @@
 | Alert emails | `nodemailer` over SMTP, only when WhatsApp can't deliver (approved Dec 2026, WhatsApp task 11) | Its own mailbox, not the sign-in one; no names, amounts or phone numbers |
 | File storage | Supabase Storage, private buckets only | Signed URLs issued by the API |
 | Jobs | `pg_cron` → `pgmq` queue → `apps/worker` (Node) | Idempotent jobs with retries and backoff |
-| Messaging | Transactional outbox table → worker. Phase 1: `wa.me` share links. Phase 1.1: WhatsApp BSP | No direct provider calls inside request handlers |
+| Messaging | Transactional outbox table, sent by the web app when Supabase's scheduler wakes it. WhatsApp through Meta's Cloud API; `wa.me` share links for messages a person sends | No direct provider calls inside request handlers |
 | Payments | Phase 1: UPI intent links (`upi://pay?pa=…&pn=…&am=…&tn=…`) to the owner's UPI ID. Phase 1.1: owner's own Razorpay/Cashfree account + signed webhooks | DwellDesk never holds tenant money |
 | PDFs | Generated in the worker (e.g. `@react-pdf/renderer`) | Receipts, settlement statements |
 | Hosting | Vercel (functions in `bom1`), worker on a small container host | All personal data stays in India |

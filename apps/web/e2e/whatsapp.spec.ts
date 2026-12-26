@@ -273,8 +273,24 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   expect(rupees(await askWa(owner, ownerNumber, 'cash with warden'))).toEqual(
     rupees(await held.innerText()),
   );
+  // So does the morning check, which works the website's figures out again in the database.
+  const inCheck = (sql: string) =>
+    localSql(`select ${sql} from wa_messages m join wa_identities i on i.id = m.identity_id
+      where m.wa_message_id = '${words}'`);
+  expect(inCheck('wa_figure_differences(m.property_id, i.user_id)')).toBe('[]');
+  const figures = JSON.parse(inCheck('wa_web_figures(m.property_id, i.user_id)')) as Record<
+    string,
+    number
+  >;
+  for (const [key, label] of [
+    ['owed', 'Still due'],
+    ['collected', 'Collected this month'],
+    ['overdue', 'Late'],
+  ] as const)
+    expect(Number((await figure(owner, label)).replace(/\D/g, '')) * 100).toBe(figures[key]);
   await owner.goto('/owner/beds');
   const empty = await figure(owner, 'Empty');
+  expect(empty).toBe(String(figures.empty));
   expect(await askWa(owner, ownerNumber, 'khali bed')).toContain(
     empty === '0' ? 'No empty beds' : `· ${empty} empty bed`,
   );
@@ -434,6 +450,30 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
       .first(),
   ).toBeVisible();
   await noHorizontalScroll(owner);
+
+  // Approved by mistake: undone on the web. The receipt, WhatsApp and the warden all know.
+  const sheet = owner.getByRole('dialog');
+  await sheet
+    .getByRole('button', { name: `Undo ₹${amount.toLocaleString('en-IN')}, ` })
+    .first()
+    .click();
+  await sheet.getByRole('button', { name: 'Undo payment' }).click();
+  await expect(sheet.getByText('Say why it isn’t accepted')).toBeVisible();
+  await noHorizontalScroll(owner);
+  expect(status(one)).toBe('confirmed');
+  await sheet.getByLabel('Why?').fill('Typed the wrong amount');
+  await sheet.getByRole('button', { name: 'Undo payment' }).click();
+  await expect(sheet.getByText('Typed the wrong amount')).toBeVisible();
+  expect(status(one)).toBe('rejected');
+  await owner.goto(`/owner/rent/receipt/${one}`);
+  await expect(owner.getByText(/cancelled/i).first()).toBeVisible();
+  expect(await askWa(owner, ownerNumber, button('see', one), true)).toContain(
+    'Sent back by you on the web',
+  );
+  expect(
+    localSql(`select count(*) from wa_messages where template = 'cash_sent_back'
+      and about_id = '${one}'`),
+  ).toBe('1');
 
   // Approved on the web and on WhatsApp at the same moment: one of them does it.
   const ownerMsg = localSql(`select id from wa_messages where wa_id = '${ownerNumber}'

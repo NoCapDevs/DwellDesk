@@ -19,6 +19,18 @@ const overview = z.object({
   email_on: z.boolean(),
   assistant_on: z.boolean(),
   messages_on: z.boolean(),
+  /** The last morning's comparison with the website. Null before the first. */
+  figures: z
+    .object({
+      at: z.string(),
+      checked: z.number(),
+      live: z.number(),
+      different: z.array(
+        z.object({ pg: z.string(), city: z.string(), figures: z.array(z.string()) }),
+      ),
+      same_since: z.string().nullable(),
+    })
+    .nullable(),
 });
 export type FounderOverview = z.infer<typeof overview>;
 
@@ -150,6 +162,31 @@ export function reasonText(code: string): string {
   if (/^5\d\d$/.test(code)) return 'Meta had a problem';
   return `Meta refused it (code ${code})`;
 }
+
+/** As `wa_web_figures` names them, in the words of the owner's pages. */
+const FIGURES: Record<string, string> = {
+  beds: 'Beds',
+  filled: 'Filled beds',
+  empty: 'Empty beds',
+  leaving: 'Residents leaving',
+  collected: 'Collected this month',
+  owed: 'Still due',
+  owing: 'Residents who owe',
+  each: 'What a resident owes',
+  late: 'Late residents',
+  overdue: 'Late rent',
+  payments: 'Payments to check',
+  cash: 'Cash with warden',
+  cash_count: 'Cash entries with warden',
+  rates: 'New residents to approve',
+  residents: 'New residents to approve',
+  notices: 'Notices to confirm',
+  complaints: 'Open complaints',
+  old_complaints: 'Complaints over 2 days',
+  not_checked: 'Couldn’t be checked',
+};
+export const figureNames = (keys: string[]): string =>
+  [...new Set(keys.map((k) => FIGURES[k] ?? k))].join(', ');
 
 export const EMAIL_TEXT: Record<FounderFailure['email'], string> = {
   none: 'No email sent',

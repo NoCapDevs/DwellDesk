@@ -31,7 +31,7 @@ const claimedEmails = z.array(
 const warnings = z.array(
   z.object({
     id: z.string(),
-    kind: z.enum(['failures', 'waiting', 'typed', 'automatic']),
+    kind: z.enum(['failures', 'waiting', 'typed', 'automatic', 'figures']),
     amount: z.number(),
     pg: z.string().nullable(),
     others: z.number(),

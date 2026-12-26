@@ -1,70 +1,122 @@
 # WhatsApp: setup
 
-For roadmap 1.15 and 1.23. Specs: `docs/specs/2026-12-20-whatsapp-assistant/spec.md`,
-`docs/specs/2026-12-26-whatsapp-paid-alerts/spec.md`.
+How to connect DwellDesk to Meta's WhatsApp. **Do it twice:** first for staging with Meta's free test number, later for
+production with DwellDesk's own number. [Going live](whatsapp-release.md) says when, and has the daily checks and the
+way back. Meta's pages were last read on 26 December 2026.
 
-**Cost.** There are no monthly caps in DwellDesk. Meta bills the WhatsApp account per message:
-about ₹0.115 + GST for a utility template or a reply in India, with the first 1,000 replies a
-month free (third-party rate pages, Dec 2026; check Meta's own rate card before budgeting).
-Secrets go only into Vercel and Supabase, never into the repo or chat.
+**Two setups that share nothing**
 
-## 1. Meta (owner)
+| | Staging | Production |
+|---|---|---|
+| Meta app | `DwellDesk staging` | `DwellDesk` |
+| Number | Meta's test number | A new SIM, never used in WhatsApp |
+| Payment method | Not needed | Needed, in INR |
+| Vercel variables under | **Preview** | **Production** |
+| Supabase project | `DwellDesk-staging` | `DwellDesk-prod` |
 
-1. developers.facebook.com → register → **Create app**, type **Business** → add **WhatsApp**.
-2. **API Setup**: Meta gives a free test number. Under **To**, add the 4 pilot numbers (2 owners,
-   2 wardens) and one founder, and verify each.
-3. Permanent token: **Business settings › System users › Add** (admin) → assign the app and
-   the WhatsApp account → **Generate token** with `whatsapp_business_messaging` and
-   `whatsapp_business_management`. (The API Setup token expires within a day.)
-4. Note the **Phone number ID** and **WhatsApp Business Account ID** (API Setup), and the **App secret** (App settings › Basic).
-5. The real number: a new SIM only for DwellDesk (not used in the WhatsApp app), added under
-   **API Setup › Add phone number** with a two-step PIN.
-6. **WhatsApp Manager › Billing**: add a payment method, currency **INR** (Indian accounts must
-   switch by 31 Dec 2026). Without it Meta won't send templates.
-7. **Business settings › Security Centre**: start business verification (company documents).
-   Until it is approved Meta limits how many people a day you can message first.
+**Keys** go only into Vercel and Supabase, never into the repo, a chat or an email.
 
-## 2. The webhook key (per Supabase project)
+**Cost.** DwellDesk sets no monthly limit. Meta charges for each message, and since October 2026 for replies too, after
+the first 1,000 a month. Without a payment method nothing goes out after those
+([Meta's prices](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)). Other companies'
+pages say ₹0.12 to ₹0.15 + GST each in India. Download Meta's own rate card from that page before budgeting.
 
-Make a long random value (at least 32 characters), then in the Supabase SQL editor of that
-project:
+## 1. Meta (a founder)
 
-```sql
-select vault.create_secret('<the key>', 'wa_webhook_key', 'WhatsApp webhook key');
+**For both**
+
+1. [developers.facebook.com](https://developers.facebook.com) → register → **Create app** → the **WhatsApp** use case.
+2. **App settings › Basic.** Note the **App secret**. Fill in the icon, the privacy policy's address and the data
+   deletion address. A page with instructions is enough for the last one.
+
+   > **DwellDesk has no public privacy page yet.** It needs the lawyer's text, the business's name and a contact
+   > address. The app can't be published without it.
+3. **Publish** the app. Until then
+   [some messages aren't passed on to us](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview).
+4. **WhatsApp › API Setup.** Note the **Phone number ID** and the **WhatsApp Business Account ID**.
+5. **The access token.** Business settings › **System users › Add** (admin) → give it the app and the WhatsApp account
+   → **Generate token** with `whatsapp_business_messaging` and `whatsapp_business_management`. Choose no expiry if Meta
+   offers it. Otherwise put the last day in your calendar: after it, nothing is sent. The token shown under API Setup
+   lasts less than a day.
+
+**Staging only**
+
+6. **API Setup › To:** add the phones that will test, and verify each. Meta allows only a few.
+
+**Production only**
+
+7. **Choose INR when the WhatsApp account is made.** It
+   [can't be changed later](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing/change-billing-currency),
+   and Indian accounts on another currency stop sending on 1 January 2027. Then add a payment method.
+8. **WhatsApp Manager › Phone numbers › Add.** Name it `DwellDesk`, and verify it with the code Meta sends.
+9. **Register the number.** Meta has
+   [no button for this](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/registration).
+   In PowerShell, after [typing in the token](#typing-in-the-token). The 6-digit PIN you choose belongs in your
+   password manager:
+
+   ```powershell
+   Invoke-RestMethod -Method Post -Uri "https://graph.facebook.com/v25.0/$env:WA_PHONE_NUMBER_ID/register" -Headers @{ Authorization = "Bearer $env:WA_ACCESS_TOKEN" } -ContentType 'application/json' -Body (@{ messaging_product = 'whatsapp'; pin = (Read-Host 'A new 6-digit PIN') } | ConvertTo-Json)
+   ```
+
+10. **Business settings › Security Centre:** start business verification, with the company's documents. Until it is
+    approved, we can message 250 people a day.
+
+### Typing in the token
+
+Three steps in this guide need it in a PowerShell window. Run these once, one at a time. The values stay in that window
+only, and aren't kept in its history:
+
+```powershell
+$env:WA_ACCESS_TOKEN = Read-Host 'Access token'
 ```
 
-The same value goes into Vercel as `WA_WEBHOOK_KEY` for the matching environment.
+```powershell
+$env:WA_PHONE_NUMBER_ID = Read-Host 'Phone number ID'
+```
 
-### The scheduler's address and key
+```powershell
+$env:WA_BUSINESS_ACCOUNT_ID = Read-Host 'WhatsApp Business Account ID'
+```
 
-Supabase checks every minute for messages or alerts still waiting, and wakes the web app if there
-are any. Make a **different** long random value for its key (at least 32 characters):
+## 2. Supabase
+
+Make **two different** long random values, at least 32 characters each. In that project's SQL editor:
 
 ```sql
-select vault.create_secret('https://<site>/api/wa/work', 'wa_work_url', 'WhatsApp work address');
+select vault.create_secret('<the first key>', 'wa_webhook_key', 'WhatsApp webhook key');
 select vault.create_secret('<the second key>', 'wa_work_key', 'WhatsApp work key');
+select vault.create_secret('https://<site>/api/wa/work', 'wa_work_url', 'WhatsApp work address');
 ```
 
-On staging add `?x-vercel-protection-bypass=<bypass secret>` to the address. The second key goes
-into Vercel as `WA_WORK_KEY`. Without these, messages are still answered straight away, but nothing
-that failed is tried again, and no automatic messages or emails go.
+Supabase looks every minute for messages that are waiting, and wakes the web app at that address. Without it, new
+messages are still answered, but nothing that failed is tried again, and no automatic messages or emails go.
 
-## 3. Vercel environment variables (server only)
+**On staging** add `?x-vercel-protection-bypass=<bypass secret>` to the address.
+
+To change one later, run this with its name, and put the same key in Vercel:
+
+```sql
+select vault.update_secret(id, '<the new value>') from vault.secrets where name = 'wa_work_key';
+```
+
+## 3. Vercel: environment variables
+
+Mark them **Sensitive**. **Redeploy** after changing any.
 
 | Name | Value |
 |---|---|
-| `WA_APP_SECRET` | App secret from step 1.4 |
-| `WA_VERIFY_TOKEN` | Any long random string you choose |
-| `WA_WEBHOOK_KEY` | The key from step 2 |
+| `WA_APP_SECRET` | The app secret, from step 1.2 |
+| `WA_VERIFY_TOKEN` | Any long random text you choose |
+| `WA_WEBHOOK_KEY` | The first key from step 2 |
 | `WA_WORK_KEY` | The second key from step 2 |
-| `WA_SEND_MODE` | `graph` (`log` only prints replies; refused in production) |
+| `WA_SEND_MODE` | `graph` (`log` only prints replies, and production refuses it) |
 | `WA_PHONE_NUMBER_ID` | From step 1.4 |
-| `WA_ACCESS_TOKEN` | System-user token from step 1.3 |
-| `WA_GRAPH_VERSION` | `v25.0` |
-| `WA_BUSINESS_NUMBER` | The DwellDesk number, country code first, no + (shown on the Connect page) |
+| `WA_ACCESS_TOKEN` | From step 1.5 |
+| `WA_GRAPH_VERSION` | `v25.0` ([works until July 2028](https://developers.facebook.com/docs/graph-api/changelog/versions)) |
+| `WA_BUSINESS_NUMBER` | The WhatsApp number, country code first, no `+` or spaces |
 
-**Emails, for when WhatsApp can't deliver.** Use a different mailbox from the one that sends sign-in codes.
-With Gmail: turn on 2-step verification, then make an **App password** for it.
+**Emails, for when WhatsApp can't deliver.** Use a different mailbox from the one that sends sign-in codes. With Gmail:
+turn on 2-step verification, then make an **App password**.
 
 | Name | Value |
 |---|---|
@@ -73,57 +125,50 @@ With Gmail: turn on 2-step verification, then make an **App password** for it.
 | `EMAIL_PASSWORD` | The app password, not the account's own |
 | `EMAIL_FROM` | `DwellDesk <the same address>` |
 
-Until these are set, WhatsApp tries every hour instead. At most 300 emails go out a day.
+Without these, WhatsApp tries every hour instead, and founders get no emails. At most 300 go out a day.
 
-Redeploy after changing them.
+## 4. Connect Meta to DwellDesk
 
-## 4. Connect Meta to the webhook
+1. In the Meta app, **WhatsApp › Configuration › Webhook**: the address `https://<site>/api/wa/webhook`, and
+   `WA_VERIFY_TOKEN` as the verify token. Subscribe to **messages**. On staging add the same
+   `?x-vercel-protection-bypass=…`.
+2. Tell Meta to send this account's messages to the app, in PowerShell after [typing in the token](#typing-in-the-token).
+   It answers `success : True`, and doing it twice does no harm:
 
-WhatsApp › **Configuration › Webhook**: URL `https://<site>/api/wa/webhook`, verify token =
-`WA_VERIFY_TOKEN`, subscribe to **messages**. Staging is behind Vercel Deployment Protection:
-add `?x-vercel-protection-bypass=<bypass secret>` to the URL, as for the SMS hook.
+   ```powershell
+   Invoke-RestMethod -Method Post -Uri "https://graph.facebook.com/v25.0/$env:WA_BUSINESS_ACCOUNT_ID/subscribed_apps" -Headers @{ Authorization = "Bearer $env:WA_ACCESS_TOKEN" }
+   ```
 
-## 5. Submit the message templates
+3. **Add yourself as a founder** (section 6). On `/founders` › **PGs**, switch on **Answers** for a PG of your own.
+4. In DwellDesk, connect your phone: the person button › **WhatsApp**. Then type `hi`.
 
-> **Settle the final web address first.** Meta fixes the address in every View button. Moving to another
-> domain later means submitting the templates again under new names.
+**Check once:** Meta sends back our own message number. Send yourself an alert, then look at the webhook in Meta's app
+dashboard: the status should contain `biz_opaque_callback_data`. Without it alerts still work, but one that Meta didn't
+confirm may arrive twice.
 
-Meta must approve each template before DwellDesk can send it. The ten are in
-`apps/web/lib/wa/templates.ts`, with their buttons. In PowerShell, in `apps/web`, first look at them:
+## 5. The ten message templates
+
+> **Settle the final web address first.** Meta fixes the address in every View button. After moving to another domain,
+> all ten need Meta's approval again.
+
+Meta approves each one before DwellDesk can send it, usually within a day. They are in
+[templates.ts](../../apps/web/lib/wa/templates.ts). In PowerShell, in `apps/web`, look at them first. Each View button
+should start with your address and end in `/w/{{1}}`:
 
 ```powershell
 node scripts/wa-templates.mjs https://<the final address>
 ```
 
-Check that each View button starts with that address and ends in `/w/{{1}}`. Then set `$env:WA_BUSINESS_ACCOUNT_ID` and `$env:WA_ACCESS_TOKEN` in that window and run the same
-command with `--submit`. Status shows in **WhatsApp Manager › Message templates**. Until a template
-is approved its alerts (Meta error 132001) are emailed (section 3), or without a mailbox tried again every hour, and show on the person's home page.
+Then send them, after [typing in the token](#typing-in-the-token) in the same window:
 
-## 6. Switch WhatsApp on for a PG (the team, SQL editor)
-
-Each PG has three switches, all off to begin with. Turn on one or more:
-
-```sql
-update public.property_settings
-set whatsapp_assistant = true,   -- answers
-    whatsapp_actions   = true,   -- record cash, approve, mark fixed (needs answers)
-    whatsapp_messages  = true    -- automatic messages
-where property_id = '<pg id>';
+```powershell
+node scripts/wa-templates.mjs https://<the final address> --submit
 ```
 
-Set any of them back to `false` to pause that part; it counts from the next message. For all PGs at once:
+Their state shows in **WhatsApp Manager › Message templates**. Until one is approved (error 132001), its message goes by
+email. Without a mailbox it is tried every hour, and shows on the person's home page.
 
-```sql
-update public.wa_settings set messages_on = false;    -- no automatic messages
-update public.wa_settings set assistant_on = false;   -- everything paused
-update public.wa_settings set people_limit = 2000;    -- when Meta raises the daily limit from 250
-```
-
-Then the owner opens
-**Account › WhatsApp** in DwellDesk, taps **Connect WhatsApp**, sends the code from their phone, and
-chooses one warden there. That warden then connects from their own WhatsApp page.
-
-Founders can do all of this except the limit on their page, `/founders`, and see what failed there.
+## 6. Founders
 
 ### Adding a founder
 
@@ -134,49 +179,57 @@ insert into public.founders (user_id)
 select id from auth.users where email = '<their email>';
 ```
 
-They open `/founders`. To remove them: `delete from public.founders where user_id = '<id>';`.
-What they open and change is kept in `founder_log`.
+They open `/founders`. To remove them: `delete from public.founders where user_id = '<id>';`. What they open and change
+is kept in `founder_log`.
 
-### Emails to founders when something is wrong
+### Emails when something is wrong
 
-Checked every minute, at any hour. Each kind is sent at most once an hour, to every founder, from the
-mailbox in section 3. The limits are in `wa_settings`:
+Checked every minute, at any hour. Each kind goes at most once an hour, to every founder, from the mailbox in step 3.
 
-| Setting | Starts at | Email when |
+| Setting in `wa_settings` | Starts at | Email when |
 |---|---|---|
 | `warn_failures` | 5 | This many messages failed in 15 minutes |
 | `warn_wait_minutes` | 2 | A message has waited longer for its reply |
 | `warn_typed` | 200 | A PG typed more messages than this today |
 | `warn_per_resident` | 5 | A PG got more automatic messages than this for each resident today |
 
-`messages_a_minute` (20) is the most one person gets answers to. To change one:
-`update public.wa_settings set warn_typed = 300 where id;`
+To change one: `update public.wa_settings set warn_typed = 300 where id;`. An email also goes when WhatsApp and the
+website show different figures, checked every morning at 6. The web app sends these, so it can't report that it is down
+itself.
 
-The web app sends these emails, so it can't report that it is down itself. The log also has each one, as
-`wa.warning`.
+## 7. Switching it on
 
-## 7. Is it working?
+All on `/founders`. Every PG starts with everything off, and a change counts from the next message.
 
-Every message is a row in `wa_messages`: `queued` → `sent` → `delivered` → `read`. An alert that fails
-goes back to `queued` with Meta's error code; `unclear` means Meta didn't answer, `skipped` that it
-was dealt with first, `emailed` that an email went instead. Alerts go out from 9 am to 8 pm India time. In the SQL editor:
+| Where | Switch | What it does |
+|---|---|---|
+| **PGs** | Answers | Replies to questions |
+| **PGs** | Actions | Record cash, approve, mark fixed. Needs Answers |
+| **PGs** | Automatic messages | The nine messages we send first |
+| **Switches** | All automatic messages | Stops them for every PG |
+| **Switches** | The whole assistant | Stops everything, for every PG |
+
+Two limits are only in the SQL editor:
 
 ```sql
-select created_at, kind, template, send_status, error
-from public.wa_messages where direction = 'out' order by created_at desc limit 20;
+update public.wa_settings set people_limit = 2000 where id;     -- when Meta raises the 250 people a day
+update public.wa_settings set messages_a_minute = 30 where id;  -- answers for one person; starts at 20
 ```
 
-Incoming messages go `waiting` → `working` → `done`, or `failed`. Anything here for more than a few
-minutes means the scheduler isn't reaching the web app:
+## 8. Is it working?
+
+`/founders` shows what waits, what failed and why. For more detail, in the SQL editor:
 
 ```sql
+-- Sent messages: queued → sent → delivered → read. "unclear": Meta didn't answer. "skipped": dealt with first.
+-- "emailed": an email went instead. Automatic ones go from 9 am to 8 pm.
+select created_at, kind, template, send_status, error
+from public.wa_messages where direction = 'out' order by created_at desc limit 20;
+
+-- Received messages: waiting → working → done, or failed. Anything here for minutes: the next query says why.
 select created_at, work_status, attempts, next_try_at, error
 from public.wa_messages where work_status in ('waiting', 'working', 'failed') order by seq desc limit 20;
 
--- What the web app answered: 202 is right, 403 a wrong key, 500 a missing setting.
+-- What the web app answered when Supabase woke it: 202 is right, 403 a wrong key, 500 a missing variable.
 select created, status_code, error_msg from net._http_response order by created desc limit 10;
 ```
-
-**Check once with the test number:** that Meta returns our own message id. Send yourself an alert,
-then look at the webhook body in Meta's app dashboard: the status should contain
-`biz_opaque_callback_data`. If it doesn't, alerts still work, but an unclear one may arrive twice.

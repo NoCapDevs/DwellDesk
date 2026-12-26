@@ -39,6 +39,7 @@ test('only founders can open the founder page', async ({ browser }) => {
 });
 
 test('a founder finds a failed message, tries again, and uses the switches', async ({ page }) => {
+  localSql('delete from public.wa_figure_checks');
   failed(HSR, 49, '50 hours', 'gave_up');
   failed(KORAMANGALA, 1, '0 minutes', 'crash');
   await signIn(page, FOUNDER);
@@ -46,6 +47,25 @@ test('a founder finds a failed message, tries again, and uses the switches', asy
   await page.goto('/founders');
   await expect(page.getByText('Failed today')).toBeVisible();
   await noHorizontalScroll(page);
+
+  // The morning check: not yet, no difference, one PG that differs (its amounts stay in the database).
+  const same = page.getByRole('region', { name: 'WhatsApp and website figures' });
+  await expect(same.getByText('Not checked yet')).toBeVisible();
+  expect(localSql('select public.wa_check_figures()')).toMatch(/^\d+ PGs checked, 0 different$/);
+  await page.reload();
+  await expect(same.getByText(/^No difference since/)).toBeVisible();
+  localSql(`insert into public.wa_figure_checks (checked_at, checked, live, different)
+    values (now() - interval '27 hours', 1, 2, '[{"property_id": "${HSR}", "figures": [{"figure": "late", "web": 7654, "whatsapp": 7655},
+      {"figure": "each:x", "web": [7654, null], "whatsapp": null}]}]'); delete from public.wa_figure_checks where different = '[]'`);
+  await page.reload();
+  await expect(same.getByRole('listitem')).toHaveText(
+    'Sunrise HSR, Bengaluru: What a resident owes, Late residents',
+  );
+  await expect(same.getByText('This morning’s check didn’t run.')).toBeVisible();
+  await expect(same.getByText(/^1 of 2 PGs checked/)).toBeVisible();
+  await expect(page.getByText(/765[45]/)).toHaveCount(0);
+  await noHorizontalScroll(page);
+  localSql('delete from public.wa_figure_checks');
 
   // Found by PG and day.
   await page.getByLabel('PG name').fill('koramangala');

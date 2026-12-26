@@ -144,7 +144,8 @@ Tell Claude each answer; it gets recorded and built.
       per building.)
 - [ ] When a tenant withdraws consent: what must be deleted and what kept (rent records
       are financial records). This part of privacy waits on the answer.
-- [ ] Review the privacy notice text (`apps/web/lib/privacy-notice.ts`).
+- [ ] Review the privacy notice text (`apps/web/lib/privacy-notice.ts`). It now has a line about WhatsApp, and must be
+      read **before** the next update of the live site.
 - [ ] Data processing terms between DwellDesk and each PG owner.
 - [ ] Is sending sign-in codes through Gmail (servers outside India) acceptable?
 
@@ -161,17 +162,33 @@ Tell Claude each answer; it gets recorded and built.
 - [ ] An **uptime monitor** pinging the live address every few minutes.
 - [ ] A **restore drill** on staging once on Pro: restore a backup and check the app works.
 
-## K. SMS and WhatsApp (new plan, 18 Dec)
+## K. SMS and WhatsApp
 
 Residents sign in with their mobile number or email. Until SMS is live they use email.
 
 - [ ] DLT registration: sender ID and the sign-in message template.
 - [ ] An Indian SMS provider account; then Claude wires it in
       ([supabase-hosted.md](supabase-hosted.md) step 5b).
-- [ ] **WhatsApp Business account verification** started (Meta Business Manager), for the
-      alerts with quick buttons (roadmap 1.15). Verification can take days to weeks.
-- [ ] Choose how WhatsApp is sent: Meta's Cloud API directly, or a provider such as Gupshup
-      or Interakt. Tell Claude which.
+
+**WhatsApp** is built and waits for these. Steps: [whatsapp.md](whatsapp.md). What happens when:
+[whatsapp-release.md](whatsapp-release.md).
+
+To test on staging:
+
+- [ ] A public **privacy page**. Meta asks for its address before an app can go live. Give Claude the lawyer's text,
+      the business's name and a contact address.
+- [ ] The Meta app `DwellDesk staging` with the free test number, and its keys in Vercel and Supabase.
+- [ ] A **second mailbox** for alert emails, not the one that sends sign-in codes.
+- [ ] Founders sign in on staging once; then add them.
+- [ ] **100 real messages** from owners and wardens, in their own words, without phone numbers and with names changed.
+- [ ] Three owners try connecting. Look at it on an Android phone and an iPhone.
+
+For real PGs:
+
+- [ ] A new SIM for DwellDesk's number, the WhatsApp account **in INR** with a payment method, and business
+      verification (company documents; it can take weeks).
+- [ ] The final web address, then the ten templates to Meta.
+- [ ] Choose the trial PGs.
 
 ## L. Timing checks and launch (pilot target 25 Jan 2027)
 

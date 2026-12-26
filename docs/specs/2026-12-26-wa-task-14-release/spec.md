@@ -1,6 +1,6 @@
 # WhatsApp assistant, task 14: release
 
-**Status: waiting for the owner's approval. No code written.**
+**Status: prepared (26 Dec 2026). The steps themselves wait for what only you can do.**
 Plan: [`dwelldesk-whatsapp-assistant.md`](../dwelldesk-whatsapp-assistant.md), task 14.
 All decisions for tasks 8 to 14: [review page](../2026-12-26-wa-tasks-8-to-14-review.md).
 
@@ -35,10 +35,65 @@ keeps working. No figures are lost, because both use the same records.
 
 ## Launch checklist
 
-- [ ] 95% of messages answered within 5 seconds with 500 sample PGs (task 13)
-- [ ] A restart in the middle loses nothing (task 13)
-- [ ] Failed sends and slow replies reach a founder (task 13)
-- [ ] Trial PGs have used it for 2 weeks with no wrong amounts
+95% of messages answered within 5 seconds with 500 sample PGs, nothing lost in a restart, failures reach a founder, and
+two weeks on trial PGs without a wrong amount. Where each stands:
+[release guide](../../setup/whatsapp-release.md#launch-checklist).
+
+## Rehearsal
+
+On our own computer, with production's exact code and database version, made-up data and all 18 changes (26 Dec):
+
+| | Result |
+|---|---|
+| Update the database | 3 seconds. Every bill, balance, bed and row count was the same before and after |
+| The old site on the new database | All its browser tests pass. So the code can follow later, and can go back on its own |
+| The new site without WhatsApp keys | Works. Its WhatsApp addresses refuse everything |
+
+The steps, the way back and the daily checks: [whatsapp-release.md](../../setup/whatsapp-release.md).
+
+## The daily figure check
+
+"No wrong amounts" has to be measured, not hoped for. Every morning at 6, the database works out each live PG's
+figures twice: as its owner sees them on the website, with the owner's own access rights, and as WhatsApp would
+answer. Then it compares them.
+
+| | Compared |
+|---|---|
+| Money | Collected this month, owed in total, overdue, cash with wardens, and what each resident owes and since when |
+| Beds | All, filled, empty, someone leaving |
+| To do | Late residents, payments to check, new residents to approve, notices, open complaints, complaints older than 2 days |
+
+- Both are worked out at the same moment, so a payment made in between can't look like a mistake.
+- **If something differs,** founders get an email naming the PG, and `/founders` shows which figure. Neither shows
+  amounts: founders never see a PG's money (task 12). The two values stay in the database, for whoever repairs it.
+- `/founders` also shows since which day nothing has differed. That is the last line of the launch checklist.
+- PGs without WhatsApp are checked too, so a founder knows a PG's figures agree before switching it on.
+- To check at once: `select public.wa_check_figures();` in the SQL editor.
+- A warden's figures aren't compared separately. What each resident owes comes from the same calculation.
+- It takes at most 90 seconds, and checks PGs on WhatsApp first. With 502 sample PGs it needed 38 seconds. If some don't
+  fit, the page says how many were checked.
+- It compares figures in the database, not the page a person sees. The browser tests compare those.
+
+**Tests:** a PG with part-paid, cancelled and overdue bills gives no difference; a fault put in on purpose, on
+either side, is found and named; app users can't read or run any of it; the website's own pages show the figures
+that the check calls "the website's"; and 500 PGs fit in the time Supabase allows a job.
+
+## Undoing a wrong payment on the website
+
+Decision 1 (task 8) says a mistaken approval can be sent back on the web. The database allows it, but the
+website only offered it while a payment was waiting. Once confirmed, a wrong amount couldn't be corrected
+anywhere, and owners will mistype some.
+
+- **Rent › the resident › Payments** gets **Undo** on each confirmed cash or UPI payment. It asks why.
+- The payment stays on record as "Not received", with the reason. It no longer counts as paid, and its receipt says
+  Cancelled. To correct an amount: undo it, then record the right one.
+- Whoever sent it in is told on WhatsApp, as when it is sent back before approval: the warden for their entry, the
+  resident for their UPI payment. No new kind of message.
+- Owners only, and only on the web. Money taken from the deposit at move-out can't be undone, because the settlement
+  counts on it. A small migration adds that check.
+
+**Tests:** undoing makes the rent due again, cancels the receipt and tells the warden; WhatsApp then says who sent it
+back; deposit money is refused; the button isn't there for waiting, undone or deposit payments.
 
 ## What I prepare
 
@@ -48,13 +103,14 @@ keeps working. No figures are lost, because both use the same records.
 - A one-page guide for owners and wardens, and one for the founder who sits beside them.
 - The setup guide, corrected from start to finish.
 
+## Found while preparing
+
+- **The website's long lists stop at 1,000 rows.** For a sample PG with 1,220 bills the Rent page showed too little
+  overdue; WhatsApp and the database were right. A PG of 100 beds gets there in about 10 months. Repaired separately,
+  before step 5.
+- **Meta publishes an app only with the address of a public privacy page.** DwellDesk has none yet.
+
 ## What only you can do
 
-- [ ] Meta app, the DwellDesk number, INR billing (before 1 Jan 2027) and business verification
-- [ ] Decide the final web address, then submit the ten templates
-- [ ] Put the keys in Vercel and Supabase
-- [ ] A second mailbox for alert emails
-- [ ] 100 real messages from owners and wardens, without phone numbers and with names changed
-- [ ] Three owners to try linking, and a look on Android and iPhone
-- [ ] Lawyer reads the privacy line
-- [ ] Choose the trial PGs
+Meta's app, number and keys, a second mailbox, the lawyer, 100 real messages, and the trial PGs. The list to tick off is
+in [manual-checklist.md](../../setup/manual-checklist.md), sections H and K.

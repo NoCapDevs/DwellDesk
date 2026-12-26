@@ -1,6 +1,7 @@
 # WhatsApp tasks 8 to 14: what to approve
 
-**Status: the owner said to start, one task at a time (26 Dec 2026). Tasks 8 to 13 are built.**
+**Status: the owner said to start, one task at a time (26 Dec 2026). Tasks 8 to 13 are built, and task 14
+(release) is prepared.**
 
 Each task has its own spec. This page has every decision in one place. The first four matter most.
 To change one, give its number.
@@ -18,7 +19,7 @@ To change one, give its number.
 
 | No. | Task | Decision |
 |---|---|---|
-| 1 | 8 | Typed actions need Confirm; Approve, Send back and Mark fixed work in one tap |
+| 1 | 8 | Typed actions need Confirm; Approve, Send back and Mark fixed work in one tap. A mistaken approval is undone on the web. That button was missing until 26 Dec, and is now there |
 | 3 | 9 | A cash handover gets one message and one Approve |
 | 4 | 9 | "Fixed" saves the note "Marked fixed on WhatsApp" |
 | 5 | 10 | A resident's proof is their UPI reference number, not a picture |

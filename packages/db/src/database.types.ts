@@ -2643,6 +2643,31 @@ export type Database = {
           },
         ];
       };
+      wa_figure_checks: {
+        Row: {
+          checked: number;
+          checked_at: string;
+          different: NonNullable<Json>;
+          id: string;
+          live: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          checked: number;
+          checked_at?: string;
+          different?: NonNullable<Json>;
+          id?: string;
+          live: number;
+        };
+        Update: {
+          checked?: number;
+          checked_at?: string;
+          different?: NonNullable<Json>;
+          id?: string;
+          live?: number;
+        };
+        Relationships: [];
+      };
       wa_identities: {
         Row: {
           active_property_id: string | null;
@@ -3856,6 +3881,17 @@ export type Database = {
         };
         Returns: Json;
       };
+      wa_answer_for: {
+        Args: {
+          p_item: string;
+          p_property_id: string;
+          p_role: Database['public']['Enums']['membership_role'];
+          p_room?: string;
+          p_tenancy_id?: string;
+          p_user_id: string;
+        };
+        Returns: Json;
+      };
       wa_approval: {
         Args: { p_id: string; p_key: string; p_message_id: string; p_what: string };
         Returns: Json;
@@ -3869,6 +3905,7 @@ export type Database = {
         Returns: Json;
       };
       wa_backoff: { Args: { p_attempts: number }; Returns: string };
+      wa_check_figures: { Args: { p_seconds?: number }; Returns: string };
       wa_claim_alerts: {
         Args: { p_email?: boolean; p_key: string; p_limit: number };
         Returns: Json;
@@ -3910,6 +3947,8 @@ export type Database = {
           type: string;
         }[];
       };
+      wa_figure_differences: { Args: { p_owner: string; p_property_id: string }; Returns: Json };
+      wa_figures_now: { Args: Record<PropertyKey, never>; Returns: Json };
       wa_find_missing_alerts: { Args: { p_seconds?: number }; Returns: number };
       wa_fix_complaint: {
         Args: { p_complaint_id: string; p_key: string; p_message_id: string };
@@ -3952,6 +3991,7 @@ export type Database = {
       };
       wa_open_hours: { Args: { p_at: string }; Returns: boolean };
       wa_open_view: { Args: { p_code: string }; Returns: Json };
+      wa_own_figures: { Args: { p_owner: string; p_property_id: string }; Returns: Json };
       wa_params: { Args: { p_about: string; p_template: string }; Returns: Json };
       wa_people: { Args: { p_key: string; p_message_id: string }; Returns: Json };
       wa_pgs: { Args: { p_key: string; p_message_id: string }; Returns: Json };
@@ -4066,6 +4106,7 @@ export type Database = {
         };
       };
       wa_watch: { Args: Record<PropertyKey, never>; Returns: number };
+      wa_web_figures: { Args: { p_owner: string; p_property_id: string }; Returns: Json };
       write_audit: {
         Args: {
           p_action: string;

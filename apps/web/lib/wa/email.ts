@@ -24,9 +24,9 @@ export function alertEmail(pg: string, code: string, site: string) {
 }
 
 export interface Warning {
-  kind: 'failures' | 'waiting' | 'typed' | 'automatic';
+  kind: 'failures' | 'waiting' | 'typed' | 'automatic' | 'figures';
   amount: number;
-  /** The PG furthest over its daily limit. */
+  /** The PG furthest over its daily limit, or whose figures differ. */
   pg: string | null;
   others: number;
 }
@@ -42,6 +42,10 @@ export function warningEmail(w: Warning, site: string) {
     waiting: [`A WhatsApp message has waited ${w.amount} minutes for its reply`, ''],
     typed: [`${pg} sent ${w.amount} WhatsApp messages today`, others],
     automatic: [`${pg} was sent ${w.amount} automatic messages today`, others],
+    figures: [
+      `WhatsApp and the website show different figures for ${pg}`,
+      w.others ? ` Also for ${w.others} more ${w.others === 1 ? 'PG' : 'PGs'}.` : '',
+    ],
   }[w.kind] as [string, string];
   const text = `${subject}.${more}\n\nSee what is wrong, or switch it off: ${site}/founders`;
   return { subject: `DwellDesk: ${subject}`, text };

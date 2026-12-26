@@ -4,7 +4,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(81);
+select plan(82);
 
 -- Local leftovers would be claimed too.
 update public.wa_messages set work_status = 'done' where work_status is not null;
@@ -137,6 +137,9 @@ select pg_temp.pay('a1'), pg_temp.pay('a2');
 select pg_temp.decided('a1', true), pg_temp.decided('a2', false);
 select is(pg_temp.q(pg_temp.tn('a1')), 'cash_approval>owner,payment_approved>resident', 'approved: the resident');
 select is(pg_temp.q(pg_temp.tn('a2')), 'cash_approval>owner,cash_sent_back>warden', 'sent back: the warden who wrote it, not the resident');
+select pg_temp.pay('a3');
+select pg_temp.decided('a3', true), pg_temp.decided('a3', false);
+select is(pg_temp.q(pg_temp.tn('a3')), 'cash_approval>owner,payment_approved>resident,cash_sent_back>warden', 'approved, then undone on the web: the warden');
 select pg_temp.proof('u1', '412345678901'), pg_temp.proof('u2', '412345678902');
 select pg_temp.decided('u1', true), pg_temp.decided('u2', false);
 select is(pg_temp.q(pg_temp.tn('u1')), 'proof_approval>owner,payment_approved>resident', 'a UPI reference: the owner, then the resident');

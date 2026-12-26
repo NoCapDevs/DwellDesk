@@ -57,6 +57,10 @@ describe('warningEmail', () => {
     expect(warningEmail({ ...w, kind: 'automatic', amount: 90, others: 2 }, '').text).toContain(
       'Skyline was sent 90 automatic messages today. 2 more PGs are also over.',
     );
+    expect(warningEmail({ ...w, kind: 'figures', amount: 2, others: 1 }, '')).toEqual({
+      subject: 'DwellDesk: WhatsApp and the website show different figures for Skyline',
+      text: 'WhatsApp and the website show different figures for Skyline. Also for 1 more PG.\n\nSee what is wrong, or switch it off: /founders',
+    });
   });
 });
 

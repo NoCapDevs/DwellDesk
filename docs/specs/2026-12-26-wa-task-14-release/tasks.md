@@ -1,9 +1,11 @@
 # Tasks: WhatsApp task 14
 
 - [ ] Owner approves decisions 15 and 16
-- [ ] Production steps and the way back
-- [ ] Daily figure check for the trial
-- [ ] Guide for owners and wardens; guide for founders; setup guide
+- [x] Rehearse the production update and going back, on our own computer
+- [x] Production steps and the way back
+- [x] Daily figure check: pgTAP tests, migration, email, founder page
+- [x] Undo for a confirmed payment on the web: migration, pgTAP, button, browser test
+- [x] Guide for owners and wardens; guide for founders; setup guide
 - [ ] Step 1: staging with Meta's test number
 - [ ] Production database and code (asked for separately)
 - [ ] Step 2: trial PGs, answers

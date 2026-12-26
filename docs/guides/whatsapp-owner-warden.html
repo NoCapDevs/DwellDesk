@@ -1,0 +1,322 @@
+<!doctype html>
+<!--
+  One page for PG owners and wardens. After a change, make the PDF again (from apps/web):
+    npx playwright pdf --paper-format=A4 --wait-for-timeout=1500 ../../docs/guides/whatsapp-owner-warden.html ../../docs/guides/whatsapp-owner-warden.pdf
+  Every word to type and every reply here was run through packages/assistant. Names and amounts are made up.
+-->
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <title>DwellDesk on WhatsApp: for PG owners and wardens</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=block"
+    />
+    <style>
+      @page {
+        size: A4;
+        margin: 0;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      body {
+        width: 210mm;
+        height: 297mm;
+        margin: 0 auto;
+        padding: 10mm 13mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        color: #16181d;
+        background: #fff;
+        font: 500 14.4px/1.42 'Plus Jakarta Sans', 'Nirmala UI', system-ui, sans-serif;
+      }
+      h1,
+      h2,
+      .mark {
+        font-family: 'Space Grotesk', system-ui, sans-serif;
+        letter-spacing: -0.015em;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 2.5mm;
+        border-bottom: 1px solid #d9d0c2;
+      }
+      .mark {
+        font-size: 23px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.045em;
+      }
+      .mark span {
+        position: relative;
+        display: inline-block;
+        padding: 0 0.02em;
+      }
+      .mark span::before {
+        content: '';
+        position: absolute;
+        top: 0.02em;
+        left: -0.02em;
+        right: -0.02em;
+        height: 0.11em;
+        border-radius: 0.05em;
+        background: #f27438;
+      }
+      h1 {
+        font-size: 35px;
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+      }
+      .lead {
+        margin-top: 1.5mm;
+        font-size: 16.5px;
+      }
+      h2 {
+        font-size: 19.5px;
+        line-height: 1.25;
+        margin-bottom: 2mm;
+      }
+      b {
+        font-weight: 700;
+      }
+      ol {
+        list-style: none;
+        padding: 0;
+        display: grid;
+        grid-template-columns: 1.1fr 1.05fr 0.85fr;
+        gap: 6mm;
+        counter-reset: n;
+      }
+      ol li {
+        counter-increment: n;
+        padding-top: 2mm;
+        border-top: 3px solid #c4501a;
+      }
+      ol li::before {
+        content: counter(n) '. ';
+        font-weight: 700;
+      }
+      .note {
+        margin-top: 3mm;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 73mm;
+        gap: 6mm;
+        align-items: start;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      td {
+        border-top: 1px solid #e8e1d6;
+        padding: 1.3mm 0;
+        vertical-align: top;
+      }
+      td:first-child {
+        width: 38mm;
+        padding-right: 2mm;
+        white-space: nowrap;
+        font-weight: 700;
+      }
+      .chat {
+        background: #f4efe7;
+        border-radius: 14px;
+        padding: 4mm 3.5mm 3.5mm;
+        font-size: 12.8px;
+        line-height: 1.4;
+      }
+      .chat p {
+        width: fit-content;
+        max-width: 95%;
+        padding: 1.8mm 2.8mm;
+        border-radius: 10px;
+        margin-top: 2.2mm;
+        background: #fff;
+      }
+      .chat p.me {
+        margin-left: auto;
+        background: #fde7da;
+        font-weight: 700;
+      }
+      .chat p:first-child {
+        margin-top: 0;
+      }
+      .chat .tap {
+        display: flex;
+        gap: 1.5mm;
+        margin-top: 1.2mm;
+        max-width: 95%;
+      }
+      .chat .tap span {
+        flex: 1;
+        text-align: center;
+        background: #fff;
+        border-radius: 10px;
+        padding: 1.3mm 0;
+        font-weight: 700;
+        color: #c4501a;
+      }
+      .chat {
+        position: relative;
+      }
+      .chat small {
+        position: absolute;
+        left: 4.5mm;
+        font: 500 12.8px/1.4 'Plus Jakarta Sans', system-ui, sans-serif;
+        color: #65605a;
+      }
+      section > p + p {
+        margin-top: 1mm;
+      }
+      ul {
+        padding-left: 4.5mm;
+        columns: 2;
+        column-gap: 8mm;
+      }
+      ul li {
+        break-inside: avoid;
+        margin-bottom: 1.6mm;
+      }
+      ul li::marker {
+        color: #c4501a;
+      }
+      footer {
+        display: flex;
+        align-items: baseline;
+        gap: 3mm;
+        padding: 3mm 4mm;
+        border: 1px solid #16181d;
+        border-radius: 10px;
+        font-size: 15.5px;
+        font-weight: 600;
+      }
+      footer i {
+        flex: 1;
+        border-bottom: 1px solid #65605a;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span class="mark">dwe<span>ll</span>desk</span>
+      <span>For PG owners and wardens</span>
+    </header>
+
+    <div>
+      <h1>DwellDesk on WhatsApp</h1>
+      <p class="lead">Ask about your PG, record cash, and get a message when something needs you.</p>
+    </div>
+
+    <section>
+      <h2>Connect your phone, once</h2>
+      <ol>
+        <li>In DwellDesk, tap the person button at the top. Tap <b>WhatsApp</b>, then <b>Connect WhatsApp</b>.</li>
+        <li>Tap <b>Open WhatsApp</b>. A message with your code is already typed. Send it.</li>
+        <li>You get the answer “Linked to DwellDesk”. That’s all.</li>
+      </ol>
+      <p class="note">
+        The code works for 10 minutes. If it runs out, make a new one on the same page.<br />
+        <b>Owners:</b> also choose one warden there for each PG. They then connect their own phone.
+      </p>
+    </section>
+
+    <section class="two">
+      <div>
+        <h2>Type a message, get an answer</h2>
+        <table>
+          <tr>
+            <td>hi</td>
+            <td>Your PG today, and what needs you</td>
+          </tr>
+          <tr>
+            <td>rent due</td>
+            <td>Who owes rent, and how late it is</td>
+          </tr>
+          <tr>
+            <td>empty beds</td>
+            <td>Empty beds, room by room</td>
+          </tr>
+          <tr>
+            <td>rahul</td>
+            <td>Their room, rent due and complaints</td>
+          </tr>
+          <tr>
+            <td>204</td>
+            <td>Everyone in that room</td>
+          </tr>
+          <tr>
+            <td>complaints</td>
+            <td>Open complaints, oldest first</td>
+          </tr>
+          <tr>
+            <td>cash 9500 rahul</td>
+            <td>Records ₹9,500 cash from Rahul</td>
+          </tr>
+          <tr>
+            <td>204 fixed</td>
+            <td>Marks that room’s complaint as fixed</td>
+          </tr>
+          <tr>
+            <td>cash with warden</td>
+            <td>Cash waiting for the owner’s OK</td>
+          </tr>
+          <tr>
+            <td>approvals</td>
+            <td>Owners: what is waiting for your OK</td>
+          </tr>
+          <tr>
+            <td>menu</td>
+            <td>Everything you can ask</td>
+          </tr>
+        </table>
+        <p class="note">
+          Nothing you type is saved until you tap <b>Confirm</b>.<br />
+          Hindi works too: <b>kiraya baaki</b>, <b>khali bed</b>, <b>खाली बेड</b>.<br />
+          Wardens see what each resident owes, never a total.
+        </p>
+      </div>
+      <div class="chat">
+        <p class="me"><small>An owner asks:</small>rent due</p>
+        <p>
+          <b>Sunrise PG</b> · Rent due<br />₹22,000 from 3 residents<br />1. Rahul · 204 · ₹9,500 · 6 days late<br />2.
+          Aditi · 101 · ₹8,000 · 6 days late<br />3. Mohan · 302 · ₹4,500 · 1 day late
+        </p>
+        <div class="tap"><span>Menu</span></div>
+        <p class="me">cash 9500 rahul</p>
+        <p><b>Sunrise PG</b><br />Record ₹9,500 cash from Rahul, room 204?</p>
+        <div class="tap"><span>Confirm</span><span>Cancel</span></div>
+        <p><b>Sunrise PG</b><br />Saved: ₹9,500 cash from Rahul.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>We message you when something needs you</h2>
+      <p><b>Owners:</b> a payment to approve, a new resident, a complaint open for more than 2 days.</p>
+      <p><b>Wardens:</b> a new complaint, a cash entry the owner sent back.</p>
+      <p>From 9 am to 8 pm. Send <b>STOP</b> to turn these off, <b>START</b> to turn them on again.</p>
+    </section>
+
+    <section>
+      <h2>Good to know</h2>
+      <ul>
+        <li><b>Approve only after you have the money.</b></li>
+        <li>We never ask for an OTP, password or money.</li>
+        <li>New number or lost phone? In DwellDesk, on the WhatsApp page, tap <b>Unlink my number</b>.</li>
+        <li>We never send ID photos or phone numbers.</li>
+        <li>WhatsApp down? Use DwellDesk on the web.</li>
+        <li>Our team can read messages that weren’t understood, with phone numbers hidden.</li>
+      </ul>
+    </section>
+
+    <footer>Our only WhatsApp number: <i></i> Save it as DwellDesk.</footer>
+  </body>
+</html>
