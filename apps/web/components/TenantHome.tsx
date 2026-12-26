@@ -34,10 +34,13 @@ const STATUS: Record<string, { text: string; tone: 'good' | 'warn' | 'bad' }> = 
 export async function TenantHome({
   token,
   signedIn = false,
+  payOpen = false,
   top,
 }: {
   token: string;
   signedIn?: boolean;
+  /** Show the UPI reference form straight away. */
+  payOpen?: boolean;
   /** Above the greeting: the stay switcher on /me. */
   top?: ReactNode;
 }) {
@@ -124,7 +127,11 @@ export async function TenantHome({
         </Card>
 
         {v.due > 0 && (
-          <details className="rounded-card border border-line bg-surface p-4">
+          <details
+            id="pay"
+            open={payOpen}
+            className="rounded-card border border-line bg-surface p-4"
+          >
             <summary className="min-h-tap cursor-pointer text-base font-semibold">
               I&apos;ve paid – send the UPI reference
             </summary>
@@ -140,7 +147,7 @@ export async function TenantHome({
           </h2>
           {v.bills.length === 0 && <p className="text-base text-ink-muted">No bills yet.</p>}
           {v.bills.map((b) => (
-            <Card key={b.id} className="space-y-1 p-3">
+            <Card key={b.id} id={`b-${b.id}`} className="space-y-1 p-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-base font-semibold">{billTitle(b)}</p>
                 <StatusPill

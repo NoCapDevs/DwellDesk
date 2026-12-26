@@ -51,7 +51,7 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
 select lives_ok(format($$ select public.record_payment(%L, 100000, 'cash', '', public.today_ist(), '') $$, current_setting('t.t1')),
   'recording cash works with no number linked');
 select pg_temp.as_admin();
-select is(pg_temp.alerts('dd_payment_waiting'), 0::bigint, 'no linked number, no alert');
+select is(pg_temp.alerts('cash_approval'), 0::bigint, 'no linked number, no alert');
 
 insert into public.wa_identities (user_id, wa_id, linked_at, consent_at) values
   ('00000000-0000-0000-0000-0000000000f1', '919700000401', now(), now()),
@@ -68,25 +68,27 @@ select set_config('t.h', public.record_cash_handover(current_setting('t.p1')::uu
   jsonb_build_object('tenancy_id', current_setting('t.t2'), 'amount', 300000)), '')::text, true);
 select pg_temp.as_admin();
 set constraints all immediate;
-select is(pg_temp.alerts('dd_payment_waiting'), 1::bigint, 'one payment alert; handover rows do not add more');
-select is((select params ->> 'name' from public.wa_messages where template = 'dd_payment_waiting' and org_id = current_setting('t.org')::uuid), 'Asha Rao', 'who paid');
-select is((select (params ->> 'amount')::bigint from public.wa_messages where template = 'dd_payment_waiting' and org_id = current_setting('t.org')::uuid), 250000::bigint, 'amount in paise');
-select is((select params - 'pg' from public.wa_messages where template = 'dd_cash_handover' and org_id = current_setting('t.org')::uuid),
-  '{"count": 2, "amount": 800000}'::jsonb, 'one handover alert with the count and total');
+select is(pg_temp.alerts('cash_approval'), 2::bigint, 'one for the payment, one for the handover');
+create function pg_temp.par(p_handover boolean) returns jsonb language sql as $$
+  select params from public.wa_messages where template = 'cash_approval' and org_id = current_setting('t.org')::uuid and (params ? 'handover') = p_handover $$;
+select is(pg_temp.par(false) ->> 'name', 'Asha Rao', 'who paid');
+select is((pg_temp.par(false) ->> 'amount')::bigint, 250000::bigint, 'amount in paise');
+select is(pg_temp.par(true) - 'pg' - 'by',
+  '{"count": 2, "amount": 800000, "method": "cash", "handover": true}'::jsonb, 'one handover alert with the count and total');
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 select public.record_payment(current_setting('t.t2')::uuid, 100000, 'cash', '', public.today_ist(), '');
 select public.staff_raise_complaint(current_setting('t.t1')::uuid, 'plumbing', 'Tap leaks');
 select pg_temp.as_admin();
-select is(pg_temp.alerts('dd_payment_waiting'), 1::bigint, 'the owner is not alerted about their own entry');
+select is(pg_temp.alerts('cash_approval'), 2::bigint, 'the owner is not alerted about their own entry');
 select is((select a.role::text from public.wa_messages m join public.wa_identities i on i.id = m.identity_id join public.wa_pg_access a on a.user_id = i.user_id and a.property_id = m.property_id
-  where m.template = 'dd_complaint_new' and m.org_id = current_setting('t.org')::uuid), 'warden', 'complaints go to the warden');
-select is((select params::text like '%Tap leaks%' from public.wa_messages where template = 'dd_complaint_new' and org_id = current_setting('t.org')::uuid),
-  false, 'the complaint text is not sent');
+  where m.template = 'complaint_new' and m.org_id = current_setting('t.org')::uuid), 'warden', 'complaints go to the warden');
+select is((select params ->> 'note' from public.wa_messages where template = 'complaint_new' and org_id = current_setting('t.org')::uuid),
+  'Tap leaks', 'in the complaint''s own words');
 
 update public.tenancies set notice_request_on = public.today_ist() + 30, notice_requested_at = now() where id = current_setting('t.t1')::uuid;
 update public.tenancies set updated_at = now() where id = current_setting('t.t1')::uuid;
-select is(pg_temp.alerts('dd_notice_waiting'), 1::bigint, 'one notice alert');
+select is((select count(*) from public.wa_messages where kind = 'alert' and org_id = current_setting('t.org')::uuid), 3::bigint, 'a notice sends nothing: it isn''t one of the nine');
 select is((select count(*) from public.wa_messages m join public.wa_identities i on i.id = m.identity_id join public.wa_pg_access a on a.user_id = i.user_id and a.property_id = m.property_id
   where m.kind = 'alert' and a.role = 'warden' and m.org_id = current_setting('t.org')::uuid and m.params ? 'amount'), 0::bigint,
   'no amounts to wardens');
@@ -95,7 +97,7 @@ update public.wa_identities set alerts_on = false where wa_id = '919700000402';
 insert into public.complaints (org_id, property_id, tenancy_id, category, note, raised_by_role)
   values (current_setting('t.org')::uuid, current_setting('t.p1')::uuid, current_setting('t.t2')::uuid, 'wifi', 'Down', 'tenant');
 select is((select count(*) from public.wa_messages m join public.wa_identities i on i.id = m.identity_id join public.wa_pg_access a on a.user_id = i.user_id and a.property_id = m.property_id
-  where m.template = 'dd_complaint_new' and a.role = 'owner' and m.org_id = current_setting('t.org')::uuid), 1::bigint,
+  where m.template = 'complaint_new' and a.role = 'owner' and m.org_id = current_setting('t.org')::uuid), 1::bigint,
   'warden off WhatsApp: the owner gets the complaint');
 update public.wa_identities set alerts_on = true where wa_id = '919700000402';
 

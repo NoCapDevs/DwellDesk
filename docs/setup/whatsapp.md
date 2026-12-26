@@ -73,17 +73,17 @@ add `?x-vercel-protection-bypass=<bypass secret>` to the URL, as for the SMS hoo
 
 ## 5. Submit the message templates
 
-> **On hold, 26 Dec 2026: do not submit these five.** The assistant plan replaces them with ten
-> others (`docs/specs/dwelldesk-whatsapp-assistant.md`). This step will be rewritten with them.
+> **Settle the final web address first.** Meta fixes the address in every View button. Moving to another
+> domain later means submitting the templates again under new names.
 
-Meta must approve each template before DwellDesk can send it. The five are in
-`apps/web/lib/wa/templates.ts`. In PowerShell, in `apps/web`, first look at them:
+Meta must approve each template before DwellDesk can send it. The ten are in
+`apps/web/lib/wa/templates.ts`, with their buttons. In PowerShell, in `apps/web`, first look at them:
 
 ```powershell
-node scripts/wa-templates.mjs https://dwell-desk.vercel.app
+node scripts/wa-templates.mjs https://<the final address>
 ```
 
-Then set `$env:WA_BUSINESS_ACCOUNT_ID` and `$env:WA_ACCESS_TOKEN` in that window and run the same
+Check that each View button starts with that address and ends in `/w/{{1}}`. Then set `$env:WA_BUSINESS_ACCOUNT_ID` and `$env:WA_ACCESS_TOKEN` in that window and run the same
 command with `--submit`. Status shows in **WhatsApp Manager › Message templates**. Until a template
 is approved its alerts (Meta error 132001) show on the person's home page and are tried again daily.
 

@@ -13,6 +13,12 @@ const pickButton = (draft: string, tenancyId: string, pgId: string) =>
   `pick:${draft}:${tenancyId}@${pgId}`;
 const fixedButton = (complaintId: string, pgId: string) => `fixed:${complaintId}@${pgId}`;
 
+/** On the message about a new complaint. */
+export const markButton = (complaintId: string, pgId: string) => `mark:${complaintId}@${pgId}`;
+/** The resident's two answers to "is it working now?". The database reads these itself. */
+export const residentTap = (answer: 'works' | 'notfixed', complaintId: string, pgId: string) =>
+  `${answer}:${complaintId}@${pgId}`;
+
 /** What the database kept, or why it didn't (`wa_ask_action`). */
 export type Asked =
   | {

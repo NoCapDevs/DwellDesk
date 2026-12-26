@@ -29,28 +29,37 @@ describe('graph sender', () => {
   const reply = (status: number, body: object) =>
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(body, { status }));
 
-  it('sends a template with its values', async () => {
+  it('sends a template with its values and buttons', async () => {
     const f = reply(200, { messages: [{ id: 'wamid.1' }] });
-    expect(
-      await graph.sendTemplate('919800000001', 'dd_notice_waiting', ['A', 'B', 'C'], 'ref-1'),
-    ).toEqual({
+    const message = {
+      template: 'proof_approval' as const,
+      values: ['A', 'B', 'C', 'D'],
+      buttons: ['approve:x', 'back:x', 'c0de'],
+    };
+    expect(await graph.sendTemplate('919800000001', message, 'ref-1')).toEqual({
       ok: true,
       id: 'wamid.1',
+    });
+    const tap = (index: string, payload: string) => ({
+      ...{ type: 'button', sub_type: 'quick_reply', index },
+      parameters: [{ type: 'payload', payload }],
     });
     expect(JSON.parse(f.mock.calls[0]![1]!.body as string)).toMatchObject({
       biz_opaque_callback_data: 'ref-1',
       type: 'template',
       template: {
-        name: 'dd_notice_waiting',
+        name: 'proof_approval',
         language: { code: 'en' },
         components: [
           {
             type: 'body',
-            parameters: [
-              { type: 'text', text: 'A' },
-              { type: 'text', text: 'B' },
-              { type: 'text', text: 'C' },
-            ],
+            parameters: ['A', 'B', 'C', 'D'].map((text) => ({ type: 'text', text })),
+          },
+          tap('0', 'approve:x'),
+          tap('1', 'back:x'),
+          {
+            ...{ type: 'button', sub_type: 'url', index: '2' },
+            parameters: [{ type: 'text', text: 'c0de' }],
           },
         ],
       },

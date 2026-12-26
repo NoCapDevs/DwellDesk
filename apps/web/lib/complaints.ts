@@ -65,7 +65,9 @@ export async function loadStaffComplaints(supabase: Supabase, propertyId: string
     const last = notes[0];
     const by =
       (last?.actor_id && names.get(last.actor_id)) ||
-      (last?.actor_role === 'owner' ? 'The owner' : 'The warden');
+      { owner: 'The owner', warden: 'The warden', tenant: 'The resident' }[
+        last?.actor_role as 'owner' | 'warden' | 'tenant'
+      ];
     return {
       id: c.id,
       tenancyId: c.tenancy_id,

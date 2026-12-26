@@ -1,6 +1,6 @@
 # WhatsApp assistant, task 10: the nine automatic messages
 
-**Status: waiting for the owner's approval. No code written.**
+**Status: built 26 Dec 2026, after the owner said to start.** Not yet tried on a real phone.
 Plan: [`dwelldesk-whatsapp-assistant.md`](../dwelldesk-whatsapp-assistant.md), task 10.
 All decisions for tasks 8 to 14: [review page](../2026-12-26-wa-tasks-8-to-14-review.md).
 
@@ -93,6 +93,18 @@ another domain later means submitting them again.
 - `wa_messages` learns to hold a message for a resident as well as for a linked owner or warden.
 - A new page, `/w/<code>`, checks the code and opens the right place.
 - `scripts/wa-templates.mjs` submits the ten with their buttons. The setup guide is updated.
+
+## Settled while building
+
+- **Mark fixed** on a message works in one tap (decision 1). Typed "204 fixed" still asks first.
+- **Send back** on a handover shows the handover with a link to the web, where single entries can be sent back.
+- A rent message also waits while a payment that would clear the bill is waiting for the owner. If the owner
+  sends that payment back before the due date, the message goes.
+- News that is more than 3 days old (approved, sent back, fixed) isn't sent any more.
+- `wa_residents` holds who agreed and when. It is empty until task 11, so residents receive nothing.
+- A resident's code also stops when their mobile number changes.
+- A complaint now keeps when it was raised or last reopened, and by whom. The 48 hours start there.
+- Someone who opens a View button signed out signs in and then lands on the right page.
 
 ## Tests
 

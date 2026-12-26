@@ -64,6 +64,8 @@ export type Understood =
   | { kind: 'pick'; draft: string; tenancyId: string }
   /** Tapped one of several open complaints. */
   | { kind: 'fixed'; complaintId: string }
+  /** "Mark fixed" on the message about a new complaint: no question first. */
+  | { kind: 'mark'; complaintId: string }
   /** Approvals: a page of the list, one item, "Send back", or a decision. */
   | { kind: 'approvals'; page: number }
   | { kind: 'see'; what: ItemKind; id: string }
@@ -163,8 +165,10 @@ export function matchButton(id: string, role: Role, pg: PgPeople): Understood {
 const UUID = '([0-9a-f-]{36})';
 const PICK = new RegExp(`^pick:${UUID}:${UUID}@[^@]+$`);
 const FIXED = new RegExp(`^fixed:${UUID}@[^@]+$`);
+const MARK = new RegExp(`^mark:${UUID}@[^@]+$`);
 const ITEM = new RegExp(`^(see|approve):(payment|handover|resident):${UUID}@[^@]+$`);
 const BACK = new RegExp(`^back(?:-(money|amount|tenant))?:(payment):${UUID}@[^@]+$`);
+const BACK_HANDOVER = new RegExp(`^back:handover:${UUID}@[^@]+$`);
 const FLAG = new RegExp(`^flag:(resident):${UUID}@[^@]+$`);
 
 function actionButton(id: string): Understood | null {
@@ -172,6 +176,8 @@ function actionButton(id: string): Understood | null {
   if (pick) return { kind: 'pick', draft: pick[1]!, tenancyId: pick[2]! };
   const fixed = FIXED.exec(id);
   if (fixed) return { kind: 'fixed', complaintId: fixed[1]! };
+  const mark = MARK.exec(id);
+  if (mark) return { kind: 'mark', complaintId: mark[1]! };
   const page = /^approvals:([1-9]\d{0,2})@[^@]+$/.exec(id)?.[1];
   if (page) return { kind: 'approvals', page: Number(page) };
   const item = ITEM.exec(id);
@@ -181,6 +187,8 @@ function actionButton(id: string): Understood | null {
       ? { kind: 'see', ...about }
       : { kind: 'decide', ...about, decision: 'approve', reason: null };
   }
+  const handover = BACK_HANDOVER.exec(id);
+  if (handover) return { kind: 'why', what: 'handover', id: handover[1]! };
   const back = BACK.exec(id);
   if (back) {
     const about = { what: 'payment', id: back[3]! } as const;

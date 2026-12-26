@@ -268,9 +268,18 @@ export function StatusPill({ tone, children }: { tone: Tone; children: ReactNode
   );
 }
 
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
+export function Card({
+  children,
+  className,
+  id,
+}: {
+  children: ReactNode;
+  className?: string;
+  /** For links straight to it. */
+  id?: string;
+}) {
   return (
-    <section className={cx('rounded-card border border-line bg-surface p-4', className)}>
+    <section id={id} className={cx('rounded-card border border-line bg-surface p-4', className)}>
       {children}
     </section>
   );

@@ -829,6 +829,8 @@ export type Database = {
           fixed_at: string | null;
           id: string;
           note: string;
+          opened_at: string;
+          opened_by: string;
           org_id: string;
           property_id: string;
           raised_by_role: string;
@@ -844,6 +846,8 @@ export type Database = {
           fixed_at?: string | null;
           id?: string;
           note: string;
+          opened_at: string;
+          opened_by: string;
           org_id: string;
           property_id: string;
           raised_by_role: string;
@@ -858,6 +862,8 @@ export type Database = {
           fixed_at?: string | null;
           id?: string;
           note?: string;
+          opened_at?: string;
+          opened_by?: string;
           org_id?: string;
           property_id?: string;
           raised_by_role?: string;
@@ -2685,6 +2691,7 @@ export type Database = {
           seq: number;
           stuck: boolean;
           template: string | null;
+          tenancy_id: string | null;
           updated_at: string;
           wa_id: string;
           wa_message_id: string | null;
@@ -2715,6 +2722,7 @@ export type Database = {
           seq?: never;
           stuck?: boolean;
           template?: string | null;
+          tenancy_id?: string | null;
           updated_at?: string;
           wa_id: string;
           wa_message_id?: string | null;
@@ -2744,6 +2752,7 @@ export type Database = {
           seq?: never;
           stuck?: boolean;
           template?: string | null;
+          tenancy_id?: string | null;
           updated_at?: string;
           wa_id?: string;
           wa_message_id?: string | null;
@@ -2770,6 +2779,20 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'wa_messages';
             referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'wa_messages_tenancy_id_fkey';
+            columns: ['tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'wa_messages_tenancy_id_fkey';
+            columns: ['tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancy_balances';
+            referencedColumns: ['tenancy_id'];
           },
         ];
       };
@@ -2874,6 +2897,66 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'properties';
             referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
+      wa_residents: {
+        Row: {
+          agreed_at: string;
+          org_id: string;
+          stopped_at: string | null;
+          tenant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agreed_at?: string;
+          org_id: string;
+          stopped_at?: string | null;
+          tenant_id: string;
+        };
+        Update: {
+          agreed_at?: string;
+          org_id?: string;
+          stopped_at?: string | null;
+          tenant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'wa_residents_org_id_tenant_id_fkey';
+            columns: ['org_id', 'tenant_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenants';
+            referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
+      wa_view_codes: {
+        Row: {
+          code_hash: string;
+          created_at: string;
+          expires_at: string;
+          message_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code_hash: string;
+          created_at?: string;
+          expires_at?: string;
+          message_id: string;
+        };
+        Update: {
+          code_hash?: string;
+          created_at?: string;
+          expires_at?: string;
+          message_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'wa_view_codes_message_id_fkey';
+            columns: ['message_id'];
+            isOneToOne: false;
+            referencedRelation: 'wa_messages';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -3344,6 +3427,10 @@ export type Database = {
         }[];
       };
       reopen_claim: { Args: { p_claim_id: string }; Returns: undefined };
+      reopen_complaint_for: {
+        Args: { p_complaint_id: string; p_note: string; p_tenancy_id: string };
+        Returns: undefined;
+      };
       request_id_reupload: { Args: { p_reason: string; p_tenancy_id: string }; Returns: undefined };
       require_owner: { Args: { p_org_id: string }; Returns: undefined };
       require_pg_owner: { Args: { p_property_id: string }; Returns: string };
@@ -3445,6 +3532,7 @@ export type Database = {
       staff_welcome: { Args: Record<PropertyKey, never>; Returns: Json };
       standard_rent_for_bed: { Args: { p_bed_id: string }; Returns: number };
       start_wa_link: { Args: { p_property_id: string }; Returns: Json };
+      stay_token: { Args: { p_by: string; p_tenancy_id: string }; Returns: string };
       submit_enquiry: {
         Args: {
           p_beds_per_room: number;
@@ -3622,6 +3710,10 @@ export type Database = {
       };
       wa_event: { Args: { p_about: string; p_template: string }; Returns: string };
       wa_find_missing_alerts: { Args: Record<PropertyKey, never>; Returns: number };
+      wa_fix_complaint: {
+        Args: { p_complaint_id: string; p_key: string; p_message_id: string };
+        Returns: Json;
+      };
       wa_inbound: {
         Args: {
           p_body: string;
@@ -3650,11 +3742,14 @@ export type Database = {
       };
       wa_key_ok: { Args: { p_key: string }; Returns: boolean };
       wa_link_status: { Args: { p_property_id: string }; Returns: Json };
+      wa_new_code: { Args: { p_message_id: string }; Returns: string };
       wa_open_complaints: {
         Args: { p_key: string; p_message_id: string; p_room: string };
         Returns: Json;
       };
       wa_open_hours: { Args: { p_at: string }; Returns: boolean };
+      wa_open_view: { Args: { p_code: string }; Returns: Json };
+      wa_params: { Args: { p_about: string; p_template: string }; Returns: Json };
       wa_people: { Args: { p_key: string; p_message_id: string }; Returns: Json };
       wa_pgs: { Args: { p_key: string; p_message_id: string }; Returns: Json };
       wa_purge_old_text: { Args: Record<PropertyKey, never>; Returns: number };
@@ -3663,8 +3758,8 @@ export type Database = {
           p_about: string;
           p_actor: string;
           p_event: string;
+          p_only: string;
           p_org_id: string;
-          p_params: Json;
           p_property_id: string;
           p_raised: string;
           p_role: Database['public']['Enums']['membership_role'];
@@ -3672,7 +3767,18 @@ export type Database = {
         };
         Returns: number;
       };
+      wa_queue_resident: {
+        Args: {
+          p_about: string;
+          p_event: string;
+          p_raised: string;
+          p_template: string;
+          p_tenancy_id: string;
+        };
+        Returns: number;
+      };
       wa_receive: { Args: { p_key: string; p_messages: Json }; Returns: number };
+      wa_rent_day: { Args: { p_tenancy_id: string }; Returns: number };
       wa_reply_result: {
         Args: { p_id: string; p_key: string; p_sent: boolean; p_wa_message_id: string };
         Returns: undefined;
@@ -3681,7 +3787,9 @@ export type Database = {
         Args: { p_body: string; p_key: string; p_message_id: string };
         Returns: Json;
       };
+      wa_resident_code: { Args: { p_key: string; p_message_id: string }; Returns: string };
       wa_resident_name: { Args: { p_tenancy_id: string }; Returns: string };
+      wa_resident_tap: { Args: { p_key: string; p_message_id: string }; Returns: string };
       wa_room_of: { Args: { p_tenancy_id: string }; Returns: string };
       wa_run_action: {
         Args: { p_action_id: string; p_confirm: boolean; p_key: string; p_message_id: string };

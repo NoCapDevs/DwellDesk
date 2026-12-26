@@ -3,7 +3,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(57);
+select plan(56);
 
 -- Local leftovers would be claimed too.
 update public.wa_messages set send_status = 'failed' where kind = 'alert';
@@ -104,9 +104,9 @@ update public.wa_messages set work_status = 'done' where wa_message_id = 'n1';
 -- ---------- order ----------
 select public.staff_raise_complaint(pg_temp.tn('t1'), 'wifi', 'Down') from (select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1')) z;
 select pg_temp.as_admin();
-update public.wa_messages set created_at = now() - interval '1 hour' where template = 'dd_complaint_new' and org_id = pg_temp.o();
+update public.wa_messages set created_at = now() - interval '1 hour' where template = 'complaint_new' and org_id = pg_temp.o();
 select is((select jsonb_agg(c ->> 'template') from jsonb_array_elements(pg_temp.claim()) c),
-  '["dd_payment_waiting", "dd_complaint_new"]'::jsonb, 'approvals first, even before an older update');
+  '["cash_approval", "complaint_new"]'::jsonb, 'approvals first, even before an older update');
 select is(pg_temp.claim(), '[]'::jsonb, 'handed out once');
 
 -- ---------- keys ----------
@@ -165,19 +165,15 @@ select is(pg_temp.shown('00000000-0000-0000-0000-0000000000f1'), '[]'::jsonb, 'd
 select pg_temp.due(pg_temp.tn('y'));
 select is(pg_temp.claim(), '[]'::jsonb, 'and not sent');
 select is((pg_temp.a(pg_temp.tn('y'))).send_status, 'skipped', 'recorded as skipped');
-update public.tenancies set notice_request_on = public.today_ist() + 30, notice_requested_at = now() where id = pg_temp.tn('t1');
-update public.tenancies set notice_request_on = public.today_ist() + 40 where id = pg_temp.tn('t1');
-select is((select jsonb_agg(c -> 'params' ->> 'date') from jsonb_array_elements(pg_temp.claim()) c),
-  jsonb_build_array((public.today_ist() + 40)::text), 'only the newest leaving date is sent');
-select is(public.wa_event('dd_rate_waiting', gen_random_uuid()), null, 'a rent decision that is gone is not waiting');
+select is(public.wa_event('new_tenant', gen_random_uuid()), null, 'a rent decision that is gone is not waiting');
 select set_config('t.c', (select id from public.complaints where org_id = pg_temp.o() limit 1)::text, true);
 select pg_temp.due(pg_temp.tn('c'));
 update public.complaints set status = 'in_progress' where id = pg_temp.tn('c');
 select pg_temp.claim();
 select is((pg_temp.a(pg_temp.tn('c'))).send_status, 'skipped', 'a complaint being fixed needs no alert');
 update public.complaints set status = 'open' where id = pg_temp.tn('c');
-select is(public.wa_find_missing_alerts(), 1, 'back to open: found again');
-select is((pg_temp.a(pg_temp.tn('c'))).send_status, 'queued', 'and sent');
+select is((pg_temp.a(pg_temp.tn('c'))).send_status, 'queued', 'back to open: waits again at once');
+select is(public.wa_find_missing_alerts(), 0, 'and is not queued twice');
 
 -- ---------- the alert was never created ----------
 alter table public.payments disable trigger payments_wa_alert;

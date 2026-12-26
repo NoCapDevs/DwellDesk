@@ -261,4 +261,33 @@ describe('answerFor', () => {
       reply: { text: 'You’re now on *Sunrise*' },
     });
   });
+  it('Mark fixed on a message saves it in one tap', async () => {
+    const id = '01900000-0000-7000-8000-000000000001';
+    const saved = { status: 'saved', action: 'complaint_fixed', note: 'Tap leaks', room: '204' };
+    const t = setup({ ...saved, at: '2026-12-26T05:00:00Z' });
+    const r = await answerFor(msg(`mark:${id}@p`, { kind: 'button' }), t.deps);
+    expect(r).toMatchObject({ matched: 'complaint_fixed' });
+    expect(r.reply.text).toContain('Marked fixed: “Tap leaks”, room 204.');
+    expect(t.asked()).toEqual(['wa_fix_complaint']);
+  });
+  it('a resident who types gets only the link to their page', async () => {
+    const t = setup('c0de');
+    const m = { ...msg(null), outcome: { result: 'resident', pg_name: 'Sunrise' } as const };
+    const r = await answerFor(m, t.deps);
+    expect(r.matched).toBe('resident');
+    expect(r.reply).toEqual({
+      text: 'This number only sends messages from Sunrise. For your rent, receipts and complaints, open your page: https://x.test/w/c0de',
+    });
+    expect(t.asked()).toEqual(['wa_resident_code']);
+  });
+  it('a resident’s two buttons', async () => {
+    const outcome = { result: 'resident_button', pg_name: 'Sunrise' } as const;
+    const said = async (tap: string) =>
+      (await answerFor({ ...msg('works:x@p', { kind: 'button' }), outcome }, setup(tap).deps)).reply
+        .text;
+    expect(await said('thanks')).toContain('Thanks');
+    expect(await said('reopened')).toContain('open again');
+    expect(await said('open')).toContain('already open');
+    expect(await said('gone')).toContain('no longer works');
+  });
 });

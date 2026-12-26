@@ -87,13 +87,16 @@ export function ComplaintsBoard({
   tenants,
   update,
   log,
+  opened = null,
 }: {
   complaints: StaffComplaint[];
   tenants: { tenancyId: string; label: string }[];
   update: Action;
   log: Action;
+  /** Show this one straight away. */
+  opened?: string | null;
 }) {
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState(opened);
   const [logging, setLogging] = useState(false);
   const open = complaints.find((c) => c.id === openId) ?? null;
   const active = complaints.filter((c) => c.status !== 'fixed');

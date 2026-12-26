@@ -8,7 +8,13 @@ export const metadata: Metadata = {
 };
 
 /** Tenant page (roadmap 1.15): a personal link, no app, no login. */
-export default async function TenantPage({ params }: { params: Promise<{ token: string }> }) {
+export default async function TenantPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ token: string }>;
+  searchParams: Promise<{ pay?: string }>;
+}) {
   const { token } = await params;
-  return <TenantHome token={token} />;
+  return <TenantHome token={token} payOpen={(await searchParams).pay === '1'} />;
 }

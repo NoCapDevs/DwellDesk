@@ -251,6 +251,8 @@ export type Plan =
   | { kind: 'who'; amount: Paise; options: Match[] }
   /** Get the open complaints (`wa_open_complaints`): ask about the only one, or `fixedReply`. */
   | { kind: 'fixed'; room: string | null }
+  /** `wa_fix_complaint`, then `ranReply`. */
+  | { kind: 'mark'; complaintId: string }
   /** `wa_approvals`, then `waitingReply`. */
   | { kind: 'approvals'; page: number }
   /** `wa_approval`, then `itemReply` or `whyReply`. */
@@ -307,6 +309,8 @@ export function planReply(u: Understood, c: MenuContext): Plan {
       };
     case 'fixed':
       return { kind: 'ask', action: 'complaint_fixed', details: { complaint_id: u.complaintId } };
+    case 'mark':
+      return u;
     case 'approvals':
     case 'see':
     case 'why':

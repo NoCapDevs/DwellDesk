@@ -8,7 +8,11 @@ import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: 'Complaints' };
 
-export default async function OwnerComplaintsPage() {
+export default async function OwnerComplaintsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ open?: string }>;
+}) {
   const ctx = await requireOwner();
   if (!ctx.current) {
     return (
@@ -24,6 +28,7 @@ export default async function OwnerComplaintsPage() {
       <ComplaintsBoard
         complaints={complaints}
         tenants={tenants}
+        opened={(await searchParams).open ?? null}
         update={updateComplaint}
         log={logComplaint}
       />

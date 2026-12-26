@@ -12,6 +12,9 @@ const claimed = z.array(
     to: z.string(),
     template: z.string(),
     params: z.unknown(),
+    about: z.string(),
+    pg_id: z.string(),
+    code: z.string().nullable(),
   }),
 );
 
@@ -25,8 +28,8 @@ export interface DispatchDeps {
 
 /**
  * Sends the alerts that are due. The database keeps the sending hours and the order, drops what
- * has been dealt with, and tries each alert until it is delivered: no alert is missed. Logs outcome codes only, never numbers or text. Returns how
- * many were sent.
+ * has been dealt with, and tries each alert until it is delivered: no alert is missed. Logs outcome
+ * codes only, never numbers or text. Returns how many were sent.
  */
 export async function dispatchAlerts({
   db,
@@ -53,7 +56,7 @@ async function sendOne(
   alert: z.infer<typeof claimed>[number],
   { db, sender, key }: DispatchDeps,
 ): Promise<boolean> {
-  const message = alertMessage(alert.template, alert.params);
+  const message = alertMessage(alert);
   let result: SendResult;
   if (!message) {
     result = { ok: false, id: null, error: 'bad_params' };
@@ -61,8 +64,7 @@ async function sendOne(
     try {
       result = await sender.sendTemplate(
         alert.to,
-        message.template,
-        message.values,
+        message,
         alert.id,
         AbortSignal.timeout(SEND_TIMEOUT_MS),
       );

@@ -36,7 +36,15 @@ import { localDate, paise } from '@dwelldesk/core';
 import { categoryLabel } from '@/lib/complaint-categories';
 import type { WaRpc } from './db';
 import type { HandleDeps, QueuedMessage } from './handle';
-import { alertsReply, alertsWord, linkedText, replyFor } from './replies';
+import {
+  alertsReply,
+  alertsWord,
+  linkedText,
+  replyFor,
+  residentReply,
+  residentTapReply,
+} from './replies';
+import { VIEW_PATH } from './templates';
 
 const pgPeople: z.ZodType<PgPeople> = z.object({
   people: z.array(z.object({ id: z.string(), name: z.string(), room: z.string().nullable() })),
@@ -235,6 +243,8 @@ const decided: z.ZodType<Decided> = z.discriminatedUnion('status', [
   z.object({ status: z.literal('refused'), reason: z.string() }),
 ]);
 
+const residentTaps = z.enum(['thanks', 'reopened', 'open', 'too_late', 'gone']);
+
 async function rpc(
   deps: HandleDeps,
   fn: Extract<
@@ -245,6 +255,9 @@ async function rpc(
     | 'wa_set_alerts'
     | 'wa_ask_action'
     | 'wa_run_action'
+    | 'wa_fix_complaint'
+    | 'wa_resident_tap'
+    | 'wa_resident_code'
     | 'wa_waiting'
     | 'wa_open_complaints'
     | 'wa_approvals'
@@ -321,6 +334,23 @@ export async function answerFor(
     alerts = alertsReply(word === 'start');
   }
 
+  if (outcome.result === 'resident' || outcome.result === 'resident_button') {
+    const tap =
+      outcome.result === 'resident_button'
+        ? residentTaps.parse(await rpc(deps, 'wa_resident_tap', { p_message_id: m.id }))
+        : null;
+    let page = '';
+    if (tap === null || tap === 'too_late') {
+      const code = z.string().parse(await rpc(deps, 'wa_resident_code', { p_message_id: m.id }));
+      page = deps.site + VIEW_PATH + code;
+    }
+    const pg = outcome.pg_name;
+    return {
+      reply: { text: tap ? residentTapReply(tap, pg, page) : residentReply(pg, page) },
+      matched: tap ? 'resident_button' : 'resident',
+    };
+  }
+
   if (outcome.result === 'choose') {
     if (alerts) return { reply: { text: alerts }, matched: word! };
     const u = button ? matchButton(body, 'warden', NOBODY) : null;
@@ -387,6 +417,13 @@ export async function answerFor(
     const a = await ask('complaint_fixed', { complaint_id: one.id });
     return { reply: a ? askReply(a, c, deps.site) : paused, matched };
   }
+  if (plan.kind === 'mark') {
+    const data = await rpc(deps, 'wa_fix_complaint', {
+      p_message_id: m.id,
+      p_complaint_id: plan.complaintId,
+    });
+    return { reply: data === null ? paused : ranReply(ran.parse(data), c), matched };
+  }
   if (plan.kind === 'approvals') {
     const data = await rpc(deps, 'wa_approvals', { p_message_id: m.id, p_page: plan.page });
     return {
@@ -431,6 +468,7 @@ const MATCHED: Partial<Record<Understood['kind'], string>> = {
   gone: 'find_resident',
   pick: 'record_cash',
   fixed: 'complaint_fixed',
+  mark: 'complaint_fixed',
   see: 'approvals',
   why: 'approvals',
 };

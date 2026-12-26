@@ -199,7 +199,7 @@ end; $$;
 select pg_temp.owner();
 select pg_temp.joiner('301', 900000, 900000), pg_temp.joiner('302', 900000, 850000), pg_temp.joiner('303', 900000, 900000);
 select pg_temp.as_admin();
-select is((select count(*) from public.wa_messages where about_id in (pg_temp.tn('j301'), pg_temp.tn('j303'))), 0::bigint, 'a standard rent sends no "different rent" alert');
+select is((select count(*) from public.wa_messages where about_id in (pg_temp.tn('j301'), pg_temp.tn('j303'))), 2::bigint, 'the owner is told about each new resident, at the standard rent too');
 select is(pg_temp.see(pg_temp.msg('o', 'p1'), 'resident', 'j302') -> 'item' #- '{id}', jsonb_build_object('what', 'resident', 'state', 'waiting', 'name', 'Aditi 302', 'room', '302',
   'tenancy_id', pg_temp.tn('t302'), 'rent', 850000, 'standard', 900000, 'deposit', 1800000, 'joining_on', public.today_ist(), 'by', 'Suresh Patil'), 'the terms, and who set them');
 select is(pg_temp.decide(pg_temp.msg('o', 'p1'), 'resident', 'j301', 'approve') ->> 'status', 'done', 'approve at the standard rent');

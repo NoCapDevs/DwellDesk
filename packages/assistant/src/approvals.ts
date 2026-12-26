@@ -69,8 +69,13 @@ export const seeButton = (what: ItemKind, id: string, pgId: string) => `see:${wh
 export const decideButton = (d: 'approve' | 'flag', what: ItemKind, id: string, pgId: string) =>
   `${d}:${what}:${id}@${pgId}`;
 /** Without a reason it asks for one. */
-export const backButton = (id: string, pgId: string, reason?: BackReason) =>
-  `back${reason ? `-${reason}` : ''}:payment:${id}@${pgId}`;
+export const backButton = (
+  id: string,
+  pgId: string,
+  reason?: BackReason,
+  /** A handover is sent back on the web, entry by entry: its button says so. */
+  what: 'payment' | 'handover' = 'payment',
+) => `back${reason ? `-${reason}` : ''}:${what}:${id}@${pgId}`;
 export const approvalsPage = (page: number, pgId: string) => `approvals:${page}@${pgId}`;
 
 const REASONS: Record<BackReason, string> = {

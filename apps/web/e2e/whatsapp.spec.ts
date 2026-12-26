@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseEnv, promisify } from 'node:util';
 import { expect, test, type Page } from '@playwright/test';
-import { digits, newPhone, noHorizontalScroll } from './helpers';
+import { digits, newPhone, noHorizontalScroll, sendAndEnterCode, WARDEN } from './helpers';
 
 // WhatsApp assistant (roadmap 1.23). Spec: docs/specs/2026-12-26-wa-task-1-tables/spec.md
 // Local values from apps/web/.env.local and supabase/seed.sql.
@@ -135,7 +135,7 @@ async function connect(page: Page): Promise<string> {
 }
 
 test('owner connects, chooses a warden who connects, then stops both', async ({ browser }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const owner = await newPhone(browser, 'owner');
   const warden = await newPhone(browser, 'warden');
   const ownerNumber = `9198${digits(8)}`;
@@ -280,7 +280,7 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   // Meta refuses the owner's number: the alert shows on their home page instead.
   const alert = localSql(
     `update wa_messages set send_status = 'queued', stuck = true, error = '131026', next_try_at = now() + interval '1 day'
-     where kind = 'alert' and wa_id = '${ownerNumber}' and template = 'dd_payment_waiting' returning about_id`,
+     where kind = 'alert' and wa_id = '${ownerNumber}' and template = 'cash_approval' returning about_id`,
   ).split('\n')[0]!;
   expect(alert).toMatch(/^[0-9a-f-]{36}$/);
   await owner.goto('/owner');
@@ -473,6 +473,99 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
     .click();
   await expect(warden.getByRole('dialog').getByText(/^Rent due ₹/)).toBeVisible();
   await noHorizontalScroll(warden);
+  await openWhatsApp(warden, '/warden');
+  await openWhatsApp(owner, '/owner');
+
+  // The automatic messages: who gets them, and what their buttons do.
+  const [tenant, residentNumber] = localSql(`select x.id, substr(x.phone, 2) from tenants x
+    join tenancies t on t.tenant_id = x.id where t.id = '${tenancy}'`).split('|') as [
+    string,
+    string,
+  ];
+  localSql(`insert into wa_residents (tenant_id, org_id) select id, org_id from tenants where id = '${tenant}'
+    on conflict (tenant_id) do update set agreed_at = now(), stopped_at = null`);
+  const visitor = await newPhone(browser);
+  try {
+    const queued = (template: string, about: string) =>
+      localSql(`select count(*) from wa_messages where kind = 'alert' and template = '${template}'
+        and about_id = '${about}'`);
+    /** A fresh code for that message's View button. */
+    const code = (template: string, about: string) =>
+      localSql(`select wa_new_code(id) from wa_messages where kind = 'alert'
+        and template = '${template}' and about_id = '${about}' order by seq desc limit 1`);
+    const say = `Fan ${digits(6)}`;
+    localSql(
+      `begin; ${asOwner} select staff_raise_complaint('${tenancy}', 'plumbing', '${say}'); commit;`,
+    );
+    const fan = localSql(`select id from complaints where note = '${say}'`);
+    const state = () => localSql(`select status, reopened from complaints where id = '${fan}'`);
+    expect(queued('complaint_new', fan)).toBe('1');
+
+    // Mark fixed is one tap; then the resident is asked, and says it isn't.
+    const mark = `mark:${fan}@${KORAMANGALA}`;
+    expect(await askWa(warden, wardenNumber, mark, true)).toContain(`Marked fixed: “${say}”`);
+    expect(await askWa(warden, wardenNumber, mark, true)).toContain('Already saved at');
+    expect(queued('complaint_fixed', fan)).toBe('1');
+    await waMessage(visitor, residentNumber, `notfixed:${fan}@${KORAMANGALA}`, { tap: true });
+    await expect.poll(state, { timeout: 15_000 }).toBe('open|1');
+    expect(queued('complaint_new', fan)).toBe('2');
+
+    // Typing gets a resident nothing but the link to their page, and isn't kept.
+    // (Once a day, so forget an earlier run's.)
+    localSql(`update wa_messages set created_at = now() - interval '2 days'
+      where tenancy_id = '${tenancy}' and kind = 'reply'`);
+    const typed = `wamid.e2e${digits(12)}`;
+    await waMessage(visitor, residentNumber, 'rent due', { id: typed });
+    await expect
+      .poll(
+        () =>
+          localSql(`select m.work_status, m.matched_as, m.body is null, r.body is null, r.send_status
+            from wa_messages m join wa_messages r on r.reply_to = m.id where m.wa_message_id = '${typed}'`),
+        { timeout: 15_000 },
+      )
+      .toBe('done|resident|t|t|sent');
+
+    // The warden's View button: only for them, and only signed in.
+    const view = `/w/${code('complaint_new', fan)}`;
+    await visitor.goto(view);
+    await expect(visitor.getByRole('heading', { name: 'Sign in to see this' })).toBeVisible();
+    await noHorizontalScroll(visitor);
+    await owner.goto(view);
+    await expect(
+      owner.getByRole('heading', { name: 'This was sent to someone else' }),
+    ).toBeVisible();
+    await warden.goto(view);
+    await expect(warden.getByRole('dialog').getByText(say)).toBeVisible();
+    await noHorizontalScroll(warden);
+
+    // Signing in from the button lands on the complaint, and the page works from there.
+    await sendAndEnterCode(visitor, WARDEN, 'Sign in');
+    await expect(visitor).toHaveURL(new RegExp(`/warden/complaints\\?open=${fan}$`));
+    await visitor.getByRole('dialog').getByRole('button', { name: 'Mark fixed' }).click();
+    await expect(visitor.getByText(/^The resident via WhatsApp, /)).toBeVisible();
+    await visitor.getByLabel('What was done?').fill('New motor');
+    await visitor.getByRole('dialog').getByRole('button', { name: 'Mark fixed' }).click();
+    await expect.poll(state).toBe('fixed|1');
+    await visitor.context().clearCookies();
+
+    // The resident's opens their receipt without signing in.
+    const paid = localSql(
+      `begin; ${asOwner} select record_payment('${tenancy}', 12300, 'cash', null, today_ist()); commit;`,
+    )
+      .match(/[0-9a-f]{8}-[0-9a-f-]{27}/g)!
+      .at(-1)!;
+    expect(queued('payment_approved', paid)).toBe('1');
+    await visitor.goto(`/w/${code('payment_approved', paid)}`);
+    await expect(visitor.getByText(/R-\d{4}/).first()).toBeVisible();
+    await noHorizontalScroll(visitor);
+    await visitor.goto(`/w/${'A'.repeat(32)}`);
+    await expect(
+      visitor.getByRole('heading', { name: 'This link has stopped working' }),
+    ).toBeVisible();
+    await noHorizontalScroll(visitor);
+  } finally {
+    localSql(`delete from wa_residents where tenant_id = '${tenant}'`);
+  }
   await openWhatsApp(warden, '/warden');
   await openWhatsApp(owner, '/owner');
 

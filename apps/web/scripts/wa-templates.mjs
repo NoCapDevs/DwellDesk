@@ -2,20 +2,31 @@
 //   node scripts/wa-templates.mjs https://<site>            shows what would be sent
 //   node scripts/wa-templates.mjs https://<site> --submit   sends it
 // Needs WA_BUSINESS_ACCOUNT_ID and WA_ACCESS_TOKEN in the environment for --submit.
-import { BUTTON_TEXT, TEMPLATE_LANGUAGE, TEMPLATES } from '../lib/wa/templates.ts';
+import { TEMPLATE_LANGUAGE, TEMPLATES, VIEW_PATH } from '../lib/wa/templates.ts';
 
 const [site, flag] = process.argv.slice(2);
 if (!site?.startsWith('https://')) {
-  console.error('Give the web address the button opens, e.g. https://dwell-desk.vercel.app');
+  console.error('Give the web address the View buttons open, e.g. https://dwell-desk.vercel.app');
   process.exit(1);
 }
+// The end of the address is filled in for each message, so Meta wants a sample.
+const view = new URL(VIEW_PATH, site).href;
+const button = ({ kind, text }) =>
+  kind === 'view'
+    ? {
+        type: 'URL',
+        text,
+        url: `${view}{{1}}`,
+        example: [`${view}aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bC1eF`],
+      }
+    : { type: 'QUICK_REPLY', text };
 const payloads = Object.entries(TEMPLATES).map(([name, t]) => ({
   name,
   language: TEMPLATE_LANGUAGE,
   category: 'UTILITY',
   components: [
     { type: 'BODY', text: t.body, example: { body_text: [t.example] } },
-    { type: 'BUTTONS', buttons: [{ type: 'URL', text: BUTTON_TEXT, url: site }] },
+    { type: 'BUTTONS', buttons: t.buttons.map(button) },
   ],
 }));
 

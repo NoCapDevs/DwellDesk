@@ -1,5 +1,6 @@
 import type { Reply } from '@dwelldesk/assistant';
-import { renderTemplate, TEMPLATE_LANGUAGE, type TemplateName } from './templates';
+import type { AlertMessage } from './alerts';
+import { renderTemplate, TEMPLATE_LANGUAGE, TEMPLATES } from './templates';
 
 export interface SendResult {
   ok: boolean;
@@ -24,8 +25,7 @@ export interface WaSender {
   send(to: string, reply: Reply, ref: string, signal?: AbortSignal): Promise<SendResult>;
   sendTemplate(
     to: string,
-    template: TemplateName,
-    values: readonly string[],
+    message: AlertMessage,
     ref: string,
     signal?: AbortSignal,
   ): Promise<SendResult>;
@@ -51,8 +51,9 @@ const logSender: WaSender = {
     );
     return Promise.resolve({ ok: true, id: null });
   },
-  sendTemplate(_to, template, values) {
-    console.info(`[wa] alert (log mode): ${renderTemplate(template, values)}`);
+  sendTemplate(_to, { template, values }) {
+    const tap = TEMPLATES[template].buttons.map((b) => `[${b.text}]`);
+    console.info(`[wa] alert (log mode): ${[renderTemplate(template, values), ...tap].join('\n')}`);
     return Promise.resolve({ ok: true, id: null });
   },
 };
@@ -107,6 +108,12 @@ function content({ text, buttons, list }: Reply): object {
   return { type: 'text', text: { preview_url: false, body: text.slice(0, 4096) } };
 }
 
+/** A template's button: the id a tap sends back, or the end of the address it opens. */
+const templateButton = (template: AlertMessage['template'], value: string, i: number) =>
+  TEMPLATES[template].buttons[i]?.kind === 'view'
+    ? { sub_type: 'url', parameters: [{ type: 'text', text: value }] }
+    : { sub_type: 'quick_reply', parameters: [{ type: 'payload', payload: value }] };
+
 function graphSender(phoneNumberId: string, token: string, version: string): WaSender {
   async function post(message: object, ref: string, signal?: AbortSignal): Promise<SendResult> {
     let res: Response;
@@ -141,7 +148,7 @@ function graphSender(phoneNumberId: string, token: string, version: string): WaS
   return {
     name: 'graph',
     send: (to, reply, ref, signal) => post({ to, ...content(reply) }, ref, signal),
-    sendTemplate: (to, template, values, ref, signal) =>
+    sendTemplate: (to, { template, values, buttons }, ref, signal) =>
       post(
         {
           to,
@@ -151,6 +158,11 @@ function graphSender(phoneNumberId: string, token: string, version: string): WaS
             language: { code: TEMPLATE_LANGUAGE },
             components: [
               { type: 'body', parameters: values.map((text) => ({ type: 'text', text })) },
+              ...buttons.map((value, i) => ({
+                type: 'button',
+                index: String(i),
+                ...templateButton(template, value, i),
+              })),
             ],
           },
         },

@@ -7,8 +7,9 @@ const alert = (id: string) => ({
   id,
   attempt: 1,
   to: '919800000001',
-  template: 'dd_payment_waiting',
-  params: { pg: 'Sunrise', name: 'Asha', amount: 100_000 },
+  template: 'payment_approved',
+  params: { pg: 'Sunrise', name: 'Asha Rao', room: '204', amount: 100_000 },
+  ...{ about: 'x', pg_id: 'p', code: 'c0de' },
 });
 
 /** Hands out one batch per claim. */
@@ -43,8 +44,7 @@ describe('dispatchAlerts', () => {
     expect(t.sendTemplate.mock.calls[0]).toEqual(
       expect.arrayContaining([
         '919800000001',
-        'dd_payment_waiting',
-        ['Sunrise', '₹1,000', 'Asha'],
+        { template: 'payment_approved', values: ['Asha', '₹1,000', 'Sunrise'], buttons: ['c0de'] },
         'a',
       ]),
     );

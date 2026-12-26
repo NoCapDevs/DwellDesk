@@ -108,13 +108,14 @@ export async function verifyCode(_prev: LoginState, form: FormData): Promise<Log
 
   // Creating an owner account goes on to the details form, or to "you already have an
   // account". Otherwise the account decides where to land (/ routes it).
-  // Residents signing in from their PG's link go straight back to it.
+  // Someone signing in from a link we sent goes straight back to it.
   const next = form.get('next');
   if (typeof next === 'string' && RESIDENTS_NEXT.test(next)) redirect(next);
   redirect(form.get('intent') === 'owner' ? '/welcome?as=owner' : '/');
 }
 
-const RESIDENTS_NEXT = /^\/[rj]\/[A-Za-z0-9_-]{43}(\?step=form)?$/;
+const RESIDENTS_NEXT =
+  /^\/([rj]\/[A-Za-z0-9_-]{43}(\?step=form)?|w\?why=signed_in&code=[A-Za-z0-9_-]{32})$/;
 
 export async function signOut(form?: FormData): Promise<void> {
   const supabase = await createClient();

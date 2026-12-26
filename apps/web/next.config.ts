@@ -18,8 +18,8 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Tenant links carry a secret token: never cache, never index.
-        source: '/(t|j)/:token*',
+        // Residents' links and WhatsApp buttons carry a secret code: never cache, never index.
+        source: '/(t|j|w)/:token*',
         headers: [
           { key: 'Cache-Control', value: 'private, no-store' },
           { key: 'X-Robots-Tag', value: 'noindex, nofollow' },

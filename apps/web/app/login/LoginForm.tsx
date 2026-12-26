@@ -29,7 +29,7 @@ export function LoginForm({
   next,
 }: {
   intent: 'signin' | 'owner';
-  /** Where to go after the code: only a residents' link. */
+  /** Where to go after the code: only a residents' link or a WhatsApp button's. */
   next?: string;
 }) {
   const [sendState, sendAction, sending] = useActionState<LoginState, FormData>(sendCode, null);

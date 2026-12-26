@@ -120,7 +120,7 @@ export default async function WardenCashPage() {
           <Card className="p-3">
             <ul className="space-y-2">
               {entries.map((e) => (
-                <li key={e.id} className="flex items-center justify-between gap-2">
+                <li key={e.id} id={`p-${e.id}`} className="flex items-center justify-between gap-2">
                   <span className="min-w-0">
                     <span className="block truncate text-base font-semibold">
                       {names.get(e.tenancy_id) ?? 'Resident'}

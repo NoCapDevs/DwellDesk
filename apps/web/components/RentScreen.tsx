@@ -287,7 +287,7 @@ function PendingCard({ payment: p, action }: { payment: RentPayment; action: Act
   useDone(state);
   const fe = fieldsOf(state);
   return (
-    <Card className="space-y-3 p-3">
+    <Card id={`p-${p.id}`} className="space-y-3 p-3">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-base font-semibold">{p.tenantName}</p>

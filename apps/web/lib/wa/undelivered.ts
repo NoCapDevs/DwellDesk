@@ -1,6 +1,4 @@
 import { z } from 'zod';
-import { formatDate, localDate } from '@dwelldesk/core';
-import { categoryLabel } from '@/lib/complaint-categories';
 import type { Supabase } from '@/lib/supabase/server';
 
 const row = z.object({
@@ -9,9 +7,8 @@ const row = z.object({
   about_id: z.string(),
   params: z.object({
     name: z.string().nullish(),
+    room: z.string().nullish(),
     count: z.number().optional(),
-    date: z.iso.date().optional(),
-    category: z.string().optional(),
   }),
   reason: z.enum(['number', 'phone', 'trying']),
 });
@@ -33,28 +30,28 @@ const REASON = {
 /** What to show for one alert. No amounts: wardens see this too. */
 export function undeliveredAlert(a: UndeliveredRow, role: 'owner' | 'warden'): UndeliveredAlert {
   const who = a.params.name ?? 'a resident';
+  const complaint = `/${role}/complaints?open=${a.about_id}`;
   const [title, href] = ((): [string, string] => {
     switch (a.template) {
-      case 'dd_payment_waiting':
-        return [`Payment from ${who} to check`, '/owner/rent'];
-      case 'dd_cash_handover': {
-        const n = a.params.count ?? 0;
-        return [
-          `Cash handover to check: ${n} ${n === 1 ? 'payment' : 'payments'}`,
-          '/owner/rent#handovers',
-        ];
+      case 'cash_approval': {
+        const n = a.params.count;
+        return n
+          ? [
+              `Cash handover to check: ${n} ${n === 1 ? 'resident' : 'residents'}`,
+              '/owner/rent#handovers',
+            ]
+          : [`Payment from ${who} to check`, `/owner/rent#p-${a.about_id}`];
       }
-      case 'dd_rate_waiting':
-        return [`Rent to approve for ${who}`, '/owner/approvals'];
-      case 'dd_notice_waiting': {
-        const on = a.params.date ? ` on ${formatDate(localDate(a.params.date), true)}` : '';
-        return [`${who} wants to leave${on}`, `/owner/beds/move-out/${a.about_id}`];
-      }
-      case 'dd_complaint_new':
-        return [
-          `New complaint from ${who}: ${categoryLabel(a.params.category ?? 'other')}`,
-          `/${role}/complaints`,
-        ];
+      case 'proof_approval':
+        return [`Payment from ${who} to check`, `/owner/rent#p-${a.about_id}`];
+      case 'new_tenant':
+        return [`New resident to approve: ${who}`, '/owner/approvals'];
+      case 'complaint_new':
+        return [`New complaint from ${who}`, complaint];
+      case 'complaint_late':
+        return [`Complaint from ${who} open for 48 hours`, complaint];
+      case 'cash_sent_back':
+        return [`Payment from ${who} was sent back`, `/warden/cash#p-${a.about_id}`];
       default:
         return ['Something needs you', `/${role}`];
     }
