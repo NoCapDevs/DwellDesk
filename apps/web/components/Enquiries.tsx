@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useMemo, useState } from 'react';
-import { encodeQr, formatDate, localDate, qrSvgPath, type LocalDate } from '@dwelldesk/core';
+import { useActionState, useEffect, useState } from 'react';
+import { formatDate, localDate, type LocalDate } from '@dwelldesk/core';
 import { Card, PrimaryButton, SecondaryButton, StatusPill, useToast } from '@dwelldesk/ui';
 import { ActionForm } from '@/components/ActionForm';
 import { FormError } from '@/components/fields';
+import { QrSvg } from '@/components/QrSvg';
 import type { ActionResult } from '@/lib/action';
 import {
   STATUS_LABEL,
@@ -229,22 +230,10 @@ function EnquiryCard({
 export function DeskQr({ token, pgName }: { token: string; pgName: string }) {
   const [url, setUrl] = useState('');
   useEffect(() => setUrl(`${window.location.origin}/e/${token}`), [token]);
-  const code = useMemo(() => (url ? encodeQr(url) : null), [url]);
   const toast = useToast();
   const share = `Rooms and rent at ${pgName}. See free beds and ask for a visit: ${url}`;
 
-  const qr = code && (
-    <svg
-      viewBox={`0 0 ${code.size + 8} ${code.size + 8}`}
-      role="img"
-      aria-label={`QR code for ${url}`}
-      shapeRendering="crispEdges"
-      className="h-full w-full"
-    >
-      <rect width="100%" height="100%" fill="#fff" />
-      <path d={qrSvgPath(code)} fill="#16181D" />
-    </svg>
-  );
+  const qr = url && <QrSvg text={url} label={`QR code for ${url}`} />;
 
   return (
     <>

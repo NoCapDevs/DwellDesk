@@ -18,6 +18,7 @@ export async function WhatsAppScreen({ ctx }: { ctx: StaffContext }) {
       </div>
       <WhatsAppLink
         view={view}
+        pgId={current.id}
         pgName={current.name}
         business={businessNumber()}
         start={startWaLink}

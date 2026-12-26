@@ -13,6 +13,8 @@ import { loadRateDecisions } from '@/lib/rate-decisions';
 import { loadWaitingHandovers } from '@/lib/handovers';
 import { loadPgWardens, OwnerWardens } from '@/components/OwnerWardens';
 import { ResidentsWeekCard } from '@/components/ResidentsWeekCard';
+import { askToConnect } from '@/lib/wa/links';
+import { ConnectWhatsAppCard } from '@/components/ConnectWhatsAppCard';
 import { loadUndeliveredAlerts } from '@/lib/wa/undelivered';
 import { UndeliveredAlerts } from '@/components/UndeliveredAlerts';
 import { createClient } from '@/lib/supabase/server';
@@ -171,8 +173,8 @@ export default async function OwnerHome() {
       .eq('status', 'pending'),
     supabase.rpc('id_deletion_due', { p_property_id: ctx.current.id }),
   ]);
-  const [week, rates, { count: newEnquiries }, handovers, wardens, undelivered] = await Promise.all(
-    [
+  const [week, rates, { count: newEnquiries }, handovers, wardens, undelivered, askWhatsApp] =
+    await Promise.all([
       loadResidentsWeek(supabase, ctx.current.id),
       loadRateDecisions(supabase, ctx.current.id),
       supabase
@@ -183,8 +185,8 @@ export default async function OwnerHome() {
       loadWaitingHandovers(supabase, ctx.current.id),
       loadPgWardens(supabase, ctx.orgId, ctx.current.id),
       loadUndeliveredAlerts(supabase, ctx.current.id, 'owner'),
-    ],
-  );
+      askToConnect(supabase, ctx.current.id),
+    ]);
   const { rooms, beds } = countBeds(floors);
   const counts = countBoard(board);
   // Opening beds (1.10): a last day is set and nobody is booked after.
@@ -355,6 +357,7 @@ export default async function OwnerHome() {
       </div>
 
       <UndeliveredAlerts alerts={undelivered} />
+      {askWhatsApp && <ConnectWhatsAppCard href="/owner/whatsapp" pgName={ctx.current.name} />}
 
       {week && !week.locked && (
         <ResidentsWeekCard week={week} pgName={ctx.current.name} href="/owner/residents" />

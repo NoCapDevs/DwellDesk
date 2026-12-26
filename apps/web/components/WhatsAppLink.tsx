@@ -1,9 +1,12 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState, useTransition } from 'react';
 import { Card, PrimaryButton, SecondaryButton, StatusPill } from '@dwelldesk/ui';
 import type { ActionResult } from '@/lib/action';
-import type { WaLinks } from '@/lib/wa/links';
+import { QrSvg } from '@/components/QrSvg';
+import type { LinkCode, WaLinks } from '@/lib/wa/links';
+import { watchLink } from '@/lib/wa/watch-link';
 
 const time = (iso: string) =>
   new Intl.DateTimeFormat('en-IN', {
@@ -15,6 +18,7 @@ const time = (iso: string) =>
 /** Connect WhatsApp (roadmap 1.23): link this person's number with a 10-minute code. */
 export function WhatsAppLink({
   view,
+  pgId,
   pgName,
   business,
   start,
@@ -22,16 +26,37 @@ export function WhatsAppLink({
   choose,
 }: {
   view: WaLinks;
+  pgId: string;
   pgName: string;
   business: string | null;
-  start: () => Promise<ActionResult<{ code: string; expiresAt: string }>>;
+  start: () => Promise<ActionResult<LinkCode>>;
   unlink: () => Promise<ActionResult>;
   choose: (userId: string | null) => Promise<ActionResult>;
 }) {
-  const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null);
+  const router = useRouter();
+  const [code, setCode] = useState<(LinkCode & { until: number }) | null>(null);
+  const [expired, setExpired] = useState(false);
   const [error, setError] = useState('');
   const [wardenError, setWardenError] = useState('');
   const [pending, startTransition] = useTransition();
+
+  // The page changes to Connected by itself.
+  const linked = view.mine !== null;
+  useEffect(() => {
+    if (!code || linked) return;
+    return watchLink({
+      expiresAt: code.until,
+      check: async () => {
+        const res = await fetch(`/api/wa/link?pg=${pgId}`, { cache: 'no-store' });
+        return res.ok && ((await res.json()) as { connected: boolean }).connected;
+      },
+      onConnected: () => router.refresh(),
+      onExpired: () => {
+        setCode(null);
+        setExpired(true);
+      },
+    });
+  }, [code, linked, pgId, router]);
 
   if (!view.enabled) {
     return (
@@ -50,8 +75,13 @@ export function WhatsAppLink({
     startTransition(async () => {
       setError('');
       const r = await start();
-      if (r.ok) setCode(r.data);
-      else setError(r.error.message);
+      if (r.ok) {
+        setCode({ ...r.data, until: Date.now() + r.data.msLeft });
+        setExpired(false);
+      } else {
+        setError(r.error.message);
+        router.refresh(); // it may have connected meanwhile
+      }
     });
   const remove = () =>
     startTransition(async () => {
@@ -68,6 +98,7 @@ export function WhatsAppLink({
     });
 
   const message = code ? `LINK ${code.code}` : '';
+  const waUrl = business ? `https://wa.me/${business}?text=${encodeURIComponent(message)}` : null;
 
   return (
     <div className="space-y-4">
@@ -75,11 +106,13 @@ export function WhatsAppLink({
         <Card className="space-y-3">
           <div className="flex items-center justify-between gap-3">
             <p className="text-lg font-bold">Your WhatsApp</p>
-            {mine ? (
-              <StatusPill tone="good">Connected</StatusPill>
-            ) : (
-              <StatusPill tone="neutral">Not connected</StatusPill>
-            )}
+            <span role="status">
+              {mine ? (
+                <StatusPill tone="good">Connected</StatusPill>
+              ) : (
+                <StatusPill tone="neutral">Not connected</StatusPill>
+              )}
+            </span>
           </div>
           {mine ? (
             <>
@@ -115,9 +148,9 @@ export function WhatsAppLink({
               >
                 {message}
               </p>
-              {business ? (
+              {waUrl ? (
                 <a
-                  href={`https://wa.me/${business}?text=${encodeURIComponent(message)}`}
+                  href={waUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="flex min-h-12 items-center justify-center rounded-md bg-primary px-4 text-base font-semibold text-white"
@@ -127,19 +160,38 @@ export function WhatsAppLink({
               ) : (
                 <p className="text-sm text-ink-muted">Send it to the DwellDesk WhatsApp number.</p>
               )}
-              <p className="text-sm text-ink-muted">Then reload this page. Didn’t work?</p>
+              {waUrl && (
+                <div className="hidden items-center gap-4 md:flex">
+                  <div className="h-40 w-40 shrink-0 rounded-lg border border-line bg-white">
+                    <QrSvg text={waUrl} label="QR code that opens WhatsApp with your code" />
+                  </div>
+                  <p className="text-base">
+                    Or scan this with your phone’s camera. WhatsApp opens with the message typed;
+                    just send it.
+                  </p>
+                </div>
+              )}
+              <p className="text-sm text-ink-muted">
+                This page changes to Connected by itself, a few seconds after you send it. Didn’t
+                work?
+              </p>
               <SecondaryButton type="button" disabled={pending} onClick={newCode}>
                 Make a new code
               </SecondaryButton>
             </>
           ) : (
             <>
+              {expired && (
+                <p role="alert" className="text-base font-semibold">
+                  That code has expired. Make a new one.
+                </p>
+              )}
               <p className="text-base">
-                Get a WhatsApp message when something at {pgName} needs you. By connecting, you
-                agree to get these alerts; send STOP any time to turn them off.
+                Get a WhatsApp message when something at {pgName} needs you, between 9 am and 8 pm.
+                By connecting, you agree to get these alerts; send STOP any time to turn them off.
               </p>
               <PrimaryButton type="button" disabled={pending} onClick={newCode}>
-                {pending ? 'Making a code…' : 'Connect WhatsApp'}
+                {pending ? 'Making a code…' : expired ? 'Make a new code' : 'Connect WhatsApp'}
               </PrimaryButton>
             </>
           )}

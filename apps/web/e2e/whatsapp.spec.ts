@@ -134,17 +134,43 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   if (await stop.isVisible()) await stop.click();
   await expect(slot.getByRole('button', { name: 'Choose this warden' })).toBeVisible();
   await noHorizontalScroll(owner);
+
+  // The home page asks people who never connected; "Not now" hides it, also after a reload.
+  localSql('update wa_identities set disconnected_at = null');
+  const ask = (page: Page) => page.getByRole('region', { name: 'Connect your WhatsApp' });
+  await owner.goto('/owner');
+  await expect(ask(owner)).toBeVisible();
+  await noHorizontalScroll(owner);
+  await ask(owner).getByRole('button', { name: 'Not now' }).click();
+  await expect(ask(owner)).toHaveCount(0);
+  await owner.reload();
+  await expect(owner.getByRole('heading', { name: 'Today' })).toBeVisible();
+  await expect(ask(owner)).toHaveCount(0);
+
+  // An old code says so and offers a new one. The QR code is for computers.
+  const late = await owner.context().newPage();
+  await late.clock.install();
+  await openWhatsApp(late, '/owner');
+  await connect(late);
+  const qr = late.getByRole('img', { name: 'QR code that opens WhatsApp with your code' });
+  await expect(qr).toBeHidden();
+  await late.setViewportSize({ width: 1280, height: 800 });
+  await expect(qr).toBeVisible();
+  await late.clock.fastForward('10:01');
+  await expect(late.getByText('That code has expired. Make a new one.')).toBeVisible();
+  await expect(late.getByRole('button', { name: 'Make a new code' })).toBeVisible();
+  await late.close();
+
+  await openWhatsApp(owner, '/owner');
   const ownerCode = await connect(owner);
   const id = `wamid.e2e${digits(12)}`;
   expect((await waMessage(owner, ownerNumber, ownerCode, { id })).status()).toBe(200);
   expect((await waMessage(owner, ownerNumber, ownerCode, { id })).status()).toBe(200); // Meta retry
   const mine = owner.getByRole('group', { name: 'Your WhatsApp' });
-  await expect(async () => {
-    await owner.reload();
-    await expect(mine.getByText(`Number ending ${ownerNumber.slice(-3)}`)).toBeVisible({
-      timeout: 1000,
-    });
-  }).toPass({ timeout: 15_000 });
+  // No reload: the page notices by itself.
+  await expect(mine.getByText(`Number ending ${ownerNumber.slice(-3)}`)).toBeVisible({
+    timeout: 15_000,
+  });
 
   // STOP and START turn the alerts off and on.
   for (const [word, shown] of [
@@ -204,9 +230,18 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   await slot.getByRole('button', { name: 'Choose this warden' }).click();
   await expect(slot.getByText('Waiting for them to connect their phone.')).toBeVisible();
   await noHorizontalScroll(owner);
-  await warden.reload();
+  // Their home page tells them they were chosen.
+  await warden.goto('/warden');
+  await noHorizontalScroll(warden);
+  await ask(warden).getByRole('link', { name: 'Connect' }).click();
   const wardenCode = await connect(warden);
   expect((await waMessage(warden, wardenNumber, wardenCode)).status()).toBe(200);
+  await expect(wardenMine.getByText(`Number ending ${wardenNumber.slice(-3)}`)).toBeVisible({
+    timeout: 15_000,
+  });
+  await warden.goto('/warden');
+  await expect(warden.getByRole('heading', { name: 'Today' })).toBeVisible();
+  await expect(ask(warden)).toHaveCount(0);
   await expect(async () => {
     await owner.reload();
     await expect(slot.getByText(`Number ending ${wardenNumber.slice(-3)}`)).toBeVisible({
@@ -219,7 +254,7 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   await expect(slot.getByRole('button', { name: 'Choose this warden' })).toBeVisible();
   await mine.getByRole('button', { name: 'Unlink my number' }).click();
   await expect(mine.getByText('Not connected')).toBeVisible();
-  await warden.reload();
+  await openWhatsApp(warden, '/warden');
   await expect(wardenMine.getByText(/The owner hasn’t chosen you/)).toBeVisible();
   await startUnlinked(warden);
   await noHorizontalScroll(owner);

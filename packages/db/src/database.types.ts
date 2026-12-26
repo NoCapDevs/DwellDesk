@@ -2577,6 +2577,7 @@ export type Database = {
           alerts_since: string;
           consent_at: string;
           created_at: string;
+          disconnected_at: string | null;
           id: string;
           linked_at: string | null;
           user_id: string;
@@ -2589,6 +2590,7 @@ export type Database = {
           alerts_since?: string;
           consent_at: string;
           created_at?: string;
+          disconnected_at?: string | null;
           id?: string;
           linked_at?: string | null;
           user_id: string;
@@ -2600,6 +2602,7 @@ export type Database = {
           alerts_since?: string;
           consent_at?: string;
           created_at?: string;
+          disconnected_at?: string | null;
           id?: string;
           linked_at?: string | null;
           user_id?: string;
@@ -3554,6 +3557,7 @@ export type Database = {
         Returns: string;
       };
       wa_key_ok: { Args: { p_key: string }; Returns: boolean };
+      wa_link_status: { Args: { p_property_id: string }; Returns: Json };
       wa_open_hours: { Args: { p_at: string }; Returns: boolean };
       wa_purge_old_text: { Args: Record<PropertyKey, never>; Returns: number };
       wa_queue_alert: {

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { fail, fromDb, ok, type ActionResult } from '@/lib/action';
 import { getSession, homeFor } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
+import type { LinkCode } from '@/lib/wa/links';
 
 async function staff() {
   const session = await getSession();
@@ -12,7 +13,7 @@ async function staff() {
 }
 
 /** A fresh 6-digit code for linking this person's WhatsApp to the current PG. */
-export async function startWaLink(): Promise<ActionResult<{ code: string; expiresAt: string }>> {
+export async function startWaLink(): Promise<ActionResult<LinkCode>> {
   const ctx = await staff();
   if (!ctx?.current) return fail('forbidden', 'Sign in again.');
   const { data, error } = await (
@@ -21,7 +22,11 @@ export async function startWaLink(): Promise<ActionResult<{ code: string; expire
   if (error) return fromDb(error);
   const d = data as { code: string; expires_at: string };
   revalidatePath(`${homeFor(ctx.role)}/whatsapp`);
-  return ok({ code: d.code, expiresAt: d.expires_at });
+  return ok({
+    code: d.code,
+    expiresAt: d.expires_at,
+    msLeft: Date.parse(d.expires_at) - Date.now(),
+  });
 }
 
 /** Disconnects this person's own phone, for all their PGs. */

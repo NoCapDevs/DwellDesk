@@ -1,6 +1,7 @@
 # WhatsApp assistant, task 4: connecting a phone
 
-**Status: waiting for the owner's approval. No code written.**
+**Status: approved and built, 26 Dec 2026** (`supabase/migrations/20261226000005_whatsapp_linking.sql`).
+Still open: the test with three owners, which needs the Meta test number.
 Plan: [`docs/specs/dwelldesk-whatsapp-assistant.md`](../dwelldesk-whatsapp-assistant.md), task 4 and
 "Linking a number".
 
@@ -62,6 +63,13 @@ No new tables.
 - With people, once the Meta test number works: three owners who haven't seen the page connect
   without help. Each should take under a minute. This is the plan's "done when", and only a real
   phone can show it.
+
+## Settled while building
+
+- The 10 minutes are counted from the server's clock, so a phone with the wrong time still works.
+- When the code expires there is one last check, so a message sent in the final seconds counts.
+- Someone whose number was taken over by another person is asked to connect again; that wasn't
+  their choice.
 
 ## Not in task 4
 

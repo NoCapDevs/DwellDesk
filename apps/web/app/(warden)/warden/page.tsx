@@ -7,6 +7,8 @@ import { businessToday, loadBoard } from '@/lib/bed-board';
 import { requireWarden } from '@/lib/session';
 import { loadResidentsWeek } from '@/lib/residents-week';
 import { ResidentsWeekCard } from '@/components/ResidentsWeekCard';
+import { askToConnect } from '@/lib/wa/links';
+import { ConnectWhatsAppCard } from '@/components/ConnectWhatsAppCard';
 import { loadUndeliveredAlerts } from '@/lib/wa/undelivered';
 import { UndeliveredAlerts } from '@/components/UndeliveredAlerts';
 import { createClient } from '@/lib/supabase/server';
@@ -97,9 +99,10 @@ export default async function WardenHome() {
     });
   }
 
-  const [residentsWeek, undelivered] = await Promise.all([
+  const [residentsWeek, undelivered, askWhatsApp] = await Promise.all([
     loadResidentsWeek(supabase, ctx.current.id),
     loadUndeliveredAlerts(supabase, ctx.current.id, 'warden'),
+    askToConnect(supabase, ctx.current.id),
   ]);
   return (
     <div className="space-y-4">
@@ -110,6 +113,7 @@ export default async function WardenHome() {
         </p>
       </div>
       <UndeliveredAlerts alerts={undelivered} />
+      {askWhatsApp && <ConnectWhatsAppCard href="/warden/whatsapp" pgName={ctx.current.name} />}
       {residentsWeek && !residentsWeek.locked && (
         <ResidentsWeekCard
           week={residentsWeek}
