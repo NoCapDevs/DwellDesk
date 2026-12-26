@@ -18,13 +18,20 @@ A small PG sees exactly today's figures.
 
 ## What goes wrong today
 
+Three faults, each from reading a long list in one go.
+
 **1. Lists stop at 1,000 rows.** Supabase sends at most 1,000 rows for one request and doesn't say that there are
 more. A PG of 100 beds gets there in about 10 months.
 
 **2. Rent and home stop opening. Found today.** The website puts the id of every resident the PG ever had into one web
-address, and an address that is too long is refused. On our computer that starts at 207 residents, those who left
-included. [Supabase names about 16 KB](https://supabase.com/docs/guides/troubleshooting/fixing-520-errors-in-the-database-rest-api-Ur5-B2)
-as the limit for hosted projects, so there it would be roughly 400. I haven't tried it on staging.
+address, and an address that is too long is refused. On our computer that starts at about 207 residents, those who
+left included. [Supabase names about 16 KB](https://supabase.com/docs/guides/troubleshooting/fixing-520-errors-in-the-database-rest-api-Ur5-B2)
+as the limit for hosted projects, so there it would be roughly 400. That is an estimate: I haven't tried it on staging.
+
+**3. A late fee can be charged twice.** "Create bills" looks up the late fees already charged in a list that also stops at
+1,000. For a PG with more of them, it can take one that was charged for a new one. The database refuses a second late
+fee for the same bill only on the same day, so on another day the resident is charged again. With a late fee per day this
+can come within months: every day the owner presses "Create bills" adds one for each late bill.
 
 A sample PG with 100 residents, 198 counting those who left, and 1,590 bills:
 
@@ -37,7 +44,8 @@ A sample PG with 100 residents, 198 counting those who left, and 1,590 bills:
 | Bills download | 1,000 rows | 1,590 |
 | Payments download | 1,000 rows | 1,565 |
 
-"Create bills" does no harm there: the database refuses a second bill for the same month.
+The 590 wrong bills do no harm if the owner presses "Create bills": the database refuses a second bill for the same
+month.
 
 ## Decisions to approve
 
@@ -109,7 +117,8 @@ Until the server has sent the page, on our computer (middle one of 7 tries):
 - Migration `20261227000001_long_lists.sql`: `rent_view(property)` and `rent_bills(property)` return `jsonb`, run with
   the caller's own row security, and are granted to `authenticated` only. `rent_view` also checks `auth_is_owner`,
   because a warden can read their own entries in `payments`. `wa_web_figures` calls it. No table and no existing figure
-  changes, so the old website keeps working on the new database.
+  changes, so the old website keeps working on the new database. Production then gets 19 files instead of 18, so the
+  rehearsal of task 14 is repeated with it.
 - `findDueBills` becomes a plain calculation on that answer, so unit tests can cover it without a database.
 - `everyRow` reads a table in the order of `id`, always after the last one, until a page is empty. It doesn't rely on the
   limit being 1,000.
@@ -121,10 +130,11 @@ Until the server has sent the page, on our computer (middle one of 7 tries):
   money, last month, someone who left. The same balances as today's views. Nothing for a warden, another owner or a
   signed-out visitor. The morning check finds no difference, and still finds a fault put in on purpose.
 - **Unit:** the helper with a server that cuts at 3 rows, and with rows added while reading. Bills already made and late
-  fees already added are never offered again.
-- **Browser, 390px:** a PG with over 1,000 bills, payments, lines and residents. Rent and home show amounts known in
-  advance, equal to `wa_web_figures`; `wa_figure_differences` gives `[]`; the oldest and newest bills of one resident
-  show; all three downloads have every row once.
+  fees already charged are never offered again, on a later day either.
+- **Browser, 390px:** a PG with over 1,000 bills, payments, lines, late fees and residents. Rent and home show amounts
+  known in advance, equal to `wa_web_figures`; `wa_figure_differences` gives `[]`; "Create bills" charges no late fee
+  that was charged on an earlier day; the oldest and newest bills of one resident show; all three downloads have every
+  row once.
 - Every existing test still passes.
 
 ## Not included, found on the way
