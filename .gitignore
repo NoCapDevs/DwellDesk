@@ -18,3 +18,7 @@ next-env.d.ts
 
 # Playwright saved sign-ins
 apps/web/e2e/.auth/
+
+# The load test (apps/web/scripts/load)
+load.log
+load-app.log

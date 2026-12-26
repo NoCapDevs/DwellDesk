@@ -2,8 +2,9 @@
 begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
+create extension if not exists dblink with schema extensions;
 set local search_path = public, extensions;
-select plan(56);
+select plan(63);
 
 -- Local leftovers would be claimed too.
 update public.wa_messages set send_status = 'failed' where kind = 'alert';
@@ -90,6 +91,17 @@ begin
   return v;
 end;
 $$;
+
+-- ---------- two workers at once ----------
+-- First: a claim keeps the lock until this test ends.
+select dblink_connect('other', format('host=%s port=5432 dbname=postgres user=postgres password=postgres', host(inet_server_addr())));
+select dblink_exec('other', 'begin');
+select x from dblink('other', $$ select pg_advisory_xact_lock(hashtext('wa_claim_alerts'))::text $$) t(x text);
+select is(public.wa_claim_alerts_if(true, 10), null, 'a second worker is told to come back, and holds nothing up');
+select is(public.wa_claim_emails_if(true, 5), null, 'the same for emails');
+select dblink_exec('other', 'rollback');
+select dblink_disconnect('other');
+select is(public.wa_claim_alerts_if(true, 10), '[]'::jsonb, 'a moment later it can');
 
 -- ---------- hours ----------
 select is(public.wa_open_hours(t::timestamptz), e, t) from (values
@@ -220,6 +232,18 @@ update public.wa_messages set created_at = now() - interval '91 days' where abou
 select public.wa_purge_old_text();
 select isnt((pg_temp.a(pg_temp.tn('f'))).params, '{}'::jsonb, 'the 90-day clean-up leaves an alert still being sent');
 select is((pg_temp.a(pg_temp.tn('x'))).params, '{}'::jsonb, 'and clears a finished one');
+
+-- ---------- a rent day: thousands waiting ----------
+alter table public.payments disable trigger payments_wa_alert;
+select set_config('t.w', pg_temp.pay('w')::text, true);
+select is(public.wa_find_missing_alerts(0), 0, 'a run ends when its time is up');
+select is(public.wa_find_missing_alerts(), 1, 'and the next one goes on');
+-- 350 in front of it that nobody needs any more.
+insert into public.wa_messages (direction, wa_id, org_id, property_id, identity_id, kind, template, params, send_status, next_try_at, dedupe_key, about_id, priority, created_at)
+  select 'out', '919700000499', pg_temp.o(), pg_temp.pg(), (pg_temp.a(pg_temp.tn('w'))).identity_id, 'alert', 'cash_approval', '{}', 'queued', now(), 'cash_approval:gone:' || n, gen_random_uuid(), 1, now() - interval '1 hour'
+  from generate_series(1, 350) n;
+select is(pg_temp.claim(), '[]'::jsonb, 'each claim checks only the front of the queue');
+select is(pg_temp.claim() -> 0 ->> 'about', current_setting('t.w'), 'and the next gets to what is behind it');
 
 select * from finish();
 rollback;

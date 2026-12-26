@@ -4,7 +4,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(61);
+select plan(63);
 
 -- Local leftovers would be claimed too.
 update public.wa_messages set work_status = 'done' where work_status is not null;
@@ -102,7 +102,7 @@ select is(pg_temp.tap('w', 'draft'), 'stale', 'a choice between two people can''
 select is(pg_temp.waiting(pg_temp.msg('w')), false, 'and isn''t a question yet');
 create function pg_temp.pick(p_tenancy uuid) returns jsonb language sql as $$
   select public.wa_ask_action(pg_temp.k(), pg_temp.msg('w', 'p1'), 'record_cash', jsonb_build_object('draft', pg_temp.tn('draft'), 'tenancy_id', p_tenancy)) $$;
-select pg_temp.owner();
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 select set_config('t.rahul2', public.add_tenant(pg_temp.bed('204-B'), 'Rahul Mehta', '+919800000803', null, '2026-09-01', 900000)::text, true);
 select pg_temp.as_admin();
 select set_config('t.q1', pg_temp.pick(pg_temp.tn('rahul')) ->> 'id', true);
@@ -142,7 +142,7 @@ select is(current_setting('t.r')::jsonb ->> 'status', 'handled', 'a second tap c
 select is((current_setting('t.r')::jsonb #> '{item,handled}') - 'at', '{"by":"Meera Shah","me":true,"channel":"whatsapp"}'::jsonb, 'and says who did it, and where');
 select is(pg_temp.decide(pg_temp.msg('o', 'p1'), 'payment', 'wa', 'back', 'amount') #>> '{item,state}', 'approved', 'an approved one can''t be sent back here');
 select is((select count(*) from public.receipts where payment_id = pg_temp.tn('wa')), 1::bigint, 'one receipt');
-select pg_temp.owner();
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 select public.decide_payment(pg_temp.tn('web'), true);
 select pg_temp.as_admin();
 select is(pg_temp.fields((select to_jsonb(p) from public.payments p where id = pg_temp.tn('wa')), 'p'),
@@ -174,7 +174,7 @@ select pg_temp.as_admin();
 select is((pg_temp.list(pg_temp.msg('o')) ->> 'count')::integer, 2, 'the UPI entry and the handover, not its two payments');
 select is(pg_temp.see(pg_temp.msg('o', 'p1'), 'handover', 'h') -> 'item' #- '{id}', jsonb_build_object('what', 'handover', 'state', 'waiting', 'by', 'Suresh Patil',
   'handed_on', public.today_ist(), 'count', 2, 'amount', 500000, 'rows', '[{"name":"Rahul Mehta","amount":300000},{"name":"Rahul Verma","amount":200000}]'::jsonb), 'who, how many and how much');
-select pg_temp.owner();
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 select public.decide_payment((select id from public.payments where handover_id = pg_temp.tn('h') and amount = 200000), false, 'Short');
 select pg_temp.as_admin();
 select is((pg_temp.decide(pg_temp.msg('o', 'p1'), 'handover', 'h', 'approve') #>> '{item,amount}')::bigint, 300000::bigint, 'approves only what still waits');
@@ -197,7 +197,7 @@ begin
   perform set_config('t.t' || n, v_t::text, true);
   perform pg_temp.owner();
 end; $$;
-select pg_temp.owner();
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 select pg_temp.joiner('301', 900000, 900000), pg_temp.joiner('302', 900000, 850000), pg_temp.joiner('303', 900000, 900000);
 select pg_temp.as_admin();
 select is((select count(*) from public.wa_messages where about_id in (pg_temp.tn('j301'), pg_temp.tn('j303'))), 2::bigint, 'the owner is told about each new resident, at the standard rent too');
@@ -222,7 +222,7 @@ select results_eq($$ select jsonb_array_length(l -> 'rows'), l -> 'more', (l ->>
   $$ values (9, 'true'::jsonb, 10), (1, 'false'::jsonb, 10), (0, 'false'::jsonb, 10) $$, 'nine to a page');
 
 -- ---------- complaint fixed ----------
-select pg_temp.owner();
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 select set_config('t.c1', public.staff_raise_complaint(pg_temp.tn('rahul'), 'plumbing', 'Geyser not working')::text, true);
 select set_config('t.c2', public.staff_raise_complaint(pg_temp.tn('rahul'), 'wifi', 'Slow')::text, true);
 select set_config('t.c3', public.staff_raise_complaint(pg_temp.tn('other'), 'wifi', 'Other PG')::text, true);
@@ -245,6 +245,16 @@ select is(pg_temp.fields((select to_jsonb(u) from public.complaint_updates u whe
           pg_temp.fields((select to_jsonb(u) from public.complaint_updates u where complaint_id = pg_temp.tn('c2') and status = 'fixed'), 'u'), 'the update is the same as the web''s');
 select results_eq($$ select channel from public.complaint_updates where complaint_id in (pg_temp.tn('c1'), pg_temp.tn('c2')) and status = 'fixed' order by complaint_id = pg_temp.tn('c2') $$,
   $$ values ('whatsapp'), ('web') $$, 'apart from where it was done');
+
+-- ---------- the room a message names ----------
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
+select public.add_rooms_bulk(pg_temp.tn('p1'), 'Floor 5', '[{"name":"501","beds":1}]'::jsonb);
+select public.move_tenant(pg_temp.tn('rahul'), pg_temp.bed('501-A'), public.today_ist() + 7);
+select pg_temp.as_admin();
+select is(public.wa_room_of(pg_temp.tn('rahul')), '204', 'changing rooms next week: still in the old one');
+update public.bed_assignments set to_date = public.today_ist() - 1 where tenancy_id = pg_temp.tn('rahul') and to_date is not null;
+update public.bed_assignments set from_date = public.today_ist() where tenancy_id = pg_temp.tn('rahul') and to_date is null;
+select is(public.wa_room_of(pg_temp.tn('rahul')), '501', 'and in the new one from the day they move');
 
 -- ---------- closed to everyone else ----------
 select is((select count(*) from (values ('wa_act_as(uuid)'), ('wa_act_done(text)'), ('wa_room_of(uuid)'), ('wa_item(uuid,uuid,text,uuid)')) f(n), (values ('anon'), ('authenticated')) r(role)

@@ -11,6 +11,8 @@ export type InboundResult =
       messages: boolean;
     }
   | { result: 'link_failed' | 'link_limited' | 'number_taken' | 'unknown' }
+  /** Over the limit for one person; what they send in the same minute is saved, not answered. */
+  | { result: 'slow' }
   | {
       result: 'known';
       identity_id: string;
@@ -83,6 +85,8 @@ export function replyFor(r: OtherResult, site: string): string {
       return 'Too many codes tried from this number. Wait an hour, then make a new code in DwellDesk.';
     case 'number_taken':
       return 'This number is already linked to someone in DwellDesk. Unlink it there first.';
+    case 'slow':
+      return 'That was a lot of messages at once. Please wait a minute, then send your last one again.';
     case 'stale':
       return 'This button no longer works. Type _menu_ to see what you can ask.';
     case 'paused':

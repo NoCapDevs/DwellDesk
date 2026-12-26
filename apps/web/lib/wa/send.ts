@@ -38,6 +38,8 @@ export type WaEnv = {
   WA_PHONE_NUMBER_ID?: string | undefined;
   WA_ACCESS_TOKEN?: string | undefined;
   WA_GRAPH_VERSION?: string | undefined;
+  /** A stand-in for Meta, for the load test. Refused in production. */
+  WA_GRAPH_URL?: string | undefined;
   VERCEL_ENV?: string | undefined;
 };
 
@@ -114,11 +116,18 @@ const templateButton = (template: AlertMessage['template'], value: string, i: nu
     ? { sub_type: 'url', parameters: [{ type: 'text', text: value }] }
     : { sub_type: 'quick_reply', parameters: [{ type: 'payload', payload: value }] };
 
-function graphSender(phoneNumberId: string, token: string, version: string): WaSender {
+const META = 'https://graph.facebook.com';
+
+function graphSender(
+  phoneNumberId: string,
+  token: string,
+  version: string,
+  base: string,
+): WaSender {
   async function post(message: object, ref: string, signal?: AbortSignal): Promise<SendResult> {
     let res: Response;
     try {
-      res = await fetch(`https://graph.facebook.com/${version}/${phoneNumberId}/messages`, {
+      res = await fetch(`${base}/${version}/${phoneNumberId}/messages`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -183,10 +192,14 @@ export function selectWaSender(env: WaEnv): WaSender {
       if (!env.WA_PHONE_NUMBER_ID || !env.WA_ACCESS_TOKEN) {
         throw new WaConfigError('WA_PHONE_NUMBER_ID and WA_ACCESS_TOKEN are needed for WhatsApp');
       }
+      if (env.WA_GRAPH_URL && env.VERCEL_ENV === 'production') {
+        throw new WaConfigError('WA_GRAPH_URL is not allowed in production');
+      }
       return graphSender(
         env.WA_PHONE_NUMBER_ID,
         env.WA_ACCESS_TOKEN,
         env.WA_GRAPH_VERSION || 'v25.0',
+        env.WA_GRAPH_URL || META,
       );
     case undefined:
     case '':
@@ -203,5 +216,6 @@ export const waSenderFromEnv = (): WaSender =>
     WA_PHONE_NUMBER_ID: process.env.WA_PHONE_NUMBER_ID,
     WA_ACCESS_TOKEN: process.env.WA_ACCESS_TOKEN,
     WA_GRAPH_VERSION: process.env.WA_GRAPH_VERSION,
+    WA_GRAPH_URL: process.env.WA_GRAPH_URL,
     VERCEL_ENV: process.env.VERCEL_ENV,
   });

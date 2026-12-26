@@ -1,10 +1,10 @@
 import { after } from 'next/server';
-import type { WaDb } from '@/lib/wa/db';
+import { busy, type WaDb } from '@/lib/wa/db';
 import { emailSenderFromEnv } from '@/lib/wa/email';
 import { parseInbound, parseStatuses } from '@/lib/wa/payload';
 import { canRetry, WaConfigError, waSenderFromEnv } from '@/lib/wa/send';
 import { isValidSignature } from '@/lib/wa/signature';
-import { doWork } from '@/lib/wa/work';
+import { answerMessages } from '@/lib/wa/work';
 import { createAnonClient } from '@/lib/supabase/anon';
 
 /**
@@ -65,7 +65,7 @@ export async function POST(request: Request): Promise<Response> {
   const statuses = parseStatuses(json);
   const site = new URL(request.url).origin;
   const db = createAnonClient() as unknown as WaDb;
-  // Saved before Meta hears "OK": if this fails, Meta sends the messages again.
+  // Saved before Meta hears "OK": if this fails, Meta sends it again.
   if (messages.length > 0) {
     const { error } = await db.rpc('wa_receive', { p_key: key, p_messages: messages });
     if (error) {
@@ -73,22 +73,25 @@ export async function POST(request: Request): Promise<Response> {
       return new Response('Try again', { status: 500 });
     }
   }
-  // The work itself waits until Meta has its answer.
-  after(async () => {
-    for (const st of statuses) {
-      const { error } = await db.rpc('wa_status', {
-        p_key: key,
-        p_wa_message_id: st.id,
-        p_ref: st.ref,
-        p_status: st.status,
-        p_error: st.error,
-        p_retry: canRetry(Number(st.error)),
-      });
-      if (error) console.error(JSON.stringify({ msg: 'wa.status_failed', code: error.code }));
-      if (st.status === 'failed')
-        console.error(JSON.stringify({ msg: 'wa.not_delivered', code: st.error }));
+  let again = false;
+  for (const st of statuses) {
+    const { error } = await db.rpc('wa_status', {
+      p_key: key,
+      p_wa_message_id: st.id,
+      p_ref: st.ref,
+      p_status: st.status,
+      p_error: st.error,
+      p_retry: canRetry(Number(st.error)),
+    });
+    if (error) {
+      console.error(JSON.stringify({ msg: 'wa.status_failed', code: error.code }));
+      again ||= busy(error.code);
     }
-    if (messages.length > 0) await doWork({ db, sender, email: emailSenderFromEnv(), key, site });
-  });
-  return new Response('OK', { status: 200 });
+    if (st.status === 'failed')
+      console.error(JSON.stringify({ msg: 'wa.not_delivered', code: st.error }));
+  }
+  // The work itself waits until Meta has its answer.
+  if (messages.length > 0)
+    after(() => answerMessages({ db, sender, email: emailSenderFromEnv(), key, site }));
+  return again ? new Response('Try again', { status: 500 }) : new Response('OK', { status: 200 });
 }

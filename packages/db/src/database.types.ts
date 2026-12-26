@@ -3010,8 +3010,13 @@ export type Database = {
           email_on: boolean;
           emails_a_day: number;
           id: boolean;
+          messages_a_minute: number;
           messages_on: boolean;
           people_limit: number;
+          warn_failures: number;
+          warn_per_resident: number;
+          warn_typed: number;
+          warn_wait_minutes: number;
         };
         ComputedFields: never;
         Insert: {
@@ -3020,8 +3025,13 @@ export type Database = {
           email_on?: boolean;
           emails_a_day?: number;
           id?: boolean;
+          messages_a_minute?: number;
           messages_on?: boolean;
           people_limit?: number;
+          warn_failures?: number;
+          warn_per_resident?: number;
+          warn_typed?: number;
+          warn_wait_minutes?: number;
         };
         Update: {
           approval_places?: number;
@@ -3029,8 +3039,13 @@ export type Database = {
           email_on?: boolean;
           emails_a_day?: number;
           id?: boolean;
+          messages_a_minute?: number;
           messages_on?: boolean;
           people_limit?: number;
+          warn_failures?: number;
+          warn_per_resident?: number;
+          warn_typed?: number;
+          warn_wait_minutes?: number;
         };
         Relationships: [];
       };
@@ -3063,6 +3078,37 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      wa_warnings: {
+        Row: {
+          amount: number;
+          created_at: string;
+          id: string;
+          kind: string;
+          pg_ids: string[];
+          sent_at: string | null;
+          try_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          pg_ids?: string[];
+          sent_at?: string | null;
+          try_at?: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          pg_ids?: string[];
+          sent_at?: string | null;
+          try_at?: string;
+        };
+        Relationships: [];
       };
     };
     Views: {
@@ -3831,6 +3877,7 @@ export type Database = {
       wa_claim_emails: { Args: { p_key: string; p_limit: number }; Returns: Json };
       wa_claim_emails_if: { Args: { p_limit: number; p_open: boolean }; Returns: Json };
       wa_claim_inbound: { Args: { p_key: string; p_limit: number }; Returns: Json };
+      wa_claim_warnings: { Args: { p_key: string }; Returns: Json };
       wa_code_hash: { Args: { p_code: string }; Returns: string };
       wa_decide: {
         Args: {
@@ -3863,7 +3910,7 @@ export type Database = {
           type: string;
         }[];
       };
-      wa_find_missing_alerts: { Args: Record<PropertyKey, never>; Returns: number };
+      wa_find_missing_alerts: { Args: { p_seconds?: number }; Returns: number };
       wa_fix_complaint: {
         Args: { p_complaint_id: string; p_key: string; p_message_id: string };
         Returns: Json;
@@ -3997,8 +4044,28 @@ export type Database = {
       wa_take_owner_seats: { Args: { p_user_id: string }; Returns: undefined };
       wa_tick: { Args: Record<PropertyKey, never>; Returns: string };
       wa_tick_if: { Args: { p_open: boolean }; Returns: string };
-      wa_tidy_alerts: { Args: Record<PropertyKey, never>; Returns: undefined };
+      wa_tidy_alerts: { Args: { p_emails: boolean }; Returns: string[] };
       wa_waiting: { Args: { p_key: string; p_message_id: string }; Returns: boolean };
+      wa_warning_sent: { Args: { p_id: string; p_key: string }; Returns: undefined };
+      wa_warnings_due: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount: number;
+          created_at: string;
+          id: string;
+          kind: string;
+          pg_ids: string[];
+          sent_at: string | null;
+          try_at: string;
+        }[];
+        SetofOptions: {
+          from: '*';
+          to: 'wa_warnings';
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      wa_watch: { Args: Record<PropertyKey, never>; Returns: number };
       write_audit: {
         Args: {
           p_action: string;

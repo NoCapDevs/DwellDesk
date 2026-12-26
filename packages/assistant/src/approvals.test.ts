@@ -175,3 +175,42 @@ describe('a warden', () => {
       expect(matchButton(`${id}:${ID}@${PG}`, 'owner', NOBODY), id).toEqual({ kind: 'none' });
   });
 });
+
+describe('missing details are left out, not guessed', () => {
+  it('no room, no deposit, no link', () => {
+    const bare = { ...joiner, room: null, deposit: null, standard: null, by: null };
+    const text = see(bare).text;
+    expect(text).toContain('*Aditi Rao*\nRent');
+    expect(text).toContain('Deposit: none');
+    expect(text).not.toContain('Joining link');
+    expect(decidedReply({ status: 'done', decision: 'flag', reason: null, item: bare }, c).text)
+      // Nobody to speak to, and no standard rent to bill.
+      .toMatch(/They are not approved\. You can approve them later on the web\.$/u);
+    expect(waitingReply(list([{ ...bare, name: ' ' }]), 1, c, site).list!.rows[0]!.title).toBe(
+      'New resident',
+    );
+  });
+  it('one entry, and a UPI payment sent back', () => {
+    const one = { ...handover, count: 1, rows: handover.rows.slice(0, 1) };
+    expect(see(one).text).toContain('1 entry, handed over');
+    expect(see(one).text).not.toContain('more');
+    expect(whyReply({ status: 'ok', item: upi }, c, site).text).toContain('₹6,000 UPI from Rahul');
+  });
+  it('two notices', () => {
+    expect(waitingReply(list([], { notices: 2 }), 1, c, site).text).toContain('2 notices to');
+  });
+  it('dealt with, but nobody recorded who', () => {
+    expect(see({ ...cash, state: 'approved' }).text).toMatch(/\nApproved$/u);
+  });
+  it('someone who is no longer the owner, or an item that is gone', () => {
+    expect(itemReply({ status: 'not_owner' }, c, site).text).toContain('Only the owner');
+    expect(whyReply({ status: 'stale' }, c, site).text).toContain('no longer works');
+    expect(decidedReply({ status: 'not_owner' }, c).text).toContain('Only the owner');
+  });
+  it('a handover is sent back on the web', () => {
+    expect(matchButton(`back:handover:${ID}@${PG}`, 'owner', NOBODY)).toEqual({
+      ...{ kind: 'why', what: 'handover', id: ID },
+    });
+    expect(whyReply({ status: 'ok', item: handover }, c, site).text).toContain('use the web');
+  });
+});

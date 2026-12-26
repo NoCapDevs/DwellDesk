@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:net';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
-import { alertEmail, selectEmailSender, smtpSender } from './email';
+import { alertEmail, selectEmailSender, smtpSender, warningEmail } from './email';
 
 /** A tiny mail server. `data`: its answer to the message itself, or null to hang up instead. */
 let server: Server | undefined;
@@ -40,6 +40,23 @@ describe('alertEmail', () => {
     expect(subject).toBe('Something needs you at Skyline PG');
     expect(text).toContain('https://x.in/w/c0de');
     expect(text).not.toMatch(/₹|\d{4,}/);
+  });
+});
+
+describe('warningEmail', () => {
+  it('says what is wrong, with the founder page', () => {
+    const w = { pg: 'Skyline', others: 0 };
+    expect(warningEmail({ ...w, kind: 'failures', amount: 7 }, 'https://x.in')).toEqual({
+      subject: 'DwellDesk: 7 WhatsApp messages failed in 15 minutes',
+      text: '7 WhatsApp messages failed in 15 minutes.\n\nSee what is wrong, or switch it off: https://x.in/founders',
+    });
+    expect(warningEmail({ ...w, kind: 'waiting', amount: 3 }, '').text).toContain('3 minutes');
+    expect(warningEmail({ ...w, kind: 'typed', amount: 240, others: 1 }, '').text).toContain(
+      'Skyline sent 240 WhatsApp messages today. 1 more PG is also over.',
+    );
+    expect(warningEmail({ ...w, kind: 'automatic', amount: 90, others: 2 }, '').text).toContain(
+      'Skyline was sent 90 automatic messages today. 2 more PGs are also over.',
+    );
   });
 });
 

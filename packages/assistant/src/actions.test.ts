@@ -165,3 +165,53 @@ describe('complaint fixed', () => {
   const plan2 = (t: string) =>
     planReply(matchText(t, 'warden', { people: [], rooms: ['204'], warden: null }), c);
 });
+
+describe('the less usual replies', () => {
+  const about = { action: 'complaint_fixed', note: 'No water', room: null } as const;
+  it('the owner is sent to their own page, and an old question says so', () => {
+    const owner = { ...c, role: 'owner' as const };
+    expect(
+      askReply({ status: 'too_much', max: paise(10_000_000) }, owner, 'https://x.test').text,
+    ).toContain('https://x.test/owner/rent');
+    for (const a of [{ status: 'expired' }, { status: 'draft', id: ID }] as const)
+      expect(askReply(a, c, '').text).toContain('expired. Nothing was saved. Type it again.');
+  });
+  it('a complaint from someone who moved out has no room', () => {
+    expect(askReply({ status: 'asked', id: ID, ...about }, c, '').text).toContain(
+      'Mark “No water”, as fixed?',
+    );
+    expect(ranReply({ status: 'already_saved', ...about, at: saved.at }, c).text).toMatch(
+      /Already saved at 10:42\sam: “No water” is fixed\. Nothing changed\.$/u,
+    );
+    const r = fixedReply({ count: 1, rows: [{ id: ID, note: 'No water', room: null }] }, null, c);
+    expect(r.list!.rows[0]!.title).toBe('Moved out');
+    expect(r.text).not.toContain('The oldest are shown');
+    expect(fixedReply({ count: 0, rows: [] }, null, c).text).toContain('No open complaints.');
+  });
+  it('an old button for a resident who left, or a complaint', () => {
+    expect(planReply(matchButton(`fixed:${ID}@${PG}`, 'warden', NOBODY), c)).toEqual({
+      kind: 'ask',
+      action: 'complaint_fixed',
+      details: { complaint_id: ID },
+    });
+    expect(planReply(matchButton(`mark:${ID}@${PG}`, 'warden', NOBODY), c)).toEqual({
+      kind: 'mark',
+      complaintId: ID,
+    });
+    expect(planReply(matchButton(`do:${ID}@${PG}`, 'warden', NOBODY), c)).toEqual({
+      kind: 'run',
+      id: ID,
+      yes: true,
+    });
+    expect(planReply({ kind: 'yes' }, c)).toMatchObject({ kind: 'yes' });
+    expect(planReply({ kind: 'gone' }, c)).toMatchObject({
+      reply: { text: expect.stringContaining('Not found') as string },
+    });
+    expect(planReply({ kind: 'ask_who' }, c)).toMatchObject({
+      reply: { text: expect.stringContaining('Type a name or room') as string },
+    });
+    expect(planReply({ kind: 'changed' }, c)).toMatchObject({
+      reply: { text: 'You’re now on *Skyline PG*' },
+    });
+  });
+});

@@ -1,5 +1,5 @@
 import type { Reply } from '@dwelldesk/assistant';
-import type { WaDb } from './db';
+import { record, type WaDb } from './db';
 import type { InboundMessage } from './payload';
 import type { InboundResult } from './replies';
 import { answerFor } from './understand';
@@ -68,7 +68,7 @@ export async function handleMessage(m: QueuedMessage, deps: HandleDeps): Promise
   if (!sent.ok) console.error(JSON.stringify({ msg: 'wa.send_failed', code: sent.error }));
   // Unclear whether it went out: the reply stays reserved, which stops a second one.
   if (sent.unsure) return { ok: false, error: 'unsure', retry: false, matched };
-  const saved = await db.rpc('wa_reply_result', {
+  const saved = await record(db, 'wa_reply_result', {
     p_key: key,
     p_id: r.id,
     p_wa_message_id: sent.id ?? '',

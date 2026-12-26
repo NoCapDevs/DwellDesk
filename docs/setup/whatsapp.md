@@ -47,7 +47,7 @@ select vault.create_secret('<the second key>', 'wa_work_key', 'WhatsApp work key
 
 On staging add `?x-vercel-protection-bypass=<bypass secret>` to the address. The second key goes
 into Vercel as `WA_WORK_KEY`. Without these, messages are still answered straight away, but nothing
-that failed is tried again.
+that failed is tried again, and no automatic messages or emails go.
 
 ## 3. Vercel environment variables (server only)
 
@@ -136,6 +136,24 @@ select id from auth.users where email = '<their email>';
 
 They open `/founders`. To remove them: `delete from public.founders where user_id = '<id>';`.
 What they open and change is kept in `founder_log`.
+
+### Emails to founders when something is wrong
+
+Checked every minute, at any hour. Each kind is sent at most once an hour, to every founder, from the
+mailbox in section 3. The limits are in `wa_settings`:
+
+| Setting | Starts at | Email when |
+|---|---|---|
+| `warn_failures` | 5 | This many messages failed in 15 minutes |
+| `warn_wait_minutes` | 2 | A message has waited longer for its reply |
+| `warn_typed` | 200 | A PG typed more messages than this today |
+| `warn_per_resident` | 5 | A PG got more automatic messages than this for each resident today |
+
+`messages_a_minute` (20) is the most one person gets answers to. To change one:
+`update public.wa_settings set warn_typed = 300 where id;`
+
+The web app sends these emails, so it can't report that it is down itself. The log also has each one, as
+`wa.warning`.
 
 ## 7. Is it working?
 

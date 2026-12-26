@@ -153,7 +153,11 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
       )
     ).status(),
   ).toBe(403);
-  expect((await waMessage(owner, ownerNumber, 'hi', { secret: 'wrong' })).status()).toBe(401);
+  const forged = `wamid.e2e${digits(12)}`;
+  expect(
+    (await waMessage(owner, ownerNumber, 'hi', { id: forged, secret: 'wrong' })).status(),
+  ).toBe(401);
+  expect(localSql(`select count(*) from wa_messages where wa_message_id = '${forged}'`)).toBe('0');
 
   // Owner: code → sent from their WhatsApp → connected.
   await openWhatsApp(owner, '/owner');

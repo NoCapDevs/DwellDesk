@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { WaDb } from './db';
-import { dispatchAlerts, dispatchEmails } from './dispatch';
+import { dispatchAlerts, dispatchEmails, dispatchWarnings } from './dispatch';
 import type { SendResult, WaSender } from './send';
 
 const alert = (id: string) => ({
@@ -13,12 +13,15 @@ const alert = (id: string) => ({
 });
 
 /** Hands out one batch per claim. */
-function setup(batches: unknown[][], results: (SendResult | Error)[]) {
+function setup(batches: (unknown[] | null)[], results: (SendResult | Error)[]) {
   const saved: Record<string, unknown>[] = [];
+  const asked: unknown[] = [];
   const db = {
     rpc(fn: string, args: Record<string, unknown>) {
-      if (fn === 'wa_claim_alerts')
-        return Promise.resolve({ data: batches.shift() ?? [], error: null });
+      if (fn === 'wa_claim_alerts') {
+        asked.push(args.p_limit);
+        return Promise.resolve({ data: batches.length ? batches.shift() : [], error: null });
+      }
       saved.push(args);
       return Promise.resolve({ data: null, error: null });
     },
@@ -28,7 +31,7 @@ function setup(batches: unknown[][], results: (SendResult | Error)[]) {
     return r instanceof Error ? Promise.reject(r) : Promise.resolve(r);
   });
   const sender = { name: 'log', send: vi.fn(), sendTemplate } as unknown as WaSender;
-  return { deps: { db, sender, email: null, key: 'k' }, saved, sendTemplate };
+  return { deps: { db, sender, email: null, key: 'k' }, saved, asked, sendTemplate };
 }
 
 describe('dispatchAlerts', () => {
@@ -52,6 +55,16 @@ describe('dispatchAlerts', () => {
       { p_id: 'a', p_attempt: 1, p_result: 'sent', p_wa_message_id: 'w1' },
       { p_id: 'b', p_result: 'stuck', p_error: '132001' },
     ]);
+  });
+  it('asks again when another worker is taking its share', async () => {
+    const t = setup([null, [alert('a')]], [{ ok: true, id: 'w1' }]);
+    expect(await dispatchAlerts(t.deps)).toBe(1);
+  });
+  it('goes on until nothing is left', async () => {
+    const ok = () => ({ ok: true, id: 'w' }) as const;
+    const t = setup([[alert('a')], [alert('b')]], [ok(), ok()]);
+    expect(await dispatchAlerts(t.deps)).toBe(2);
+    expect(t.asked).toEqual([40, 40, 40]);
   });
   it('tells an alert that never left from one that may have', async () => {
     const down = Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } });
@@ -78,7 +91,8 @@ describe('dispatchEmails', () => {
       rpc: (fn: string, args: Record<string, unknown>) => {
         calls.push([fn, args]);
         return Promise.resolve({
-          data: fn === 'wa_claim_emails' ? [one('a'), one('b')] : null,
+          // Taken by another worker at first.
+          data: fn === 'wa_claim_emails' && calls.length > 1 ? [one('a'), one('b')] : null,
           error: null,
         });
       },
@@ -103,5 +117,31 @@ describe('dispatchEmails', () => {
     const rpc = vi.fn();
     await dispatchEmails({ db: { rpc } as unknown as WaDb, key: 'k', email: null, site: 'x' });
     expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe('dispatchWarnings', () => {
+  const run = async (results: Record<string, '' | 'email_failed' | 'email_unsure'>) => {
+    const names: string[] = [];
+    const db = {
+      rpc(fn: string) {
+        names.push(fn);
+        const w = { id: 'w', kind: 'failures', amount: 7, pg: null, others: 0 };
+        const data = fn === 'wa_claim_warnings' ? [{ ...w, to: Object.keys(results) }] : null;
+        return Promise.resolve({ data, error: null });
+      },
+    } as unknown as WaDb;
+    const send = vi.fn((to: string) => Promise.resolve(results[to]!));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await dispatchWarnings({ db, email: { send }, key: 'k', site: 'x' });
+    return { sent: send.mock.calls.length, marked: names.includes('wa_warning_sent') };
+  };
+  it('emails every founder, and is done once one may have gone', async () => {
+    expect(await run({ a: '', b: 'email_failed' })).toEqual({ sent: 2, marked: true });
+    expect(await run({ a: 'email_unsure' })).toEqual({ sent: 1, marked: true });
+  });
+  it('is tried again when none went, or there is nobody yet', async () => {
+    expect(await run({ a: 'email_failed', b: 'email_failed' })).toEqual({ sent: 2, marked: false });
+    expect(await run({})).toEqual({ sent: 0, marked: false });
   });
 });

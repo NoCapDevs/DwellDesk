@@ -23,6 +23,30 @@ export function alertEmail(pg: string, code: string, site: string) {
   return { subject, text };
 }
 
+export interface Warning {
+  kind: 'failures' | 'waiting' | 'typed' | 'automatic';
+  amount: number;
+  /** The PG furthest over its daily limit. */
+  pg: string | null;
+  others: number;
+}
+
+/** The email to founders when something looks wrong. No names of people, texts or amounts. */
+export function warningEmail(w: Warning, site: string) {
+  const pg = (w.pg ?? 'A PG').replace(/\s+/gu, ' ').trim();
+  const others = w.others
+    ? ` ${w.others} more ${w.others === 1 ? 'PG is' : 'PGs are'} also over.`
+    : '';
+  const [subject, more] = {
+    failures: [`${w.amount} WhatsApp messages failed in 15 minutes`, ''],
+    waiting: [`A WhatsApp message has waited ${w.amount} minutes for its reply`, ''],
+    typed: [`${pg} sent ${w.amount} WhatsApp messages today`, others],
+    automatic: [`${pg} was sent ${w.amount} automatic messages today`, others],
+  }[w.kind] as [string, string];
+  const text = `${subject}.${more}\n\nSee what is wrong, or switch it off: ${site}/founders`;
+  return { subject: `DwellDesk: ${subject}`, text };
+}
+
 type Env = Record<
   'EMAIL_HOST' | 'EMAIL_USER' | 'EMAIL_PASSWORD' | 'EMAIL_FROM' | 'VERCEL_ENV',
   string | undefined

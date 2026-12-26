@@ -3,7 +3,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(46);
+select plan(48);
 
 select is((select relforcerowsecurity from pg_class where oid = 'public.wa_identities'::regclass), true, 'identities: RLS forced');
 select is((select relforcerowsecurity from pg_class where oid = 'public.wa_messages'::regclass), true, 'messages: RLS forced');
@@ -118,10 +118,12 @@ set local role anon;
 select is(pg_temp.reserve('919833333333'), 'window_closed', 'no reply without a message in the last 24 hours');
 select set_config('t.r', (public.wa_reserve_reply(pg_temp.k(), pg_temp.last('919800000002'), 'Linked') ->> 'id'), true);
 select lives_ok(format($$ select public.wa_reply_result(%L, %L, 'wamid.1', true) $$, pg_temp.k(), current_setting('t.r')), 'send recorded');
-select throws_ok(format($$ select public.wa_reply_result(%L, %L, 'wamid.2', true) $$, pg_temp.k(), current_setting('t.r')),
-  'P0002', 'Reply not found', 'recorded once');
+select lives_ok(format($$ select public.wa_reply_result(%L, %L, 'wamid.2', false) $$, pg_temp.k(), current_setting('t.r')), 'a late result is no error');
+select throws_ok(format($$ select public.wa_reply_result(%L, %L, 'wamid.2', true) $$, pg_temp.k(), gen_random_uuid()),
+  'P0002', 'Reply not found', 'one for no reply is');
 
 set local role postgres;
+select is((select send_status || ' ' || wa_message_id from public.wa_messages where id = current_setting('t.r')::uuid), 'sent wamid.1', 'and changes nothing');
 select is((select body from public.wa_messages where id = current_setting('t.r')::uuid), 'Linked', 'reply text kept for linked people');
 insert into public.wa_messages (direction, wa_id, org_id, property_id, kind, send_status)
   select 'out', '919800000001', current_setting('t.org')::uuid, current_setting('t.p1')::uuid, 'reply', 'sent'

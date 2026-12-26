@@ -14,6 +14,12 @@ describe('selectWaSender', () => {
       selectWaSender({ WA_SEND_MODE: 'graph', WA_PHONE_NUMBER_ID: '1', WA_ACCESS_TOKEN: 't' }).name,
     ).toBe('graph');
   });
+  it('a stand-in for Meta is refused in production', () => {
+    const env = { WA_SEND_MODE: 'graph', WA_PHONE_NUMBER_ID: '1', WA_ACCESS_TOKEN: 't' };
+    const other = { ...env, WA_GRAPH_URL: 'http://127.0.0.1:4010' };
+    expect(selectWaSender({ ...other, VERCEL_ENV: 'preview' }).name).toBe('graph');
+    expect(() => selectWaSender({ ...other, VERCEL_ENV: 'production' })).toThrow(/not allowed/);
+  });
   it('refuses a missing or unknown mode', () => {
     expect(() => selectWaSender({})).toThrow(/not set/);
     expect(() => selectWaSender({ WA_SEND_MODE: 'sms' })).toThrow(/Unknown/);
