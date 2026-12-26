@@ -40,7 +40,7 @@ function setup(
 describe('handleMessage', () => {
   it('replies once, for that message, and records the send', async () => {
     const t = setup();
-    expect(await handleMessage(msg(), t.deps)).toEqual({ ok: true });
+    expect(await handleMessage(msg(), t.deps)).toMatchObject({ ok: true });
     expect(t.send).toHaveBeenCalledWith(
       '919800000001',
       expect.stringContaining('Linked to DwellDesk for Sunrise'),
@@ -58,13 +58,13 @@ describe('handleMessage', () => {
   it('sends nothing when the database says no', async () => {
     for (const reason of ['daily_limit', 'window_closed', 'already_sent']) {
       const t = setup(undefined, { ok: false, reason });
-      expect(await handleMessage(msg(), t.deps)).toEqual({ ok: true });
+      expect(await handleMessage(msg(), t.deps)).toMatchObject({ ok: true });
       expect(t.send).not.toHaveBeenCalled();
     }
   });
   it('an earlier try that may have gone out is not repeated', async () => {
     const t = setup(undefined, { ok: false, reason: 'unsure' });
-    expect(await handleMessage(msg(), t.deps)).toEqual({
+    expect(await handleMessage(msg(), t.deps)).toMatchObject({
       ok: false,
       error: 'unsure',
       retry: false,
@@ -73,17 +73,33 @@ describe('handleMessage', () => {
   });
   it('a clear failure gives the reply back and asks for another try', async () => {
     const t = setup({ ok: false, id: null, error: '503', retry: true });
-    expect(await handleMessage(msg(), t.deps)).toEqual({ ok: false, error: '503', retry: true });
+    expect(await handleMessage(msg(), t.deps)).toMatchObject({
+      ok: false,
+      error: '503',
+      retry: true,
+    });
     expect(t.calls[1]!.args).toMatchObject({ p_sent: false });
   });
   it('no answer from Meta: the reply stays reserved and is not tried again', async () => {
     const t = setup(new DOMException('timed out', 'TimeoutError') as Error);
-    expect(await handleMessage(msg(), t.deps)).toEqual({
+    expect(await handleMessage(msg(), t.deps)).toMatchObject({
       ok: false,
       error: 'unsure',
       retry: false,
     });
     expect(t.calls.map((c) => c.fn)).toEqual(['wa_reserve_reply']);
+  });
+  it('figures that cannot be read are tried again, and nothing is sent', async () => {
+    const t = setup();
+    expect(
+      await handleMessage(msg({ outcome: known, body: 'rent due' }), {
+        ...t.deps,
+        db: {
+          rpc: () => Promise.resolve({ data: null, error: { code: '57014' } }),
+        } as unknown as WaDb,
+      }),
+    ).toMatchObject({ ok: false, retry: true });
+    expect(t.send).not.toHaveBeenCalled();
   });
   it('STOP turns alerts off; the word inside a sentence does not', async () => {
     const one = setup();

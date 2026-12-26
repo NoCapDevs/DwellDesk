@@ -1,6 +1,6 @@
 # WhatsApp assistant, task 6: the six answers
 
-**Status: revised 26 Dec 2026, waiting for the owner's approval. No code written.**
+**Status: approved 26 Dec 2026, with wardens seeing rent owed on the web too. Built 26 Dec 2026.**
 Plan: [`docs/specs/dwelldesk-whatsapp-assistant.md`](../dwelldesk-whatsapp-assistant.md), task 6.
 
 ## Goal
@@ -8,11 +8,17 @@ Plan: [`docs/specs/dwelldesk-whatsapp-assistant.md`](../dwelldesk-whatsapp-assis
 A linked owner or warden asks, and WhatsApp replies with the answer.
 **Done when** every figure equals the same figure on the web.
 
-## Three decisions to approve
+## Three decisions
 
 **1. Wardens see how much rent each resident owes, but no total.** Decided by the owner on 26 Dec 2026, and
-the same as the plan ("Yes, no total"). This is new for wardens: on the web they see no rent amounts, and
-that stays as it is. A warden can still add up a short list themselves.
+the same as the plan ("Yes, no total"). It is new for wardens, and applies on WhatsApp **and on the web**:
+
+- Today: "6 residents owe rent", which opens a new **Rent due** page: each resident, room, amount owed and
+  how late, largest first.
+- Rooms: a "Rent due" filter, and the amount owed when they tap a resident's bed.
+
+It is the amount owed now, not the monthly rent or past payments. A warden can still add up a short list
+themselves.
 
 **2. A warden's own cash is a list, not a sum.** The plan gives wardens "own cash only"; the product's
 rule is that wardens never see money totals, and their Cash page on the web follows it. So they get
@@ -31,7 +37,7 @@ Every reply starts with the PG's name. The figures below are examples.
 ```
 *Sunrise PG* · Today
 Beds: 38 of 42 filled
-Collected in December: ₹3,12,000
+Collected this month: ₹3,12,000
 Late: 4 residents, ₹38,500
 
 Needs you:
@@ -98,7 +104,7 @@ Oldest first. The resident's own words stay on the web, because they can contain
 - **Little personal data.** First name, room and amounts. If two people in a list share a first name,
   the first letter of the last name is added. Never phone numbers, family contacts or ID photos.
 - **Ten lines at most,** then "and 14 more" with a link to that page. Links open the web app, which
-  needs sign-in. A warden has no rent page, so theirs says "and 14 more. Ask the owner."
+  needs sign-in.
 - **Nothing to show is an answer:** "No rent is due", "No empty beds".
 - **Amounts** are written as on the web (₹9,500), and dates are India dates.
 - **Current figures.** Each reply is worked out when it is sent. If the figures can't be read, the
@@ -109,9 +115,10 @@ Oldest first. The resident's own words stay on the web, because they can contain
 
 | Situation | Reply |
 |---|---|
-| Two things fit | "Did you mean Rahul · 204 or Rahul · 311? Type `rahul 204`" |
-| A name one letter off | "Did you mean Deepa · 102? Type `deepa`" |
+| Two things fit | "Did you mean:" and a line for each: "Rahul V · 204: type `rahul 204`" |
+| A name one letter off | The same, with one line: "Deepa · 102: type `deepa 102`" |
 | Not understood | "I didn't get that. You can type: today, rent due, empty beds, complaints, cash with warden, or a name or room" |
+| Asking for something it doesn't know, such as "total collection" | The same help text, so a warden gets no figure |
 | Not allowed for a warden | "Only the owner can do this" |
 | Record cash, approvals, complaint fixed | "This is coming to WhatsApp soon. For now, use the web:" and the link. Nothing is saved |
 
@@ -123,6 +130,8 @@ Buttons replace the typed choices in task 7.
   again that the sender still has their place there, and uses the same balance and bed views as the web.
   **A warden's result has no totals in it**, only single residents' rent and their own cash entries, so a
   mistake in the wording can't reveal one.
+- `rent_owed(property)` is the one calculation behind both. The app can't call it. `staff_rent_owed` lets a
+  PG's own staff read it for the web pages; bills and balances stay closed to wardens.
 - `packages/assistant/src/answers.ts` turns figures into text. Pure code, all wording in one place.
 - The worker matches the message before replying (task 5 did it after) and sends the answer.
 - Each PG keeps its own off switch, as now.
@@ -144,7 +153,7 @@ No new tables. Replies are kept with the conversation and cleared after 90 days,
   with the same first name.
 - **End to end, the "done when":** an owner asks each question, and the figures in the replies are
   compared with those on the web pages at that moment. A warden's rent amounts are compared with the
-  owner's Rent page. The plan's test "a warden asks for total
+  owner's Rent page, on WhatsApp and on the web. The plan's test "a warden asks for total
   collection and is refused" is included.
 
 ## Not in task 6

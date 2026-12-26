@@ -4,6 +4,7 @@ import { addDays } from '@dwelldesk/core';
 import { Card, StatusPill } from '@dwelldesk/ui';
 import { allBeds, countBoard } from '@/lib/bed-board-model';
 import { businessToday, loadBoard } from '@/lib/bed-board';
+import { loadRentOwed } from '@/lib/rent-owed';
 import { requireWarden } from '@/lib/session';
 import { loadResidentsWeek } from '@/lib/residents-week';
 import { ResidentsWeekCard } from '@/components/ResidentsWeekCard';
@@ -23,7 +24,7 @@ interface Todo {
   pill: string;
 }
 
-// Warden home: few screens, big buttons. Counts only. No money totals here, ever.
+// Warden home: few screens, big buttons. No money totals here, ever.
 export default async function WardenHome() {
   const ctx = await requireWarden();
   if (!ctx.current) {
@@ -35,7 +36,7 @@ export default async function WardenHome() {
   }
   const supabase = await createClient();
   const today = businessToday();
-  const [board, { data: complaints }, { count: waitingCash }] = await Promise.all([
+  const [board, { data: complaints }, { count: waitingCash }, owed] = await Promise.all([
     loadBoard(supabase, ctx.current.id),
     supabase
       .from('complaints')
@@ -48,6 +49,7 @@ export default async function WardenHome() {
       .eq('property_id', ctx.current.id)
       .eq('recorded_by', ctx.userId)
       .eq('status', 'pending'),
+    loadRentOwed(supabase, ctx.current.id),
   ]);
   const counts = countBoard(board);
   const beds = allBeds(board);
@@ -69,6 +71,16 @@ export default async function WardenHome() {
       href: '/warden/complaints',
       tone: old > 0 ? 'bad' : 'warn',
       pill: old > 0 ? 'Late' : 'Open',
+    });
+  }
+  if (owed.length > 0) {
+    const late = owed.filter((o) => o.oldestDue && o.oldestDue < today).length;
+    todos.push({
+      title: `${owed.length} ${owed.length === 1 ? 'resident owes' : 'residents owe'} rent`,
+      hint: late > 0 ? `${late} late` : 'See who and how much',
+      href: '/warden/rent',
+      tone: late > 0 ? 'bad' : 'warn',
+      pill: late > 0 ? 'Late' : 'Due',
     });
   }
   if (joining > 0) {

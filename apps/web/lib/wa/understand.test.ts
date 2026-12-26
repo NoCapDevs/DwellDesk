@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { WaDb } from './db';
 import type { HandleDeps, QueuedMessage } from './handle';
-import { matchedAs } from './understand';
+import { answerFor } from './understand';
 
 const known = {
   result: 'known',
@@ -10,14 +10,9 @@ const known = {
   identity_id: 'i',
   property_id: 'p',
 } as const;
-const msg = (body: string | null, over: Partial<QueuedMessage> = {}): QueuedMessage => ({
-  id: 'm1',
-  attempt: 1,
-  from: '919800000001',
-  kind: 'text',
-  body,
+const msg = (body: string | null, over: Partial<QueuedMessage> = {}) => ({
+  ...{ id: 'm1', attempt: 1, from: '919800000001', kind: 'text' as const, body, ...over },
   outcome: known,
-  ...over,
 });
 const people = {
   people: [
@@ -27,39 +22,76 @@ const people = {
   rooms: ['204', '311'],
   warden: null,
 };
-function setup(answer: unknown = { data: people, error: null }) {
-  const rpc = vi.fn(() => Promise.resolve(answer));
-  return { rpc, deps: { db: { rpc } as unknown as WaDb, key: 'k' } as HandleDeps };
+const head = { pg: 'Sunrise', role: 'owner', today: '2026-12-26' };
+const row = { name: 'Rahul Verma', room: '204', due: 950000, oldest_due: '2026-12-14' };
+const rentDue = { ...head, data: { count: 1, total: 950000, rows: [row] } };
+const stay = {
+  ...{ name: 'Rahul Verma', room: '204', bed: 'B', status: 'staying', since: '2026-08-01' },
+  ...{ joining_on: null, leaving_on: null, due: null, oldest_due: null, complaints: 0 },
+};
+
+function setup(answer: unknown, error: unknown = null) {
+  const rpc = vi.fn((fn: string, _args: Record<string, unknown>) =>
+    Promise.resolve(fn === 'wa_people' ? { data: people, error } : { data: answer, error }),
+  );
+  const deps = { db: { rpc } as unknown as WaDb, key: 'k', site: 'https://x.test' } as HandleDeps;
+  return { rpc, deps, asked: () => rpc.mock.calls.map((c) => c[0]) };
 }
 
-describe('matchedAs', () => {
-  it.each([
-    ['baaki', 'rent_due'],
-    ['verma', 'find_resident'],
-    ['rahul', 'choice'],
-    ['204 fixed', 'complaint_fixed'],
-    ['rahul will pay today', ''],
-    ['STOP', 'stop'],
-  ])('%s → "%s"', async (body, expected) => {
-    expect(await matchedAs(msg(body), setup().deps)).toBe(expected);
+describe('answerFor', () => {
+  it('answers, and records only the menu item', async () => {
+    const t = setup(rentDue);
+    const r = await answerFor(msg('Baaki??'), t.deps);
+    expect(r.matched).toBe('rent_due');
+    expect(r.text).toContain('₹9,500 from 1 resident');
+    expect(t.rpc).toHaveBeenCalledExactlyOnceWith('wa_answer', {
+      ...{ p_key: 'k', p_message_id: 'm1', p_item: 'rent_due', p_tenancy_id: null, p_room: null },
+    });
   });
   it('fetches names only when they are needed', async () => {
-    const t = setup();
-    await matchedAs(msg('rent due'), t.deps);
-    await matchedAs(msg('menu:today', { kind: 'button' }), t.deps);
-    expect(t.rpc).not.toHaveBeenCalled();
-    expect(await matchedAs(msg('resident:a', { kind: 'button' }), t.deps)).toBe('find_resident');
-    expect(t.rpc).toHaveBeenCalledExactlyOnceWith('wa_people', { p_key: 'k', p_message_id: 'm1' });
+    const t = setup({ ...head, data: { rows: [stay] } });
+    expect((await answerFor(msg('verma'), t.deps)).text).toContain('Rahul, room 204, bed B');
+    expect(t.asked()).toEqual(['wa_people', 'wa_answer']);
+    const b = setup({ ...head, data: { rows: [stay] } });
+    expect((await answerFor(msg('resident:b', { kind: 'button' }), b.deps)).matched).toBe(
+      'find_resident',
+    );
+    expect(b.rpc).toHaveBeenLastCalledWith(
+      'wa_answer',
+      expect.objectContaining({ p_tenancy_id: 'b' }),
+    );
   });
-  it('does not read strangers, linking codes or voice notes', async () => {
-    const t = setup();
-    expect(await matchedAs(msg('rahul', { outcome: { result: 'unknown' } }), t.deps)).toBe('');
-    expect(await matchedAs(msg(null, { kind: 'other' }), t.deps)).toBe('');
-    expect(t.rpc).not.toHaveBeenCalled();
+  it('someone changing rooms: where they are now', async () => {
+    const next = { ...stay, room: '311', bed: 'A', status: 'joining', joining_on: '2027-01-01' };
+    const t = setup({ ...head, data: { rows: [next, stay] } });
+    expect((await answerFor(msg('rahul 204'), t.deps)).text).toContain('room 204, bed B');
   });
-  it('a failure costs only the record', async () => {
-    const failed = setup({ data: null, error: { code: '500' } });
-    expect(await matchedAs(msg('rahul'), failed.deps)).toBe('');
-    expect(await matchedAs(msg('rahul'), setup({ data: {}, error: null }).deps)).toBe('');
+  it('asks which one, or helps, without any figures', async () => {
+    const t = setup(null);
+    expect(await answerFor(msg('rahul'), t.deps)).toMatchObject({ matched: 'choice' });
+    expect(await answerFor(msg('rahul will pay today'), t.deps)).toMatchObject({ matched: '' });
+    expect((await answerFor(msg(null, { kind: 'other' }), t.deps)).text).toContain('You can type');
+    expect(t.asked()).not.toContain('wa_answer');
+  });
+  it('they lost their place meanwhile: no figures', async () => {
+    const r = await answerFor(msg('rent due'), setup(null).deps);
+    expect(r.text).toContain('paused for Sunrise');
+  });
+  it('a missing or wrong figure is an error, never a zero', async () => {
+    const bad = [
+      { ...head, data: { count: 1, rows: [row] } },
+      { ...head, data: { count: 1, total: null, rows: [row] } },
+      { ...head, data: { count: 1, total: 9.5, rows: [row] } },
+      {},
+    ];
+    for (const data of bad)
+      await expect(answerFor(msg('rent due'), setup(data).deps)).rejects.toThrow();
+    await expect(
+      answerFor(msg('rent due'), setup(rentDue, { code: '500' }).deps),
+    ).rejects.toThrow();
+  });
+  it('a total sent for a warden by mistake is dropped', async () => {
+    const t = setup({ ...rentDue, role: 'warden' });
+    expect((await answerFor(msg('rent due'), t.deps)).text).not.toContain('from 1 resident');
   });
 });

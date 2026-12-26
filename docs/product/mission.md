@@ -58,7 +58,7 @@ Later phases are in `roadmap.md`.
 ## Domain rules (invariants the code must never break)
 
 1. **Tenant isolation:** no user ever sees another organization's data. Enforced by Postgres RLS, not only by the app.
-2. **Roles:** wardens never see money totals, profit, ID documents, bulk tenant lists or exports, and never approve their own payment entries.
+2. **Roles:** wardens never see money totals, profit, ID documents, bulk tenant lists or exports, and never approve their own payment entries. They do see what each resident owes, one by one.
 3. **No ID numbers stored.** No Aadhaar number (full or masked) or any ID number in any column, log, PDF or analytics event. Store ID type + image only.
 4. **Bed status is derived** from bed assignments, never stored. A bed can't have overlapping assignments (DB constraint).
 5. **Money is integer paise.** No floats anywhere in money paths.

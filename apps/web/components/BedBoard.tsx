@@ -48,7 +48,7 @@ const safePhone = (p: string) => {
 
 /**
  * Bed board (spec docs/specs/2026-12-12-bed-board). Owners get `actions` and `details`
- * with rent; wardens get a read-only board with phones only.
+ * with rent; wardens get a read-only board with phones and rent due.
  */
 export function BedBoard({
   floors,
@@ -70,7 +70,7 @@ export function BedBoard({
   stopLink?: StopLinkAction;
   linkInfo?: LinkInfo;
   pgName?: string;
-  /** Owner only: tenancies with rent due, for the "Rent due" filter. */
+  /** Tenancies with rent due, for the "Rent due" filter. */
   owingTenancyIds?: string[];
 }) {
   const owing = useMemo(() => new Set(owingTenancyIds ?? []), [owingTenancyIds]);
@@ -437,6 +437,12 @@ function TenantPanel({
           </p>
         )}
       </div>
+
+      {detail?.owes !== undefined && (
+        <p className="text-base">
+          Rent due <span className="num font-bold">{formatINR(detail.owes)}</span>
+        </p>
+      )}
 
       {rent && (
         <Card className="space-y-1 p-3">

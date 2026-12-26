@@ -56,6 +56,8 @@ export interface RentView {
   overdue: Paise;
   pending: RentPayment[];
   tenants: RentTenant[];
+  /** Cash each warden wrote down that the owner hasn't confirmed or rejected; handovers included. */
+  cashWithWardens: { id: string; name: string; count: number; amount: Paise }[];
 }
 
 export async function loadRentView(
@@ -84,7 +86,7 @@ export async function loadRentView(
     supabase
       .from('payments')
       .select(
-        'id, tenancy_id, amount, method, upi_ref, paid_on, note, status, recorded_role, reject_reason, receipts(number)',
+        'id, tenancy_id, amount, method, upi_ref, paid_on, note, status, recorded_by, recorded_role, reject_reason, receipts(number)',
       )
       .eq('property_id', propertyId)
       .order('created_at', { ascending: false }),
@@ -185,7 +187,27 @@ export async function loadRentView(
   });
   tenants.sort((a, b) => b.due - a.due || a.place.localeCompare(b.place));
 
+  const held = new Map<string, { count: number; amount: number }>();
+  for (const p of payments.data!) {
+    if (p.status !== 'pending' || p.method !== 'cash' || p.recorded_role !== 'warden') continue;
+    const h = held.get(p.recorded_by ?? '') ?? { count: 0, amount: 0 };
+    held.set(p.recorded_by ?? '', { count: h.count + 1, amount: h.amount + p.amount });
+  }
+  const wardenIds = [...held.keys()].filter(Boolean);
+  const { data: wardens, error: wErr } = wardenIds.length
+    ? await supabase.from('profiles').select('id, full_name').in('id', wardenIds)
+    : { data: [], error: null };
+  if (wErr) throw wErr;
+
   return {
+    cashWithWardens: [...held]
+      .map(([id, h]) => ({
+        id,
+        name: wardens.find((w) => w.id === id)?.full_name?.split(/\s+/)[0] ?? 'Warden',
+        count: h.count,
+        amount: h.amount as Paise,
+      }))
+      .sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name)),
     collectedThisMonth: collected as Paise,
     totalDue: totalDue as Paise,
     overdue: overdue as Paise,

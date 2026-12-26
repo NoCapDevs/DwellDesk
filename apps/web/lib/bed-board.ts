@@ -1,4 +1,4 @@
-import { localDate, todayInKolkata, type LocalDate } from '@dwelldesk/core';
+import { localDate, todayInKolkata, type LocalDate, type Paise } from '@dwelldesk/core';
 import { loadFloors } from '@/components/RoomList';
 import type { Supabase } from '@/lib/supabase/server';
 import {
@@ -11,8 +11,10 @@ import {
 
 export interface TenantDetail {
   phone: string;
-  /** Owner only; wardens never get rent. */
+  /** Owner only: the monthly rent. */
   rent: CurrentRent | null;
+  /** What they owe now, for the warden's board (the owner has the Rent page). */
+  owes?: Paise;
 }
 
 const asDate = (v: string | null): LocalDate | null => (v ? localDate(v) : null);

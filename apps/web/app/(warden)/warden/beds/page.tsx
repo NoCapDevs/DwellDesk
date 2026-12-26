@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Card } from '@dwelldesk/ui';
 import { BedBoard } from '@/components/BedBoard';
 import { businessToday, loadBoard, loadLinkInfo, loadTenantDetails } from '@/lib/bed-board';
+import { loadRentOwed } from '@/lib/rent-owed';
 import { requireWarden } from '@/lib/session';
 import { createBedLink, stopBedLink } from '@/lib/joining-actions';
 import { createClient } from '@/lib/supabase/server';
@@ -10,7 +11,7 @@ import { loadEnquiryForLink } from '@/lib/enquiries';
 
 export const metadata: Metadata = { title: 'Rooms' };
 
-/** Read-only for wardens, no rent. RLS returns only assigned buildings. */
+/** Read-only for wardens: what each resident owes, but no totals. RLS returns only assigned buildings. */
 export default async function WardenBedsPage({
   searchParams,
 }: {
@@ -27,8 +28,12 @@ export default async function WardenBedsPage({
   const supabase = await createClient();
   const today = businessToday();
   const floors = await loadBoard(supabase, ctx.current.id);
-  const details = await loadTenantDetails(supabase, floors, false, today);
-  const linkInfo = await loadLinkInfo(supabase, ctx.current.id, false);
+  const [details, linkInfo, owed] = await Promise.all([
+    loadTenantDetails(supabase, floors, false, today),
+    loadLinkInfo(supabase, ctx.current.id, false),
+    loadRentOwed(supabase, ctx.current.id),
+  ]);
+  for (const o of owed) if (details[o.tenancyId]) details[o.tenancyId]!.owes = o.due;
   const enquiry = await loadEnquiryForLink(supabase, (await searchParams).enquiry);
   linkInfo.enquiry = enquiry;
 
@@ -43,6 +48,7 @@ export default async function WardenBedsPage({
         floors={floors}
         today={today}
         details={details}
+        owingTenancyIds={owed.map((o) => o.tenancyId)}
         invite={createBedLink}
         stopLink={stopBedLink}
         linkInfo={linkInfo}

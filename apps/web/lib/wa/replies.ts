@@ -22,13 +22,13 @@ export const alertsReply = (on: boolean): string =>
     : 'Alerts are off. Send START to turn them back on.';
 
 /**
- * The reply for each outcome, or null for none. Week 1 has no assistant yet, so a linked
- * person gets a holding line pointing at the web app.
+ * The reply for each outcome, or null for none. What a linked person asks (`known`) is answered in
+ * understand.ts.
  */
 export function replyFor(r: InboundResult, site: string): string | null {
   switch (r.result) {
     case 'linked':
-      return `Linked to DwellDesk for ${r.pg_name}. You’ll get alerts here when something needs you. Send STOP to turn them off. Everything else is on the web: ${site}`;
+      return `Linked to DwellDesk for ${r.pg_name}. You’ll get alerts here when something needs you. Send STOP to turn them off.\n\nYou can also ask: type today, rent due, empty beds, complaints, or a resident’s name or room.`;
     case 'link_failed':
       return 'That code didn’t work. Make a new one on the WhatsApp page in DwellDesk; codes last 10 minutes.';
     case 'link_limited':
@@ -36,7 +36,7 @@ export function replyFor(r: InboundResult, site: string): string | null {
     case 'number_taken':
       return 'This number is already linked to someone in DwellDesk. Unlink it there first.';
     case 'known':
-      return `Connected to DwellDesk for ${r.pg_name}. Answers on WhatsApp start soon; until then, use DwellDesk on the web: ${site}`;
+      return null;
     case 'paused':
       return `DwellDesk on WhatsApp is paused for ${r.pg_name}. Please use DwellDesk on the web: ${site}`;
     case 'unknown':

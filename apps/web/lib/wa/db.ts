@@ -6,6 +6,7 @@ export type WaRpc =
   | 'wa_claim_inbound'
   | 'wa_inbound_done'
   | 'wa_people'
+  | 'wa_answer'
   | 'wa_reserve_reply'
   | 'wa_reply_result'
   | 'wa_set_alerts'
@@ -14,5 +15,8 @@ export type WaRpc =
   | 'wa_alert_result';
 
 export interface WaDb {
-  rpc(fn: WaRpc, args: Record<string, string | number | boolean | object>): PromiseLike<RpcResult>;
+  rpc(
+    fn: WaRpc,
+    args: Record<string, string | number | boolean | object | null>,
+  ): PromiseLike<RpcResult>;
 }

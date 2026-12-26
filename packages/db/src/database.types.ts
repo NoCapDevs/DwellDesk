@@ -3302,6 +3302,18 @@ export type Database = {
       };
       reject_claim: { Args: { p_claim_id: string }; Returns: undefined };
       remove_staff: { Args: { p_membership_id: string }; Returns: undefined };
+      rent_owed: {
+        Args: { p_property_id: string };
+        Returns: {
+          bed: string;
+          due: number;
+          name: string;
+          oldest_due: string;
+          overdue: number;
+          room: string;
+          tenancy_id: string;
+        }[];
+      };
       reopen_claim: { Args: { p_claim_id: string }; Returns: undefined };
       request_id_reupload: { Args: { p_reason: string; p_tenancy_id: string }; Returns: undefined };
       require_owner: { Args: { p_org_id: string }; Returns: undefined };
@@ -3389,6 +3401,17 @@ export type Database = {
           p_tenancy_id: string;
         };
         Returns: string;
+      };
+      staff_rent_owed: {
+        Args: { p_property_id: string };
+        Returns: {
+          bed: string;
+          due: number;
+          name: string;
+          oldest_due: string;
+          room: string;
+          tenancy_id: string;
+        }[];
       };
       staff_welcome: { Args: Record<PropertyKey, never>; Returns: Json };
       standard_rent_for_bed: { Args: { p_bed_id: string }; Returns: number };
@@ -3527,6 +3550,16 @@ export type Database = {
           p_wa_message_id: string;
         };
         Returns: string;
+      };
+      wa_answer: {
+        Args: {
+          p_item: string;
+          p_key: string;
+          p_message_id: string;
+          p_room: string;
+          p_tenancy_id: string;
+        };
+        Returns: Json;
       };
       wa_backoff: { Args: { p_attempts: number }; Returns: string };
       wa_claim_alerts: { Args: { p_key: string; p_limit: number }; Returns: Json };

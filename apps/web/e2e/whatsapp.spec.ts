@@ -74,6 +74,21 @@ async function waMessage(
   });
 }
 
+/** Sends `text` and returns the reply. */
+async function askWa(page: Page, from: string, text: string): Promise<string> {
+  const id = `wamid.e2e${digits(12)}`;
+  expect((await waMessage(page, from, text, { id })).status()).toBe(200);
+  const reply = () =>
+    localSql(`select r.body from wa_messages r join wa_messages m on m.id = r.reply_to
+      where m.wa_message_id = '${id}'`);
+  await expect.poll(reply, { timeout: 15_000 }).not.toBe('');
+  return reply();
+}
+const rupees = (text: string) => text.match(/₹[\d,]+/g) ?? [];
+/** The figure shown above `label` in a card. */
+const figure = (page: Page, label: string) =>
+  page.getByText(label, { exact: true }).locator('xpath=preceding-sibling::p').innerText();
+
 /** Opens the WhatsApp page from the Account menu. */
 async function openWhatsApp(page: Page, home: string) {
   await page.goto(home);
@@ -184,7 +199,7 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
     }).toPass({ timeout: 15_000 });
   }
 
-  // What someone types is understood and recorded; the reply is still the same.
+  // What someone types is understood, recorded and answered.
   const words = `wamid.e2e${digits(12)}`;
   expect((await waMessage(owner, ownerNumber, 'Baaki??', { id: words })).status()).toBe(200);
   await expect
@@ -193,7 +208,7 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   expect(
     localSql(`select r.body from wa_messages r join wa_messages m on m.id = r.reply_to
       where m.wa_message_id = '${words}'`),
-  ).toContain('Answers on WhatsApp start soon');
+  ).toContain('· Rent due');
 
   // A message left waiting is answered when the scheduler wakes the app.
   const wake = (key: string) =>
@@ -213,6 +228,39 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   await warden.getByLabel('Amount received').fill('1111');
   await warden.getByRole('button', { name: 'Send to owner' }).click();
   await expect(warden.getByText('Sent to the owner for OK')).toBeVisible();
+
+  // The figures on WhatsApp are the figures on the web, at this moment.
+  await owner.goto('/owner/rent');
+  const rentDue = await askWa(owner, ownerNumber, 'rent due');
+  expect(rupees(rentDue)[0]).toBe(await figure(owner, 'Still due'));
+  const owes = owner.getByRole('region', { name: 'Who owes' }).getByRole('listitem');
+  await expect(owes.first()).toBeVisible();
+  const webAmounts = rupees((await owes.allInnerTexts()).join('\n'));
+  expect(rupees(rentDue).slice(1)).toEqual(webAmounts.slice(0, 10));
+  const today = await askWa(owner, ownerNumber, 'hi');
+  expect(today).toContain(`Collected this month: ${await figure(owner, 'Collected this month')}`);
+  const overdue = await figure(owner, 'Late');
+  if (overdue === '₹0') expect(today).not.toContain('Late:');
+  else expect(today).toMatch(new RegExp(`Late: .*, ${overdue}`));
+  const held = owner.getByRole('region', { name: 'Cash with warden' });
+  await expect(held).toBeVisible();
+  await noHorizontalScroll(owner);
+  expect(rupees(await askWa(owner, ownerNumber, 'cash with warden'))).toEqual(
+    rupees(await held.innerText()),
+  );
+  await owner.goto('/owner/beds');
+  const empty = await figure(owner, 'Empty');
+  expect(await askWa(owner, ownerNumber, 'khali bed')).toContain(
+    empty === '0' ? 'No empty beds' : `· ${empty} empty bed`,
+  );
+  const openComplaints =
+    localSql(`select count(*) from complaints c join wa_messages m on m.property_id = c.property_id
+     where m.wa_message_id = '${words}' and c.status <> 'fixed'`);
+  expect(await askWa(owner, ownerNumber, 'complaints')).toContain(
+    openComplaints === '0' ? 'No open complaints' : `· ${openComplaints} open complaint`,
+  );
+  // An action doesn't happen yet, and says so.
+  expect(await askWa(owner, ownerNumber, 'approvals')).toContain('Nothing was saved');
 
   // Meta refuses the owner's number: the alert shows on their home page instead.
   const alert = localSql(
@@ -259,6 +307,33 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
       timeout: 1000,
     });
   }).toPass({ timeout: 15_000 });
+
+  // The warden sees what each resident owes, on the web and on WhatsApp, and never a total.
+  await owner.goto('/owner/rent');
+  const ownerAmounts = rupees((await owes.allInnerTexts()).join('\n'));
+  const total = await figure(owner, 'Still due');
+  await warden.getByRole('link', { name: /residents? owes? rent/ }).click();
+  await expect(warden.getByRole('heading', { name: 'Rent due' })).toBeVisible();
+  await noHorizontalScroll(warden);
+  const wardenPage = await warden.getByRole('main').innerText();
+  expect(rupees(wardenPage)).toEqual(ownerAmounts);
+  if (ownerAmounts.length > 1) expect(wardenPage).not.toContain(total);
+  const wardenRent = await askWa(warden, wardenNumber, 'rent due');
+  expect(rupees(wardenRent)).toEqual(ownerAmounts.slice(0, 10));
+  if (ownerAmounts.length > 1) expect(wardenRent).not.toContain(total);
+  for (const typed of ['total collection', 'today'])
+    expect(rupees(await askWa(warden, wardenNumber, typed)), typed).toEqual([]);
+  expect(await askWa(warden, wardenNumber, 'approvals')).toContain('Only the owner can do this');
+  await warden.goto('/warden/beds');
+  await warden.getByRole('button', { name: 'Rent due' }).click();
+  await warden
+    .getByRole('button', { name: /^Room .* bed / })
+    .first()
+    .click();
+  await expect(warden.getByRole('dialog').getByText(/^Rent due ₹/)).toBeVisible();
+  await noHorizontalScroll(warden);
+  await openWhatsApp(warden, '/warden');
+  await openWhatsApp(owner, '/owner');
 
   // The owner stops it for the warden, then disconnects their own phone.
   await stop.click();

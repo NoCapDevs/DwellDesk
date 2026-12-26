@@ -115,6 +115,7 @@ Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-26 | Wardens see how much rent each resident owes, on the web and on WhatsApp, but no total | Owner decision; they are the ones who ask residents for it. Bills, balances and past payments stay closed to them |
 | 2026-12-26 | No alert may be missed: WhatsApp alerts are tried until delivered or dealt with, and undelivered ones show on the home page. A rare repeated alert is accepted | Owner decision |
 | 2026-12-26 | WhatsApp background work runs in the web app, woken each minute by Supabase's scheduler (`pg_cron` + `pg_net`) when something is due; no always-on worker for now | Owner decision; no new server or cost, replies are still sent straight away. Revisit after the 500-PG load test (task 13) |
 | 2026-12-26 | WhatsApp assistant for any number of PGs, by fixed rules with no AI model; one owner and one owner-chosen warden per PG; replaces the 2-PG AI pilot | Owner plan; no resident data goes to an AI company |

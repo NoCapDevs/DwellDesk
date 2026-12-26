@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useActionState, useEffect, useState } from 'react';
-import { diffDays, formatDate, formatINR, type LocalDate, type Paise } from '@dwelldesk/core';
+import { formatDate, formatINR, type LocalDate, type Paise } from '@dwelldesk/core';
 import { Card, PrimaryButton, SecondaryButton, Sheet, StatusPill, useToast } from '@dwelldesk/ui';
 import { ActionForm } from '@/components/ActionForm';
 import { FormError, TextField } from '@/components/fields';
@@ -15,6 +15,7 @@ import {
 } from '@/components/Reminders';
 import type { RentBill, RentPayment, RentTenant, RentView } from '@/lib/rent-view';
 import { methodLabel } from '@/lib/payment-label';
+import { lateText } from '@/lib/rent-owed';
 
 type State = ActionResult<string | undefined> | null;
 type Action = (prev: State, form: FormData) => Promise<State>;
@@ -61,13 +62,6 @@ function billTitle(b: RentBill): string {
   return b.kind === 'opening' ? 'Earlier dues' : (b.lines[0]?.description ?? 'Charge');
 }
 
-function lateText(oldestDue: LocalDate | null, today: LocalDate): string | null {
-  if (!oldestDue) return null;
-  const days = diffDays(oldestDue, today);
-  if (days <= 0) return `Due ${formatDate(oldestDue)}`;
-  return days === 1 ? '1 day late' : `${days} days late`;
-}
-
 export function RentScreen({
   view,
   preview,
@@ -104,6 +98,25 @@ export function RentScreen({
           </Card>
         ))}
       </div>
+
+      {view.cashWithWardens.length > 0 && (
+        <section aria-labelledby="warden-cash-h">
+          <Card className="space-y-1 p-3">
+            <h2 id="warden-cash-h" className="text-base font-bold text-ink">
+              Cash with warden
+            </h2>
+            {view.cashWithWardens.map((w) => (
+              <p key={w.id} className="flex justify-between gap-2 text-base">
+                <span>
+                  {w.name} · {w.count} {w.count === 1 ? 'entry' : 'entries'}
+                </span>
+                <span className="num font-bold">{formatINR(w.amount)}</span>
+              </p>
+            ))}
+            <p className="text-sm text-ink-muted">Written down by them, waiting for your OK.</p>
+          </Card>
+        </section>
+      )}
 
       {preview.needsBillingMode ? (
         <Card className="space-y-2">
