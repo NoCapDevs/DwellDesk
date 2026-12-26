@@ -1,6 +1,6 @@
 # WhatsApp assistant, task 6: the six answers
 
-**Status: waiting for the owner's approval. No code written.**
+**Status: revised 26 Dec 2026, waiting for the owner's approval. No code written.**
 Plan: [`docs/specs/dwelldesk-whatsapp-assistant.md`](../dwelldesk-whatsapp-assistant.md), task 6.
 
 ## Goal
@@ -10,9 +10,9 @@ A linked owner or warden asks, and WhatsApp replies with the answer.
 
 ## Three decisions to approve
 
-**1. Wardens see who owes rent, but not how much.** The plan says "Yes, no total" for a warden's Rent
-due. On the web a warden sees no rent amounts at all, and ten amounts in a list are easily added up.
-So a warden gets names, rooms and days late. The other option is to show each amount without a total.
+**1. Wardens see how much rent each resident owes, but no total.** Decided by the owner on 26 Dec 2026, and
+the same as the plan ("Yes, no total"). This is new for wardens: on the web they see no rent amounts, and
+that stays as it is. A warden can still add up a short list themselves.
 
 **2. A warden's own cash is a list, not a sum.** The plan gives wardens "own cash only"; the product's
 rule is that wardens never see money totals, and their Cash page on the web follows it. So they get
@@ -53,7 +53,7 @@ cash entries are waiting. No amounts.
 …
 ```
 
-Largest first, as on the web. A warden's is sorted by days late and has only residents who are late.
+Largest first, as on the web. A warden gets the same list without the line that has the total.
 
 **Empty beds**
 
@@ -74,7 +74,7 @@ Rent due: ₹9,500, 12 days late
 Open complaints: 1
 ```
 
-The rent line is for owners only. A room shows everyone in it, and says if a bed is empty.
+Owners and wardens both see the rent line. A room shows everyone in it, and says if a bed is empty.
 
 **Complaints**
 
@@ -121,8 +121,8 @@ Buttons replace the typed choices in task 7.
 
 - `wa_answer(key, message, item, …)` in the database returns the figures for the message's PG. It checks
   again that the sender still has their place there, and uses the same balance and bed views as the web.
-  **A warden's result has no amounts in it** except their own cash entries, so a mistake in the wording
-  can't reveal any.
+  **A warden's result has no totals in it**, only single residents' rent and their own cash entries, so a
+  mistake in the wording can't reveal one.
 - `packages/assistant/src/answers.ts` turns figures into text. Pure code, all wording in one place.
 - The worker matches the message before replying (task 5 did it after) and sends the answer.
 - Each PG keeps its own off switch, as now.
@@ -139,11 +139,12 @@ No new tables. Replies are kept with the conversation and cleared after 90 days,
 
 - Database: each figure for a PG with late, part-paid, paid ahead, moved-out, joining and leaving
   residents; cash alone and in a handover, waiting, confirmed and rejected; a warden's results contain
-  no amounts; another PG, a removed warden and a wrong key get nothing.
+  no totals; another PG, a removed warden and a wrong key get nothing.
 - Unit: the exact wording of every answer, empty answers, one and many, 10 and 11 lines, two people
   with the same first name.
 - **End to end, the "done when":** an owner asks each question, and the figures in the replies are
-  compared with those on the web pages at that moment. The plan's test "a warden asks for total
+  compared with those on the web pages at that moment. A warden's rent amounts are compared with the
+  owner's Rent page. The plan's test "a warden asks for total
   collection and is refused" is included.
 
 ## Not in task 6
