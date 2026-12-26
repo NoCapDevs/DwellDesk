@@ -6,6 +6,7 @@ import {
   MENU_WORDS,
   OWNER_ONLY,
   WORDS,
+  YES_WORDS,
   type Meaning,
   type MenuItem,
 } from './words';
@@ -56,6 +57,10 @@ export type Understood =
   | { kind: 'ask_who' }
   /** A button for a resident or room that is no longer there. */
   | { kind: 'gone' }
+  /** Tapped Confirm or Cancel under a question. */
+  | { kind: 'confirm'; id: string; yes: boolean }
+  /** Typed "yes" instead of tapping. */
+  | { kind: 'yes' }
   | { kind: 'none' };
 export type Role = 'owner' | 'warden';
 
@@ -86,10 +91,11 @@ const nameWords = (name: string): string[] =>
     .split(/[^\p{L}\p{M}]+/u)
     .filter(Boolean);
 
-/** "menu" or "change pg", and nothing else. */
+/** "menu", "change pg" or "yes", and nothing else. */
 function wholeMessage(message: string): Understood | null {
   const text = (tidy(message).match(/[\p{L}\p{M}\d]+/gu) ?? []).join(' ');
   if (MENU_WORDS.includes(text)) return { kind: 'menu' };
+  if (YES_WORDS.includes(text)) return { kind: 'yes' };
   return CHANGE_PG_WORDS.includes(text) ? { kind: 'change_pg', page: 1 } : null;
 }
 
@@ -113,6 +119,8 @@ export function matchButton(id: string, role: Role, pg: PgPeople): Understood {
   if (/^pg:./.test(id)) return { kind: 'changed' };
   const page = /^pgs:([1-9]\d{0,3})$/.exec(id)?.[1];
   if (page) return { kind: 'change_pg', page: Number(page) };
+  const [, answer, question] = /^(do|no):([0-9a-f-]{36})@[^@]+$/.exec(id) ?? [];
+  if (answer) return { kind: 'confirm', id: question!, yes: answer === 'do' };
   const [, kind, value] = /^(menu|resident|room):(.+)@[^@]+$/.exec(id) ?? [];
   if (kind === 'menu') {
     if (value === 'change_pg') return { kind: 'change_pg', page: 1 };

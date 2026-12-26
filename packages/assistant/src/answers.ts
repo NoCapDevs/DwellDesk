@@ -243,9 +243,15 @@ export type Plan =
   | { kind: 'answer'; item: AnswerItem; tenancyId: string | null; room: string | null }
   /** Get their PGs, then `pgListReply`. */
   | { kind: 'pgs'; page: number }
+  /** Keep the action (`wa_ask_action`), then `askReply`. */
+  | { kind: 'ask'; action: 'record_cash'; tenancyId: string; amount: Paise }
+  /** Confirm or Cancel (`wa_run_action`), then `ranReply`. */
+  | { kind: 'run'; id: string; yes: boolean }
+  /** `tapReply` if a question is open (`wa_waiting`); otherwise `reply`. */
+  | { kind: 'yes'; reply: Reply }
   | { kind: 'reply'; reply: Reply };
 
-/** Actions come with tasks 8 and 9; until then, where to do them on the web. */
+/** The rest of the actions comes with task 9; until then, where to do them on the web. */
 const SOON = {
   record_cash: { owner: 'rent', warden: 'cash' },
   approvals: { owner: '', warden: '' },
@@ -264,9 +270,15 @@ export function planReply(u: Understood, c: MenuContext, site: string): Plan {
       `${labelOf(item, c.role)} is coming to WhatsApp soon. Nothing was saved. For now, use the web: ${[site, c.role, SOON[item][c.role]].filter(Boolean).join('/')}`,
     );
 
+  const unclear = `*${c.pg}*\nI didn’t get that. Pick one from the menu, or type a name or room.`;
+
   switch (u.kind) {
     case 'none':
-      return say('I didn’t get that. Pick one from the menu, or type a name or room.');
+      return { kind: 'reply', reply: withMenu(unclear, c) };
+    case 'yes':
+      return { kind: 'yes', reply: withMenu(unclear, c) };
+    case 'confirm':
+      return { kind: 'run', id: u.id, yes: u.yes };
     case 'menu':
       return say('Tap Menu to choose, or type a name or room.');
     case 'ask_who':
@@ -291,6 +303,8 @@ export function planReply(u: Understood, c: MenuContext, site: string): Plan {
       if (!m.allowed) return say('Only the owner can do this.');
       if (m.item === 'find_resident')
         return { kind: 'answer', item: m.item, tenancyId: m.person?.id ?? null, room: m.room };
+      if (m.item === 'record_cash' && m.person && m.amount !== null)
+        return { kind: 'ask', action: m.item, tenancyId: m.person.id, amount: m.amount };
       if (isSoon(m.item)) return soon(m.item);
       return { kind: 'answer', item: m.item as AnswerItem, tenancyId: null, room: null };
     }

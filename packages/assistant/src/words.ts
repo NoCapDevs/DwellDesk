@@ -52,6 +52,22 @@ export type Meaning =
 
 /** These count only when they are the whole message. */
 export const MENU_WORDS: readonly string[] = ['menu', 'help', 'madad', 'मेन्यू', 'मदद'];
+/** Typed instead of tapping Confirm. They save nothing. */
+export const YES_WORDS: readonly string[] = [
+  'yes',
+  'yes please',
+  'haan',
+  'han',
+  'haan ji',
+  'ha',
+  'ji',
+  'ok',
+  'okay',
+  'confirm',
+  'हाँ',
+  'हां',
+  'जी',
+];
 export const CHANGE_PG_WORDS: readonly string[] = [
   'change pg',
   'switch pg',

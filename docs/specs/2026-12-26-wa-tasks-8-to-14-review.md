@@ -1,6 +1,6 @@
 # WhatsApp tasks 8 to 14: what to approve
 
-**Status: waiting for the owner's approval. No code written.**
+**Status: the owner said to start, one task at a time (26 Dec 2026). Task 8 is built.**
 
 Each task has its own spec. This page has every decision in one place. The first four matter most.
 To change one, give its number.

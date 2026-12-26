@@ -1,8 +1,8 @@
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseEnv } from 'node:util';
+import { parseEnv, promisify } from 'node:util';
 import { expect, test, type Page } from '@playwright/test';
 import { digits, newPhone, noHorizontalScroll } from './helpers';
 
@@ -22,6 +22,14 @@ const localSql = (sql: string) =>
   execFileSync('docker', ['exec', 'supabase_db_dwelldesk', 'psql', '-U', 'postgres', '-Atc', sql])
     .toString()
     .trim();
+
+/** The same on its own connection, without waiting: for two things at the same moment. */
+const localSqlSoon = async (sql: string) =>
+  (
+    await promisify(execFile)('docker', [
+      ...['exec', 'supabase_db_dwelldesk', 'psql', '-U', 'postgres', '-qAtc', sql],
+    ])
+  ).stdout.trim();
 
 /** Saves a message without answering it, as if the app stopped right after receiving it. */
 async function leaveWaiting(page: Page, from: string, text: string) {
@@ -332,6 +340,61 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   for (const typed of ['total collection', 'today'])
     expect(rupees(await askWa(warden, wardenNumber, typed)), typed).toEqual([]);
   expect(await askWa(warden, wardenNumber, 'approvals')).toContain('Only the owner can do this');
+
+  // Cash typed on WhatsApp is asked about first, and saved once, whatever is tapped.
+  const [tenancy, resident] = localSql(`select b.tenancy_id, b.tenant_name from bed_status b
+    where b.property_id = '${KORAMANGALA}' and b.tenancy_id is not null and 1 = (select count(*)
+      from bed_status o where o.property_id = b.property_id and o.tenant_name = b.tenant_name)
+    order by b.tenant_name limit 1`).split('|') as [string, string];
+  const amount = 2000 + Number(digits(3));
+  const saved = () =>
+    localSql(`select count(*) from payments where tenancy_id = '${tenancy}'
+      and amount = ${amount * 100} and method = 'cash' and status = 'pending'`);
+  const before = Number(saved());
+  /** Types it, and returns the buttons that came with the question. */
+  const askCash = async () => {
+    const question = await askWa(warden, wardenNumber, `cash ${amount} ${resident}`);
+    expect(question).toContain(`₹${amount.toLocaleString('en-IN')} cash from`);
+    const id =
+      localSql(`select a.id from wa_pending_actions a join wa_messages m on m.id = a.asked_by
+      where m.wa_id = '${wardenNumber}' order by a.created_at desc limit 1`);
+    return { id, confirm: `do:${id}@${KORAMANGALA}`, cancel: `no:${id}@${KORAMANGALA}` };
+  };
+  const cash = await askCash();
+  expect(await askWa(warden, wardenNumber, 'haan')).toContain('Tap Confirm to save it');
+  expect(Number(saved())).toBe(before);
+  const taps = await Promise.all([1, 2].map(() => askWa(warden, wardenNumber, cash.confirm, true)));
+  expect(taps.filter((t) => t.includes('Saved: ₹'))).toHaveLength(1);
+  expect(taps.filter((t) => t.includes('Already saved at'))).toHaveLength(1);
+  expect(Number(saved())).toBe(before + 1);
+  await warden.goto('/warden/cash');
+  await expect(
+    warden.getByText(`₹${amount.toLocaleString('en-IN')}`, { exact: false }).first(),
+  ).toBeVisible();
+
+  const second = await askCash();
+  expect(await askWa(warden, wardenNumber, second.cancel, true)).toContain('Cancelled');
+  expect(await askWa(warden, wardenNumber, second.confirm, true)).toContain('was cancelled');
+  const third = await askCash();
+  localSql(`update wa_pending_actions set expires_at = now() where id = '${third.id}'`);
+  expect(await askWa(warden, wardenNumber, third.confirm, true)).toContain('has expired');
+  expect(Number(saved())).toBe(before + 1);
+
+  // Two taps handled at the same moment by two connections.
+  const fourth = await askCash();
+  const old = localSql(`select id from wa_messages where wa_id = '${wardenNumber}'
+    and direction = 'in' and property_id = '${KORAMANGALA}' order by seq desc limit 2`).split('\n');
+  expect(old).toHaveLength(2);
+  const race = await Promise.all(
+    old.map((m) =>
+      localSqlSoon(`begin; update wa_messages set work_status = 'working' where id = '${m}';
+        select wa_run_action('${WEBHOOK_KEY}', '${m}', '${fourth.id}', true) ->> 'status';
+        select pg_sleep(1); update wa_messages set work_status = 'done' where id = '${m}'; commit;`),
+    ),
+  );
+  expect(race.sort()).toEqual(['already_saved', 'saved']);
+  expect(Number(saved())).toBe(before + 2);
+
   await warden.goto('/warden/beds');
   await warden.getByRole('button', { name: 'Rent due' }).click();
   await warden

@@ -1,6 +1,6 @@
 # WhatsApp assistant, task 8: the Confirm step
 
-**Status: waiting for the owner's approval. No code written.**
+**Status: built 26 Dec 2026, after the owner said to start.**
 Plan: [`dwelldesk-whatsapp-assistant.md`](../dwelldesk-whatsapp-assistant.md), task 8.
 All decisions for tasks 8 to 14: [review page](../2026-12-26-wa-tasks-8-to-14-review.md).
 
@@ -57,7 +57,9 @@ sent back on the web, as today.
   use that one function. This is the same intent: one set of rules.
 - Everything done this way is marked `whatsapp` in the audit log, with the person and time.
 - Finished and expired rows are deleted after 90 days. The audit log keeps the lasting record.
-- The step is built with "record cash" as its first action. It stays out of the menu until task 9.
+- The step is built with "record cash" as its first action. Typing `cash 6000 rahul` works now. A missing
+  name or amount, a choice between two people and the menu item come with task 9.
+- A tap counts from when it arrived, so one made in time isn't refused because we were slow.
 
 ## Tests
 

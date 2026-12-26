@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   answerText,
+  askReply,
   buttonNeedsPeople,
   matchButton,
   matchText,
@@ -8,16 +9,21 @@ import {
   NOBODY,
   pgListReply,
   planReply,
+  ranReply,
+  tapReply,
   withMenu,
   type Answer,
+  type Asked,
   type MenuContext,
   type PgPeople,
   type Plan,
+  type Ran,
   type Reply,
   type Understood,
 } from '@dwelldesk/assistant';
 import { localDate, paise } from '@dwelldesk/core';
 import { categoryLabel } from '@/lib/complaint-categories';
+import type { WaRpc } from './db';
 import type { HandleDeps, QueuedMessage } from './handle';
 import { alertsReply, alertsWord, linkedText, replyFor } from './replies';
 
@@ -122,10 +128,45 @@ const answers = {
   ]),
 };
 
+const asked: z.ZodType<Asked> = z.discriminatedUnion('status', [
+  z.object({
+    status: z.literal('asked'),
+    id: z.uuid(),
+    action: z.literal('record_cash'),
+    name: z.string(),
+    room: z.string(),
+    amount: money,
+    repeated: z.boolean(),
+  }),
+  z.object({ status: z.literal('too_much'), max: money }),
+  z.object({ status: z.literal('gone') }),
+]);
+const ran: z.ZodType<Ran> = z.discriminatedUnion('status', [
+  z.object({
+    status: z.enum(['saved', 'already_saved']),
+    action: z.literal('record_cash'),
+    name: z.string(),
+    amount: money,
+    waiting: z.boolean(),
+    at: z.string(),
+  }),
+  z.object({ status: z.enum(['cancelled', 'was_cancelled', 'expired', 'stale']) }),
+  z.object({ status: z.literal('refused'), reason: z.string() }),
+]);
+
 async function rpc(
   deps: HandleDeps,
-  fn: 'wa_people' | 'wa_answer' | 'wa_pgs' | 'wa_set_alerts',
-  args: Record<string, string | boolean | null>,
+  fn: Extract<
+    WaRpc,
+    | 'wa_people'
+    | 'wa_answer'
+    | 'wa_pgs'
+    | 'wa_set_alerts'
+    | 'wa_ask_action'
+    | 'wa_run_action'
+    | 'wa_waiting'
+  >,
+  args: Record<string, string | boolean | object | null>,
 ): Promise<unknown> {
   const { data, error } = await deps.db.rpc(fn, { p_key: deps.key, ...args });
   if (error) throw new Error(`${fn}: ${error.code}`);
@@ -230,13 +271,34 @@ export async function answerFor(
   if (plan.kind === 'reply') return { reply: plan.reply, matched };
   if (plan.kind === 'pgs')
     return { reply: await pgList(m, deps, plan.page, `Now: *${c.pg}*`), matched };
+  if (plan.kind === 'yes') {
+    const open = z.boolean().parse(await rpc(deps, 'wa_waiting', { p_message_id: m.id }));
+    return { reply: open ? tapReply(c) : plan.reply, matched };
+  }
+
+  // Null: they lost their place, or the PG was switched off, since the message was claimed.
+  const paused = { text: replyFor({ result: 'paused', pg_name: c.pg }, deps.site) };
+  if (plan.kind === 'ask') {
+    const data = await rpc(deps, 'wa_ask_action', {
+      p_message_id: m.id,
+      p_action: plan.action,
+      p_details: { tenancy_id: plan.tenancyId, amount: plan.amount },
+    });
+    return { reply: data === null ? paused : askReply(asked.parse(data), c, deps.site), matched };
+  }
+  if (plan.kind === 'run') {
+    const data = await rpc(deps, 'wa_run_action', {
+      p_message_id: m.id,
+      p_action_id: plan.id,
+      p_confirm: plan.yes,
+    });
+    return {
+      reply: data === null ? paused : ranReply(ran.parse(data), c),
+      matched: plan.yes ? 'confirm' : 'cancel',
+    };
+  }
   const answer = await figures(m, plan, deps);
-  return {
-    reply: answer
-      ? withMenu(answerText(answer, deps.site), c)
-      : { text: replyFor({ result: 'paused', pg_name: c.pg }, deps.site) },
-    matched,
-  };
+  return { reply: answer ? withMenu(answerText(answer, deps.site), c) : paused, matched };
 }
 const MATCHED: Partial<Record<Understood['kind'], string>> = {
   none: '',

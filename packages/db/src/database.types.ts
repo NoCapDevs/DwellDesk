@@ -2773,6 +2773,9 @@ export type Database = {
       wa_pending_actions: {
         Row: {
           action: string;
+          asked_by: string;
+          cancelled_at: string | null;
+          closed_by: string | null;
           created_at: string;
           details: NonNullable<Json>;
           done_at: string | null;
@@ -2780,11 +2783,15 @@ export type Database = {
           id: string;
           org_id: string;
           property_id: string;
+          result: Json | null;
           user_id: string;
         };
         ComputedFields: never;
         Insert: {
           action: string;
+          asked_by: string;
+          cancelled_at?: string | null;
+          closed_by?: string | null;
           created_at?: string;
           details?: NonNullable<Json>;
           done_at?: string | null;
@@ -2792,10 +2799,14 @@ export type Database = {
           id?: string;
           org_id: string;
           property_id: string;
+          result?: Json | null;
           user_id: string;
         };
         Update: {
           action?: string;
+          asked_by?: string;
+          cancelled_at?: string | null;
+          closed_by?: string | null;
           created_at?: string;
           details?: NonNullable<Json>;
           done_at?: string | null;
@@ -2803,9 +2814,24 @@ export type Database = {
           id?: string;
           org_id?: string;
           property_id?: string;
+          result?: Json | null;
           user_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: 'wa_pending_actions_asked_by_fkey';
+            columns: ['asked_by'];
+            isOneToOne: true;
+            referencedRelation: 'wa_messages';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'wa_pending_actions_closed_by_fkey';
+            columns: ['closed_by'];
+            isOneToOne: false;
+            referencedRelation: 'wa_messages';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'wa_pending_actions_org_id_property_id_fkey';
             columns: ['org_id', 'property_id'];
@@ -3561,6 +3587,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      wa_ask_action: {
+        Args: { p_action: string; p_details: Json; p_key: string; p_message_id: string };
+        Returns: Json;
+      };
       wa_backoff: { Args: { p_attempts: number }; Returns: string };
       wa_claim_alerts: { Args: { p_key: string; p_limit: number }; Returns: Json };
       wa_claim_alerts_if: { Args: { p_limit: number; p_open: boolean }; Returns: Json };
@@ -3620,6 +3650,10 @@ export type Database = {
         Returns: Json;
       };
       wa_resident_name: { Args: { p_tenancy_id: string }; Returns: string };
+      wa_run_action: {
+        Args: { p_action_id: string; p_confirm: boolean; p_key: string; p_message_id: string };
+        Returns: Json;
+      };
       wa_seats: {
         Args: { p_user_id: string };
         Returns: {
@@ -3629,6 +3663,17 @@ export type Database = {
           pg_name: string;
           property_id: string;
           role: Database['public']['Enums']['membership_role'];
+        }[];
+      };
+      wa_sender: {
+        Args: { p_message_id: string };
+        Returns: {
+          org_id: string;
+          pg_name: string;
+          property_id: string;
+          role: Database['public']['Enums']['membership_role'];
+          sent_at: string;
+          user_id: string;
         }[];
       };
       wa_set_alerts: { Args: { p_key: string; p_on: boolean; p_wa_id: string }; Returns: boolean };
@@ -3647,6 +3692,7 @@ export type Database = {
       wa_tick: { Args: Record<PropertyKey, never>; Returns: string };
       wa_tick_if: { Args: { p_open: boolean }; Returns: string };
       wa_tidy_alerts: { Args: Record<PropertyKey, never>; Returns: undefined };
+      wa_waiting: { Args: { p_key: string; p_message_id: string }; Returns: boolean };
       write_audit: {
         Args: {
           p_action: string;

@@ -82,6 +82,46 @@ describe('answerFor', () => {
     );
     expect(t.asked()).not.toContain('wa_answer');
   });
+  it('an action is asked about, and only a tap saves it', async () => {
+    const id = '01900000-0000-7000-8000-000000000001';
+    const q = { status: 'asked', id, action: 'record_cash', name: 'Rahul Verma', room: '204' };
+    const t = setup({ ...q, amount: 600000, repeated: false });
+    const r = await answerFor(msg('cash 6000 verma'), t.deps);
+    expect(r).toMatchObject({ matched: 'record_cash', reply: { buttons: [{}, {}] } });
+    expect(t.rpc).toHaveBeenLastCalledWith(
+      'wa_ask_action',
+      expect.objectContaining({ p_details: { tenancy_id: 'a', amount: 600000 } }),
+    );
+    const s = setup({
+      ...{ status: 'saved', action: 'record_cash', name: 'Rahul Verma', amount: 600000 },
+      ...{ waiting: true, at: '2026-12-26T05:12:00Z' },
+    });
+    const tap = await answerFor(msg(`do:${id}@p`, { kind: 'button' }), s.deps);
+    expect(tap).toMatchObject({ matched: 'confirm' });
+    expect(tap.reply.text).toContain('Saved: ₹6,000 cash from Rahul');
+    expect(s.asked()).toEqual(['wa_run_action']);
+    const n = setup({ status: 'cancelled' });
+    expect((await answerFor(msg(`no:${id}@p`, { kind: 'button' }), n.deps)).matched).toBe('cancel');
+    expect(n.rpc).toHaveBeenCalledWith(
+      'wa_run_action',
+      expect.objectContaining({ p_action_id: id, p_confirm: false }),
+    );
+    // The same id typed as text is no tap.
+    const typed = setup(null);
+    await answerFor(msg(`do:${id}@p`), typed.deps);
+    expect(typed.asked()).not.toContain('wa_run_action');
+  });
+  it('"yes" saves nothing, whether or not something waits', async () => {
+    const open = setup(true);
+    expect((await answerFor(msg('haan'), open.deps)).reply.text).toContain('Tap Confirm');
+    expect(open.asked()).toEqual(['wa_waiting']);
+    const none = setup(false);
+    expect((await answerFor(msg('yes'), none.deps)).reply.text).toContain('I didn’t get that');
+  });
+  it('an action after losing their place: nothing', async () => {
+    const r = await answerFor(msg('cash 6000 verma'), setup(null).deps);
+    expect(r.reply.text).toContain('paused for Sunrise');
+  });
   it('they lost their place meanwhile: no figures', async () => {
     const r = await answerFor(msg('rent due'), setup(null).deps);
     expect(r.reply.text).toContain('paused for Sunrise');

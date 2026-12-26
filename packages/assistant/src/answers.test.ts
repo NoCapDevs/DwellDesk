@@ -286,12 +286,8 @@ describe('replies when it is not one answer', () => {
     expect(said('approvals').text).toContain(
       'Nothing was saved. For now, use the web: https://x.test/owner',
     );
-    expect(said('rahul 204 cash 6000', 'warden').text).toMatch(
-      /Nothing was saved.*\/warden\/cash$/,
-    );
-    expect(said('rahul cash 6000').text).toMatch(
-      /^\*Sunrise\*\nRecord cash is coming.*\/owner\/rent$/,
-    );
+    expect(said('cash 6000', 'warden').text).toMatch(/Nothing was saved.*\/warden\/cash$/);
+    expect(said('cash 6000').text).toMatch(/^\*Sunrise\*\nRecord cash is coming.*\/owner\/rent$/);
     expect(said('204 fixed').text).toMatch(/\/owner\/complaints$/);
   });
   it('an answer or an action', () => {
