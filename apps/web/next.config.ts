@@ -2,7 +2,7 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   // Workspace packages ship TypeScript source.
-  transpilePackages: ['@dwelldesk/core', '@dwelldesk/ui', '@dwelldesk/db'],
+  transpilePackages: ['@dwelldesk/assistant', '@dwelldesk/core', '@dwelldesk/ui', '@dwelldesk/db'],
   poweredByHeader: false,
   // ID uploads (1.8) are at most 5 MB; the form posts the file to a server action.
   experimental: { serverActions: { bodySizeLimit: '6mb' } },

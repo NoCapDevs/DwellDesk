@@ -184,6 +184,17 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
     }).toPass({ timeout: 15_000 });
   }
 
+  // What someone types is understood and recorded; the reply is still the same.
+  const words = `wamid.e2e${digits(12)}`;
+  expect((await waMessage(owner, ownerNumber, 'Baaki??', { id: words })).status()).toBe(200);
+  await expect
+    .poll(() => localSql(`select matched_as from wa_messages where wa_message_id = '${words}'`))
+    .toBe('rent_due');
+  expect(
+    localSql(`select r.body from wa_messages r join wa_messages m on m.id = r.reply_to
+      where m.wa_message_id = '${words}'`),
+  ).toContain('Answers on WhatsApp start soon');
+
   // A message left waiting is answered when the scheduler wakes the app.
   const wake = (key: string) =>
     owner.request.post('/api/wa/work', { headers: { 'x-wa-work-key': key } });

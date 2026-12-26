@@ -43,8 +43,8 @@ export default tseslint.config(
     },
   },
   {
-    // Domain rule: packages/core is pure. No framework or I/O imports.
-    files: ['packages/core/src/**/*.ts'],
+    // Domain rule: packages/core and packages/assistant are pure. No framework or I/O imports.
+    files: ['packages/core/src/**/*.ts', 'packages/assistant/src/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

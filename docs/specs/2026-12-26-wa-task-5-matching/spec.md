@@ -1,6 +1,8 @@
 # WhatsApp assistant, task 5: understanding messages
 
-**Status: waiting for the owner's approval. No code written.**
+**Status: approved and built, 26 Dec 2026** (`packages/assistant`,
+`supabase/migrations/20261226000006_whatsapp_matching.sql`).
+**Not finished:** the 100 real messages haven't arrived, so the 90-of-100 target isn't shown yet.
 Plan: [`docs/specs/dwelldesk-whatsapp-assistant.md`](../dwelldesk-whatsapp-assistant.md), task 5 and
 "Matching a message".
 
@@ -121,6 +123,20 @@ results on my own examples would not show that the target is met.
 - Database: the wrong key; a removed warden; a person in another PG; residents who left; no phone
   numbers in the result.
 - End to end: a linked owner's `baaki` is saved as Rent due, and the reply is unchanged.
+
+## Settled while building
+
+- **A corrected name is never acted on.** `cash 6000 deepak` with only Deepa living there first
+  matched Deepa. Those are two different names, so a name that is one letter off is offered as a
+  button ("did you mean") and nothing happens until it is tapped. Corrected menu words run directly.
+- The first letter must be right for any correction: `rohit` never becomes Mohit.
+- A question isn't a report: `204 fixed?` and `204 theek karo` ("please fix it") are not understood.
+- `theek hai` means "OK", so it never marks anything fixed. `theek` needs a room or "complaint".
+- `karan ko 6000 cash diya` and `give 6000 cash karan` mean money going out, so they are not
+  understood as cash received.
+- ❌ and 👎 are the exception to "emoji don't matter": they make a message not understood.
+- Amounts with paise, dates, sums and minus signs are not understood.
+- If fetching the names fails, only the record of what was understood is lost; the reply still goes.
 
 ## Not in task 5
 

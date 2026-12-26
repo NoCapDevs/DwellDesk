@@ -13,6 +13,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@dwelldesk/assistant": "workspace:*",
     "@dwelldesk/core": "workspace:*",
     "@dwelldesk/db": "workspace:*",
     "@dwelldesk/ui": "workspace:*",

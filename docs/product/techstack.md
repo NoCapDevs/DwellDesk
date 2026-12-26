@@ -30,6 +30,7 @@ apps/
   worker/         jobs: invoice generation, late fees, reminders, receipts, retention, outbox dispatch
 packages/
   core/           pure domain logic: billing, pro-rata, allocation, settlement, permissions. No framework imports.
+  assistant/      WhatsApp: what a typed message means. Pure, like core. Word list in src/words.ts.
   db/             SQL migrations, generated types, query helpers, seed scripts
   ui/             shared components and design tokens
 supabase/

@@ -5,6 +5,7 @@ export type WaRpc =
   | 'wa_receive'
   | 'wa_claim_inbound'
   | 'wa_inbound_done'
+  | 'wa_people'
   | 'wa_reserve_reply'
   | 'wa_reply_result'
   | 'wa_set_alerts'

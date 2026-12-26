@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { dispatchAlerts } from './dispatch';
 import { handleMessage, type HandleDeps, type HandleResult, type QueuedMessage } from './handle';
 import type { InboundResult } from './replies';
+import { matchedAs } from './understand';
 
 const PEOPLE_AT_ONCE = 10;
 /** Leaves time to finish what was started before the function's 60-second limit. */
@@ -52,6 +53,8 @@ async function finish(raw: z.infer<typeof claimed>[number], deps: HandleDeps): P
     console.error(JSON.stringify({ msg: 'wa.handle_failed' }));
     result = { ok: false, error: 'crash', retry: true };
   }
+  // After the reply, so it never delays one.
+  const matched = await matchedAs(m, deps);
   const { error } = await deps.db.rpc('wa_inbound_done', {
     p_key: deps.key,
     p_id: m.id,
@@ -59,6 +62,7 @@ async function finish(raw: z.infer<typeof claimed>[number], deps: HandleDeps): P
     p_ok: result.ok,
     p_error: result.ok ? '' : result.error,
     p_retry: result.ok ? false : result.retry,
+    p_matched_as: matched,
   });
   if (error) console.error(JSON.stringify({ msg: 'wa.done_failed', code: error.code }));
 }
