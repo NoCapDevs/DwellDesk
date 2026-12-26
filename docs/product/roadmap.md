@@ -115,6 +115,7 @@ Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-26 | WhatsApp background work runs in the web app, woken each minute by Supabase's scheduler (`pg_cron` + `pg_net`) when something is due; no always-on worker for now | Owner decision; no new server or cost, replies are still sent straight away. Revisit after the 500-PG load test (task 13) |
 | 2026-12-26 | WhatsApp assistant for any number of PGs, by fixed rules with no AI model; one owner and one owner-chosen warden per PG; replaces the 2-PG AI pilot | Owner plan; no resident data goes to an AI company |
 | 2026-12-26 | WhatsApp runs as a normal paid API: no monthly caps, templates allowed, Meta Cloud API directly (no provider in between) | Owner decision; about ₹0.115 a message, and DwellDesk can message first |
 | 2026-12-20 | WhatsApp assistant pilot (2 PGs, owner + one warden each) pulled forward from Phase 2; Cloudflare hosting move on hold | Owner decision; builds on the web app, read-only first, ₹0 for WhatsApp |
