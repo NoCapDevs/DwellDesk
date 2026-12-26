@@ -4,6 +4,9 @@ Dec 20, 2026 · @Om Aryan
 
 The assistant goes live for 2 pilot PGs and 4 people (each PG’s owner and one warden) in 6 weeks of build after the DwellDesk web app is live, at ₹0 for WhatsApp and a few hundred rupees a month for AI. It starts read-only for 3 weeks, then adds actions with a Confirm tap. This is the small, first slice of the full plan in “DwellDesk WhatsApp assistant: implementation plan”.
 
+> **Replaced on 26 Dec 2026** by [`docs/specs/dwelldesk-whatsapp-assistant.md`](../specs/dwelldesk-whatsapp-assistant.md):
+> any number of PGs, fixed rules, no AI.
+
 ## Pilot scope
 
 **Why it starts after the web app:** the assistant only answers from DwellDesk’s database. Until the 2 PGs’ residents, rent and cash are in DwellDesk (web app live, resident list locked), it has nothing true to say. Target: web app live 25 Jan, assistant build 26 Jan to 8 Mar.

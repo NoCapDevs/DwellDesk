@@ -49,7 +49,7 @@ serving yet.
 | 1.20 Privacy operations | Partly | Retention setting, owner deletes due ID photos, CSV downloads, audit | Automatic deletion waits on the worker; consent withdrawal waits on legal |
 | 1.21 Observability | Not started | — | Needs a Sentry account and the worker host |
 | 1.22 Pilot launch | Not started | — | — |
-| 1.23 WhatsApp assistant pilot | Week 1 built (20 Dec) | Pilot switch per PG; owner and one warden link their number with a 10-minute code (Account › WhatsApp); signed webhook with no service-role key; replies only inside 24 hours, no monthly caps (26 Dec); unknown numbers get one fixed reply a day | Meta app and number (owner, docs/setup/whatsapp.md); weeks 2–6: AI and tools |
+| 1.23 WhatsApp assistant | Week 1 built (20 Dec) | Pilot switch per PG; owner and one warden link their number with a 10-minute code (Account › WhatsApp); signed webhook with no service-role key; replies only inside 24 hours, no monthly caps (26 Dec); unknown numbers get one fixed reply a day | New plan (26 Dec, 14 tasks): task 1 spec waits for approval; Meta app and number; worker host for tasks 2–3 |
 
 ## Order for the rest
 

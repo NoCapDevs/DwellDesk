@@ -88,8 +88,8 @@
   *Done when:* pilot owners live by 25 Jan 2027.
 
 ### WhatsApp assistant pilot (added 20 Dec 2026)
-- [ ] **1.23 WhatsApp assistant, 2 PGs.** Owner and one warden per PG chat with DwellDesk on WhatsApp: read-only answers first, then actions with a Confirm tap. Plan: [`whatsapp-assistant-pilot.md`](whatsapp-assistant-pilot.md). Week 1 (linking and webhook) is built now; weeks 2–6 follow.
-  *Done when:* the pilot decision on 8 Mar 2027.
+- [ ] **1.23 WhatsApp assistant, all PGs.** The owner and one chosen warden per PG get six answers and three actions; nine automatic messages. Fixed rules, no AI. 14 tasks: [`dwelldesk-whatsapp-assistant.md`](../specs/dwelldesk-whatsapp-assistant.md).
+  *Done when:* released to all PGs (planned 2 Mar 2027).
 
 ## Phase 1.1 — After the pilot (Feb–Apr 2027)
 
@@ -115,6 +115,7 @@ Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-26 | WhatsApp assistant for any number of PGs, by fixed rules with no AI model; one owner and one owner-chosen warden per PG; replaces the 2-PG AI pilot | Owner plan; no resident data goes to an AI company |
 | 2026-12-26 | WhatsApp runs as a normal paid API: no monthly caps, templates allowed, Meta Cloud API directly (no provider in between) | Owner decision; about ₹0.115 a message, and DwellDesk can message first |
 | 2026-12-20 | WhatsApp assistant pilot (2 PGs, owner + one warden each) pulled forward from Phase 2; Cloudflare hosting move on hold | Owner decision; builds on the web app, read-only first, ₹0 for WhatsApp |
 | 2026-12-19 | An account is a membership (later also a resident's linked stay), not a sign-in identity. A code sent to an unknown email still creates an identity, which sees "No account for this login"; "You already have an account" is shown after the code, never before | Invited wardens can sign in the first time; nobody can find out whether an email has an account without receiving its code |

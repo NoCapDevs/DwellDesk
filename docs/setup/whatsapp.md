@@ -58,6 +58,9 @@ add `?x-vercel-protection-bypass=<bypass secret>` to the URL, as for the SMS hoo
 
 ## 5. Submit the message templates
 
+> **On hold, 26 Dec 2026: do not submit these five.** The assistant plan replaces them with ten
+> others (`docs/specs/dwelldesk-whatsapp-assistant.md`). This step will be rewritten with them.
+
 Meta must approve each template before DwellDesk can send it. The five are in
 `apps/web/lib/wa/templates.ts`. In PowerShell, in `apps/web`, first look at them:
 
