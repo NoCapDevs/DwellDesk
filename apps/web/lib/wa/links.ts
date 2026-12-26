@@ -18,6 +18,8 @@ export interface WaWarden {
 }
 export interface WaLinks {
   enabled: boolean;
+  /** Automatic messages are on for this PG. */
+  messages: boolean;
   role: 'owner' | 'warden';
   /** Owners always; a warden only once the owner has chosen them. */
   allowed: boolean;

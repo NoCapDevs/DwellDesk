@@ -41,6 +41,16 @@ export async function unlinkWa(): Promise<ActionResult> {
   return ok(undefined);
 }
 
+/** Turns this person's own WhatsApp messages on or off, for all their PGs; like START and STOP. */
+export async function setWaAlerts(on: boolean): Promise<ActionResult> {
+  const ctx = await staff();
+  if (!ctx?.current) return fail('forbidden', 'Sign in again.');
+  const { error } = await (await createClient()).rpc('set_my_wa_alerts', { p_on: on === true });
+  if (error) return fromDb(error);
+  revalidatePath(`${homeFor(ctx.role)}/whatsapp`);
+  return ok(undefined);
+}
+
 /** The owner picks the one warden who can use WhatsApp for the current PG; null for nobody. */
 export async function setWaWarden(userId: string | null): Promise<ActionResult> {
   const ctx = await staff();

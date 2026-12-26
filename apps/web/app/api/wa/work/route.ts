@@ -1,6 +1,7 @@
 import { after } from 'next/server';
 import { createAnonClient } from '@/lib/supabase/anon';
 import type { WaDb } from '@/lib/wa/db';
+import { emailSenderFromEnv } from '@/lib/wa/email';
 import { waSenderFromEnv } from '@/lib/wa/send';
 import { sameSecret } from '@/lib/wa/signature';
 import { doWork } from '@/lib/wa/work';
@@ -32,6 +33,7 @@ export function POST(request: Request): Response {
     return new Response('Not configured', { status: 500 });
   }
   const site = new URL(request.url).origin;
-  after(() => doWork({ db: createAnonClient() as unknown as WaDb, sender, key, site }));
+  const email = emailSenderFromEnv();
+  after(() => doWork({ db: createAnonClient() as unknown as WaDb, sender, email, key, site }));
   return new Response(null, { status: 202 });
 }

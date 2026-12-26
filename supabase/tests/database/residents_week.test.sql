@@ -3,7 +3,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(38);
+select plan(41);
 
 insert into auth.users (id, email, email_confirmed_at, aud, role) values
   ('00000000-0000-0000-0000-0000000000a1', 'own@example.com',   now(), 'authenticated', 'authenticated'),
@@ -59,7 +59,7 @@ select throws_ok(format($$ select public.submit_residents_claim(%L, %L, 'Neha', 
   '22023', null, 'needs consent');
 select set_config('t.slot', public.submit_residents_claim(current_setting('t.tok'), current_setting('t.G01A')::uuid,
   'Neha Joshi', '+919811111111', 'Infosys', 'Nagpur', 'Sunita Joshi', 'Mother', '+919822222222',
-  'aadhaar', '2026-12-14', true)::text, true);
+  'aadhaar', '2026-12-14', true, true)::text, true);
 select is(public.residents_link_view(current_setting('t.tok')) -> 'mine' ->> 'status', 'waiting', 'they see their claim waiting');
 select throws_ok(format($$ select public.submit_residents_claim(%L, %L, 'Neha', '+919811111111', null, null,
   'Mum', 'Mother', '+919822222222', 'aadhaar', '2026-12-14', true) $$, current_setting('t.tok'), current_setting('t.G02A')::uuid),
@@ -128,6 +128,13 @@ set local role postgres;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select is(public.lock_residents(current_setting('t.p')::uuid), 2, 'locking makes two residents');
 set local role postgres;
+select is((select string_agg(x.phone, ',') from public.wa_residents r join public.tenants x on x.id = r.tenant_id
+           where x.org_id = current_setting('t.org')::uuid and r.stopped_at is null),
+  '+919811111111', 'WhatsApp messages only for the one who ticked the box');
+select is((select r.notice_version from public.wa_residents r where r.org_id = current_setting('t.org')::uuid), '2026-12-14',
+  'with the wording they saw');
+select is((select r.agreed_at from public.wa_residents r where r.org_id = current_setting('t.org')::uuid),
+  (select created_at from public.resident_claims where id = current_setting('t.c1')::uuid), 'from when they agreed');
 select is((select count(*)::int from public.tenancies where property_id = current_setting('t.p')::uuid and status = 'active'),
   2, 'two active tenancies');
 select is((select tn.user_id from public.tenants tn where tn.phone = '+919811111111' and tn.org_id = current_setting('t.org')::uuid),

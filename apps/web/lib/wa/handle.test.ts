@@ -5,6 +5,7 @@ import type { SendResult, WaSender } from './send';
 
 const linked = {
   result: 'linked',
+  messages: true,
   pg_name: 'Sunrise',
   role: 'owner',
   property_id: 'p',
@@ -12,6 +13,7 @@ const linked = {
 } as const;
 const known = {
   result: 'known',
+  actions: true,
   pg_name: 'Sunrise',
   role: 'owner',
   identity_id: 'i',
@@ -110,10 +112,9 @@ describe('handleMessage', () => {
     ).toMatchObject({ ok: false, retry: true });
     expect(t.send).not.toHaveBeenCalled();
   });
-  it('STOP turns alerts off; the word inside a sentence does not', async () => {
+  it('STOP is confirmed; the word inside a sentence does not', async () => {
     const one = setup();
     await handleMessage(msg({ outcome: known, body: ' Stop ' }), one.deps);
-    expect(one.calls[0]).toMatchObject({ fn: 'wa_set_alerts', args: { p_on: false } });
     expect(one.send).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ text: expect.stringContaining('Alerts are off') as string }),
@@ -122,6 +123,6 @@ describe('handleMessage', () => {
     );
     const two = setup();
     await handleMessage(msg({ outcome: known, body: 'stop the leak' }), two.deps);
-    expect(two.calls.map((c) => c.fn)).not.toContain('wa_set_alerts');
+    expect(JSON.stringify(two.send.mock.calls)).not.toContain('Alerts are off');
   });
 });

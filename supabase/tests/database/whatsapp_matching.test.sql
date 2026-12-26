@@ -50,6 +50,7 @@ select pg_temp.as_admin();
 insert into public.property_settings (property_id, org_id, whatsapp_assistant)
   values (current_setting('t.p1')::uuid, current_setting('t.org')::uuid, true)
   on conflict (property_id) do update set whatsapp_assistant = true;
+update public.property_settings set whatsapp_actions = true, whatsapp_messages = true where whatsapp_assistant;
 insert into public.memberships (org_id, user_id, role)
   values (current_setting('t.org')::uuid, '00000000-0000-0000-0000-0000000000f2', 'warden');
 insert into public.membership_properties (org_id, membership_id, property_id)
@@ -98,6 +99,7 @@ select pg_temp.as_admin();
 insert into public.property_settings (property_id, org_id, whatsapp_assistant)
   values (current_setting('t.p2')::uuid, current_setting('t.org')::uuid, true)
   on conflict (property_id) do update set whatsapp_assistant = true;
+update public.property_settings set whatsapp_actions = true, whatsapp_messages = true where whatsapp_assistant;
 update public.wa_identities set active_property_id = current_setting('t.p1')::uuid where user_id = '00000000-0000-0000-0000-0000000000f1';
 select set_config('t.m3', pg_temp.say('919700000401', 'p3')::text, true);
 select is(pg_temp.names(current_setting('t.m3')::uuid), 'Asha Rao 101', 'not who left, and nobody from the owner''s other PG');

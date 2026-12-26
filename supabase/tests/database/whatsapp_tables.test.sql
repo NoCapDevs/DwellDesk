@@ -58,6 +58,7 @@ select pg_temp.as_admin();
 insert into public.property_settings (property_id, org_id, whatsapp_assistant)
   select id, org_id, true from public.properties where id in (pg_temp.p('a1'), pg_temp.p('a2'), pg_temp.p('b1'))
   on conflict (property_id) do update set whatsapp_assistant = true;
+update public.property_settings set whatsapp_actions = true, whatsapp_messages = true where whatsapp_assistant;
 insert into public.memberships (org_id, user_id, role)
   select pg_temp.p('org'), pg_temp.u(x), 'warden' from unnest(array['c2', 'c3', 'c4']) x;
 insert into public.membership_properties (org_id, membership_id, property_id)

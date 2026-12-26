@@ -64,6 +64,7 @@ select is(pg_temp.st('00000000-0000-0000-0000-0000000000e1'), '{"connected": fal
 insert into public.property_settings (property_id, org_id, whatsapp_assistant)
   values (current_setting('t.p1')::uuid, current_setting('t.org')::uuid, true)
   on conflict (property_id) do update set whatsapp_assistant = true;
+update public.property_settings set whatsapp_actions = true, whatsapp_messages = true where whatsapp_assistant;
 select is(pg_temp.st('00000000-0000-0000-0000-0000000000e1') ->> 'ask', 'true', 'the owner is asked once it is on');
 select is(pg_temp.st('00000000-0000-0000-0000-0000000000e2') ->> 'ask', 'false', 'a warden is not, until chosen');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');

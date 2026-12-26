@@ -5,6 +5,7 @@ import { Card, PrimaryButton, SecondaryButton } from '@dwelldesk/ui';
 import { IdFields, send } from '@/components/JoinForm';
 import { FormError, TextField } from '@/components/fields';
 import type { ActionResult } from '@/lib/action';
+import { WHATSAPP_BOX } from '@/lib/privacy-notice';
 import { RELATIONS, type LinkView } from '@/lib/residents';
 import { submitClaim } from '@/lib/residents-actions';
 
@@ -293,6 +294,18 @@ export function ResidentForm({
           </span>
         </label>
         <FormError message={fe?.agree ?? fe?.consent} />
+        <label className="flex items-start gap-3 border-t border-line pt-4 text-base">
+          <input
+            type="checkbox"
+            name="whatsapp"
+            value="yes"
+            className="mt-1 h-5 w-5 shrink-0 accent-ink"
+          />
+          <span>
+            {WHATSAPP_BOX}.{' '}
+            <span className="text-ink-muted">Optional. You can stop them any time.</span>
+          </span>
+        </label>
       </section>
 
       <FormError message={stepError ?? (state && !state.ok && !fe ? state.error.message : null)} />

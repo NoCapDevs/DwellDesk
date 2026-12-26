@@ -72,6 +72,7 @@ update public.bed_assignments set to_date = pg_temp.d(6) where tenancy_id = pg_t
 insert into public.property_settings (property_id, org_id, whatsapp_assistant)
   select p, pg_temp.tn('org'), true from unnest(array[pg_temp.tn('p1'), pg_temp.tn('p2')]) p
   on conflict (property_id) do update set whatsapp_assistant = true;
+update public.property_settings set whatsapp_actions = true, whatsapp_messages = true where whatsapp_assistant;
 insert into public.memberships (org_id, user_id, role)
   values (pg_temp.tn('org'), '00000000-0000-0000-0000-0000000000f2', 'warden');
 insert into public.membership_properties (org_id, membership_id, property_id)

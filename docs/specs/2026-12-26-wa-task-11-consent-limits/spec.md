@@ -1,6 +1,6 @@
 # WhatsApp assistant, task 11: consent, off switches, daily limit and email
 
-**Status: waiting for the owner's approval. No code written.**
+**Status: built 26 Dec 2026, after the owner said to start.** Not yet tried on a real phone or with a real mailbox.
 Plan: [`dwelldesk-whatsapp-assistant.md`](../dwelldesk-whatsapp-assistant.md), task 11.
 All decisions for tasks 8 to 14: [review page](../2026-12-26-wa-tasks-8-to-14-review.md).
 
@@ -84,6 +84,19 @@ The three switches for one PG are what the release steps in the plan need. They 
 - 250 people, 220 used: an approval goes, a rent message waits or is emailed.
 - Each switch on its own, and turned back on.
 - The email holds no name, amount or phone number.
+
+## Settled while building
+
+- A failure that can't get better (the number isn't on WhatsApp, a template isn't approved) is emailed at
+  once instead of after four tries. Without an email it is tried every hour; task 3 tried it once a day.
+- Only a confirmed sign-in address is used. A resident added by the owner who has never signed in has none,
+  so WhatsApp keeps trying, because the email's link opens their page.
+- If we can't tell whether an email left, it isn't sent again, but WhatsApp keeps trying.
+- When all 250 places are used, approvals go by email too.
+- Emails go between 9 am and 8 pm, like the messages.
+- STOP works from the moment it arrives, also while a PG or the whole assistant is paused.
+- With actions off, an owner can still list what waits for approval; tapping Approve gives the web link.
+- The box and the switch are shown at every PG. Where messages aren't on yet, the resident's page says so.
 
 ## Not in task 11
 

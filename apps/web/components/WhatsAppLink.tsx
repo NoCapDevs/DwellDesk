@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { Card, PrimaryButton, SecondaryButton, StatusPill } from '@dwelldesk/ui';
 import type { ActionResult } from '@/lib/action';
+import { Toggle } from '@/components/Toggle';
 import { QrSvg } from '@/components/QrSvg';
 import type { LinkCode, WaLinks } from '@/lib/wa/links';
 import { watchLink } from '@/lib/wa/watch-link';
@@ -24,6 +25,7 @@ export function WhatsAppLink({
   start,
   unlink,
   choose,
+  alerts,
 }: {
   view: WaLinks;
   pgId: string;
@@ -32,6 +34,7 @@ export function WhatsAppLink({
   start: () => Promise<ActionResult<LinkCode>>;
   unlink: () => Promise<ActionResult>;
   choose: (userId: string | null) => Promise<ActionResult>;
+  alerts: (on: boolean) => Promise<ActionResult>;
 }) {
   const router = useRouter();
   const [code, setCode] = useState<(LinkCode & { until: number }) | null>(null);
@@ -58,7 +61,8 @@ export function WhatsAppLink({
     });
   }, [code, linked, pgId, router]);
 
-  if (!view.enabled) {
+  // Still shown when paused, so they can stop messages or unlink.
+  if (!view.enabled && !view.mine) {
     return (
       <Card>
         <p className="text-lg font-bold">Not on for {pgName} yet</p>
@@ -90,6 +94,12 @@ export function WhatsAppLink({
       if (r.ok) setCode(null);
       else setError(r.error.message);
     });
+  const turn = (on: boolean) =>
+    startTransition(async () => {
+      setError('');
+      const r = await alerts(on);
+      if (!r.ok) setError(r.error.message);
+    });
   const pick = (userId: string | null) =>
     startTransition(async () => {
       setWardenError('');
@@ -117,11 +127,20 @@ export function WhatsAppLink({
           {mine ? (
             <>
               <p className="text-base">
-                Number ending {mine.number_end}.{' '}
-                {mine.alerts_on
-                  ? 'You get a message when something needs you. Send STOP on WhatsApp to turn these off.'
-                  : 'Alerts are off. Send START on WhatsApp to turn them back on.'}
+                Number ending {mine.number_end}.
+                {!view.enabled && ` WhatsApp is paused for ${pgName}.`}
               </p>
+              <Toggle
+                label="Message me when something needs me"
+                hint={
+                  view.messages
+                    ? 'On WhatsApp, or by email if that fails. For all your PGs, 9 am to 8 pm.'
+                    : `Not sent for ${pgName} yet. This is for when they start.`
+                }
+                on={mine.alerts_on}
+                disabled={pending}
+                onChange={turn}
+              />
               {!view.allowed && (
                 <p className="text-base">
                   The owner hasn’t chosen you for WhatsApp at {pgName}, so nothing about this PG is

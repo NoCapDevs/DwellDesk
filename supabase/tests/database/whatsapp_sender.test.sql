@@ -43,6 +43,7 @@ select pg_temp.as_admin();
 insert into public.property_settings (property_id, org_id, whatsapp_assistant)
   values (current_setting('t.p1')::uuid, current_setting('t.org')::uuid, true)
   on conflict (property_id) do update set whatsapp_assistant = true;
+update public.property_settings set whatsapp_actions = true, whatsapp_messages = true where whatsapp_assistant;
 insert into public.memberships (org_id, user_id, role)
   values (current_setting('t.org')::uuid, '00000000-0000-0000-0000-0000000000f2', 'warden');
 insert into public.membership_properties (org_id, membership_id, property_id)
@@ -153,7 +154,7 @@ select is((pg_temp.a(pg_temp.tn('y'))).send_status, 'queued', 'a reported failur
 select pg_temp.due(pg_temp.tn('y'));
 select pg_temp.claim();
 select pg_temp.res(pg_temp.tn('y'), 'stuck', '', '131026');
-select is(pg_temp.mins(pg_temp.tn('y')), 1440::numeric, 'what cannot work now is tried daily');
+select is(pg_temp.mins(pg_temp.tn('y')), 60::numeric, 'what cannot work now is tried hourly');
 update public.wa_messages set first_try_at = now() where about_id = pg_temp.tn('y');
 select is(pg_temp.shown('00000000-0000-0000-0000-0000000000f1') -> 0 ->> 'reason', 'number', 'and shows on the web at once');
 select is(pg_temp.shown('00000000-0000-0000-0000-0000000000f1')::text like '%100000%', false, 'without the amount');

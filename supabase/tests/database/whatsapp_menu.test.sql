@@ -83,6 +83,7 @@ select pg_temp.as_admin();
 insert into public.property_settings (property_id, org_id, whatsapp_assistant)
   select p.id, p.org_id, p.name <> 'Worli' from public.properties p where p.org_id in (pg_temp.tn('org'), pg_temp.tn('org9'))
   on conflict (property_id) do update set whatsapp_assistant = excluded.whatsapp_assistant;
+update public.property_settings set whatsapp_actions = true, whatsapp_messages = true where whatsapp_assistant;
 insert into public.memberships (org_id, user_id, role) values (pg_temp.tn('org'), '00000000-0000-0000-0000-0000000000f2', 'warden');
 insert into public.membership_properties (org_id, membership_id, property_id)
   select m.org_id, m.id, pg_temp.tn('a') from public.memberships m where m.user_id = '00000000-0000-0000-0000-0000000000f2';

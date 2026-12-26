@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { WaDb } from './db';
-import { dispatchAlerts } from './dispatch';
+import { dispatchAlerts, dispatchEmails } from './dispatch';
 import type { SendResult, WaSender } from './send';
 
 const alert = (id: string) => ({
@@ -28,7 +28,7 @@ function setup(batches: unknown[][], results: (SendResult | Error)[]) {
     return r instanceof Error ? Promise.reject(r) : Promise.resolve(r);
   });
   const sender = { name: 'log', send: vi.fn(), sendTemplate } as unknown as WaSender;
-  return { deps: { db, sender, key: 'k' }, saved, sendTemplate };
+  return { deps: { db, sender, email: null, key: 'k' }, saved, sendTemplate };
 }
 
 describe('dispatchAlerts', () => {
@@ -67,5 +67,41 @@ describe('dispatchAlerts', () => {
     expect(await dispatchAlerts(t.deps)).toBe(0);
     expect(t.sendTemplate).not.toHaveBeenCalled();
     expect(t.saved[0]).toMatchObject({ p_result: 'stuck', p_error: 'bad_params' });
+  });
+});
+
+describe('dispatchEmails', () => {
+  const one = (id: string) => ({ id, to: 'a@test.in', pg: 'Sunrise', code: 'c0de' });
+  it('emails what is marked, and records each', async () => {
+    const calls: [string, Record<string, unknown>][] = [];
+    const db = {
+      rpc: (fn: string, args: Record<string, unknown>) => {
+        calls.push([fn, args]);
+        return Promise.resolve({
+          data: fn === 'wa_claim_emails' ? [one('a'), one('b')] : null,
+          error: null,
+        });
+      },
+    } as unknown as WaDb;
+    const send = vi.fn((_to: string, _subject: string, _text: string) =>
+      Promise.resolve(send.mock.calls.length === 1 ? ('' as const) : ('email_failed' as const)),
+    );
+    await dispatchEmails({ db, key: 'k', email: { send }, site: 'https://x.in' });
+    expect(send.mock.calls[0]).toEqual([
+      'a@test.in',
+      'Something needs you at Sunrise',
+      expect.stringContaining('https://x.in/w/c0de'),
+    ]);
+    expect(
+      calls.filter(([fn]) => fn === 'wa_email_result').map(([, a]) => [a.p_id, a.p_error]),
+    ).toEqual([
+      ['a', ''],
+      ['b', 'email_failed'],
+    ]);
+  });
+  it('asks for nothing without a mailbox', async () => {
+    const rpc = vi.fn();
+    await dispatchEmails({ db: { rpc } as unknown as WaDb, key: 'k', email: null, site: 'x' });
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

@@ -75,6 +75,7 @@ jobs:
           WA_WORK_KEY=local-dev-wa-work-key-0123456789abcdef
           WA_SEND_MODE=log
           WA_BUSINESS_NUMBER=919000000000
+          EMAIL_HOST=log
           ENV
       - run: pnpm --filter @dwelldesk/web exec playwright install --with-deps chromium
       - run: pnpm test:e2e

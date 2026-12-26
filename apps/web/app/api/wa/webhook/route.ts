@@ -1,5 +1,6 @@
 import { after } from 'next/server';
 import type { WaDb } from '@/lib/wa/db';
+import { emailSenderFromEnv } from '@/lib/wa/email';
 import { parseInbound, parseStatuses } from '@/lib/wa/payload';
 import { canRetry, WaConfigError, waSenderFromEnv } from '@/lib/wa/send';
 import { isValidSignature } from '@/lib/wa/signature';
@@ -87,7 +88,7 @@ export async function POST(request: Request): Promise<Response> {
       if (st.status === 'failed')
         console.error(JSON.stringify({ msg: 'wa.not_delivered', code: st.error }));
     }
-    if (messages.length > 0) await doWork({ db, sender, key, site });
+    if (messages.length > 0) await doWork({ db, sender, email: emailSenderFromEnv(), key, site });
   });
   return new Response('OK', { status: 200 });
 }

@@ -1720,7 +1720,9 @@ export type Database = {
           property_id: string;
           updated_at: string;
           upi_id: string | null;
+          whatsapp_actions: boolean;
           whatsapp_assistant: boolean;
+          whatsapp_messages: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -1741,7 +1743,9 @@ export type Database = {
           property_id: string;
           updated_at?: string;
           upi_id?: string | null;
+          whatsapp_actions?: boolean;
           whatsapp_assistant?: boolean;
+          whatsapp_messages?: boolean;
         };
         Update: {
           billing_mode?: Database['public']['Enums']['billing_mode'] | null;
@@ -1761,7 +1765,9 @@ export type Database = {
           property_id?: string;
           updated_at?: string;
           upi_id?: string | null;
+          whatsapp_actions?: boolean;
           whatsapp_assistant?: boolean;
+          whatsapp_messages?: boolean;
         };
         Relationships: [
           {
@@ -1958,6 +1964,7 @@ export type Database = {
           tenancy_id: string | null;
           updated_at: string;
           user_id: string | null;
+          wa_agreed: boolean;
           work: string | null;
         };
         ComputedFields: never;
@@ -1985,6 +1992,7 @@ export type Database = {
           tenancy_id?: string | null;
           updated_at?: string;
           user_id?: string | null;
+          wa_agreed?: boolean;
           work?: string | null;
         };
         Update: {
@@ -2011,6 +2019,7 @@ export type Database = {
           tenancy_id?: string | null;
           updated_at?: string;
           user_id?: string | null;
+          wa_agreed?: boolean;
           work?: string | null;
         };
         Relationships: [
@@ -2674,6 +2683,7 @@ export type Database = {
           created_at: string;
           dedupe_key: string | null;
           direction: string;
+          emailed_at: string | null;
           error: string | null;
           first_try_at: string | null;
           id: string;
@@ -2684,6 +2694,7 @@ export type Database = {
           org_id: string | null;
           outcome: Json | null;
           params: Json | null;
+          place_at: string | null;
           priority: number;
           property_id: string | null;
           reply_to: string | null;
@@ -2705,6 +2716,7 @@ export type Database = {
           created_at?: string;
           dedupe_key?: string | null;
           direction: string;
+          emailed_at?: string | null;
           error?: string | null;
           first_try_at?: string | null;
           id?: string;
@@ -2715,6 +2727,7 @@ export type Database = {
           org_id?: string | null;
           outcome?: Json | null;
           params?: Json | null;
+          place_at?: string | null;
           priority?: number;
           property_id?: string | null;
           reply_to?: string | null;
@@ -2735,6 +2748,7 @@ export type Database = {
           created_at?: string;
           dedupe_key?: string | null;
           direction?: string;
+          emailed_at?: string | null;
           error?: string | null;
           first_try_at?: string | null;
           id?: string;
@@ -2745,6 +2759,7 @@ export type Database = {
           org_id?: string | null;
           outcome?: Json | null;
           params?: Json | null;
+          place_at?: string | null;
           priority?: number;
           property_id?: string | null;
           reply_to?: string | null;
@@ -2903,6 +2918,7 @@ export type Database = {
       wa_residents: {
         Row: {
           agreed_at: string;
+          notice_version: string;
           org_id: string;
           stopped_at: string | null;
           tenant_id: string;
@@ -2910,12 +2926,14 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           agreed_at?: string;
+          notice_version: string;
           org_id: string;
           stopped_at?: string | null;
           tenant_id: string;
         };
         Update: {
           agreed_at?: string;
+          notice_version?: string;
           org_id?: string;
           stopped_at?: string | null;
           tenant_id?: string;
@@ -2929,6 +2947,37 @@ export type Database = {
             referencedColumns: ['org_id', 'id'];
           },
         ];
+      };
+      wa_settings: {
+        Row: {
+          approval_places: number;
+          assistant_on: boolean;
+          email_on: boolean;
+          emails_a_day: number;
+          id: boolean;
+          messages_on: boolean;
+          people_limit: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          approval_places?: number;
+          assistant_on?: boolean;
+          email_on?: boolean;
+          emails_a_day?: number;
+          id?: boolean;
+          messages_on?: boolean;
+          people_limit?: number;
+        };
+        Update: {
+          approval_places?: number;
+          assistant_on?: boolean;
+          email_on?: boolean;
+          emails_a_day?: number;
+          id?: boolean;
+          messages_on?: boolean;
+          people_limit?: number;
+        };
+        Relationships: [];
       };
       wa_view_codes: {
         Row: {
@@ -3277,6 +3326,7 @@ export type Database = {
           p_notice_version: string;
           p_phone: string;
           p_token: string;
+          p_whatsapp?: boolean;
           p_work: string;
         };
         Returns: Json;
@@ -3341,6 +3391,7 @@ export type Database = {
           tenancy_id: string | null;
           updated_at: string;
           user_id: string | null;
+          wa_agreed: boolean;
           work: string | null;
         };
         SetofOptions: {
@@ -3491,6 +3542,7 @@ export type Database = {
         Returns: undefined;
       };
       set_move_out: { Args: { p_date: string; p_tenancy_id: string }; Returns: undefined };
+      set_my_wa_alerts: { Args: { p_on: boolean }; Returns: undefined };
       set_self_managed: { Args: { p_property_id: string; p_self: boolean }; Returns: undefined };
       set_setup_step: { Args: { p_property_id: string; p_step: number }; Returns: undefined };
       set_staff_properties: {
@@ -3558,6 +3610,7 @@ export type Database = {
           p_notice_version: string;
           p_phone: string;
           p_token: string;
+          p_whatsapp?: boolean;
           p_work: string;
         };
         Returns: Json;
@@ -3638,11 +3691,16 @@ export type Database = {
         Args: { p_complaint_id: string; p_note: string; p_token: string };
         Returns: undefined;
       };
+      tenant_set_whatsapp: {
+        Args: { p_notice_version: string; p_on: boolean; p_token: string };
+        Returns: undefined;
+      };
       tenant_submit_payment: {
         Args: { p_amount: number; p_paid_on: string; p_token: string; p_upi_ref: string };
         Returns: string;
       };
       tenant_view: { Args: { p_token: string }; Returns: Json };
+      tenant_whatsapp: { Args: { p_token: string }; Returns: Json };
       tenant_withdraw_notice: { Args: { p_token: string }; Returns: undefined };
       today_ist: { Args: Record<PropertyKey, never>; Returns: string };
       unlink_wa: { Args: { p_property_id: string }; Returns: undefined };
@@ -3658,6 +3716,10 @@ export type Database = {
       wa_act_as: { Args: { p_user_id: string }; Returns: string };
       wa_act_done: { Args: { p_before: string }; Returns: undefined };
       wa_alert_backoff: { Args: { p_attempts: number }; Returns: string };
+      wa_alert_failed: {
+        Args: { p_error: string; p_id: string; p_stuck: boolean; p_unclear: boolean };
+        Returns: string;
+      };
       wa_alert_for: { Args: { p_about: string; p_template: string }; Returns: number };
       wa_alert_result: {
         Args: {
@@ -3693,8 +3755,13 @@ export type Database = {
         Returns: Json;
       };
       wa_backoff: { Args: { p_attempts: number }; Returns: string };
-      wa_claim_alerts: { Args: { p_key: string; p_limit: number }; Returns: Json };
+      wa_claim_alerts: {
+        Args: { p_email?: boolean; p_key: string; p_limit: number };
+        Returns: Json;
+      };
       wa_claim_alerts_if: { Args: { p_limit: number; p_open: boolean }; Returns: Json };
+      wa_claim_emails: { Args: { p_key: string; p_limit: number }; Returns: Json };
+      wa_claim_emails_if: { Args: { p_limit: number; p_open: boolean }; Returns: Json };
       wa_claim_inbound: { Args: { p_key: string; p_limit: number }; Returns: Json };
       wa_code_hash: { Args: { p_code: string }; Returns: string };
       wa_decide: {
@@ -3707,6 +3774,11 @@ export type Database = {
           p_what: string;
         };
         Returns: Json;
+      };
+      wa_email_of: { Args: { p_message_id: string }; Returns: string };
+      wa_email_result: {
+        Args: { p_error: string; p_id: string; p_key: string };
+        Returns: undefined;
       };
       wa_event: { Args: { p_about: string; p_template: string }; Returns: string };
       wa_find_missing_alerts: { Args: Record<PropertyKey, never>; Returns: number };
@@ -3743,6 +3815,8 @@ export type Database = {
       wa_key_ok: { Args: { p_key: string }; Returns: boolean };
       wa_link_status: { Args: { p_property_id: string }; Returns: Json };
       wa_new_code: { Args: { p_message_id: string }; Returns: string };
+      wa_next_morning: { Args: Record<PropertyKey, never>; Returns: string };
+      wa_on: { Args: { p_part: string; p_property_id: string }; Returns: boolean };
       wa_open_complaints: {
         Args: { p_key: string; p_message_id: string; p_room: string };
         Returns: Json;
@@ -3787,6 +3861,10 @@ export type Database = {
         Args: { p_body: string; p_key: string; p_message_id: string };
         Returns: Json;
       };
+      wa_resident_choice: {
+        Args: { p_at: string; p_notice_version: string; p_on: boolean; p_tenant_id: string };
+        Returns: undefined;
+      };
       wa_resident_code: { Args: { p_key: string; p_message_id: string }; Returns: string };
       wa_resident_name: { Args: { p_tenancy_id: string }; Returns: string };
       wa_resident_tap: { Args: { p_key: string; p_message_id: string }; Returns: string };
@@ -3818,6 +3896,7 @@ export type Database = {
         }[];
       };
       wa_set_alerts: { Args: { p_key: string; p_on: boolean; p_wa_id: string }; Returns: boolean };
+      wa_set_phone: { Args: { p_on: boolean; p_wa_id: string }; Returns: undefined };
       wa_status: {
         Args: {
           p_error: string;

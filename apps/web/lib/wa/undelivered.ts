@@ -10,7 +10,7 @@ const row = z.object({
     room: z.string().nullish(),
     count: z.number().optional(),
   }),
-  reason: z.enum(['number', 'phone', 'trying']),
+  reason: z.enum(['number', 'phone', 'trying', 'emailed']),
 });
 export type UndeliveredRow = z.infer<typeof row>;
 
@@ -24,6 +24,7 @@ export interface UndeliveredAlert {
 const REASON = {
   number: 'This number can’t get WhatsApp messages',
   phone: 'Not on your phone yet. It may be off or have no signal',
+  emailed: 'WhatsApp couldn’t deliver it, so we emailed you',
   trying: 'WhatsApp couldn’t deliver it. We keep trying',
 } as const;
 

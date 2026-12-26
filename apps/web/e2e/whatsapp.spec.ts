@@ -204,14 +204,15 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   });
 
   // STOP and START turn the alerts off and on.
-  for (const [word, shown] of [
-    ['STOP', /Alerts are off/],
-    ['start', /Send STOP on WhatsApp/],
+  const alerts = mine.getByRole('switch', { name: 'Message me when something needs me' });
+  for (const [word, checked] of [
+    ['STOP', false],
+    ['start', true],
   ] as const) {
     expect((await waMessage(owner, ownerNumber, word)).status()).toBe(200);
     await expect(async () => {
       await owner.reload();
-      await expect(mine.getByText(shown)).toBeVisible({ timeout: 1000 });
+      await expect(alerts).toBeChecked({ checked, timeout: 1000 });
     }).toPass({ timeout: 15_000 });
   }
 
@@ -232,10 +233,14 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   expect((await wake('wrong')).status()).toBe(403);
   await leaveWaiting(owner, ownerNumber, 'STOP');
   expect((await wake(WORK_KEY)).status()).toBe(202);
-  await expect(async () => {
-    await owner.reload();
-    await expect(mine.getByText(/Alerts are off/)).toBeVisible({ timeout: 1000 });
-  }).toPass({ timeout: 15_000 });
+  await expect
+    .poll(
+      () =>
+        localSql(`select r.body from wa_messages r join wa_messages m on m.id = r.reply_to
+          where m.wa_id = '${ownerNumber}' order by m.seq desc limit 1`),
+      { timeout: 15_000 },
+    )
+    .toContain('Alerts are off');
   expect((await waMessage(owner, ownerNumber, 'START')).status()).toBe(200);
 
   // Something for the owner to check: recording it still works with alerts going out.
@@ -482,10 +487,18 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
     string,
     string,
   ];
-  localSql(`insert into wa_residents (tenant_id, org_id) select id, org_id from tenants where id = '${tenant}'
-    on conflict (tenant_id) do update set agreed_at = now(), stopped_at = null`);
   const visitor = await newPhone(browser);
   try {
+    // The resident turns them on, on their own page.
+    localSql(`delete from wa_residents where tenant_id = '${tenant}'`);
+    const home = `/t/${localSql(`select stay_token('${tenancy}', (select user_id from memberships
+      where role = 'owner' and org_id = (select org_id from tenants where id = '${tenant}') limit 1))`)}`;
+    const messages = visitor.getByRole('switch', { name: /on WhatsApp/ });
+    await visitor.goto(home);
+    await expect(messages).not.toBeChecked();
+    await messages.click();
+    await expect(messages).toBeChecked();
+    await noHorizontalScroll(visitor);
     const queued = (template: string, about: string) =>
       localSql(`select count(*) from wa_messages where kind = 'alert' and template = '${template}'
         and about_id = '${about}'`);
@@ -558,6 +571,21 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
     await visitor.goto(`/w/${code('payment_approved', paid)}`);
     await expect(visitor.getByText(/R-\d{4}/).first()).toBeVisible();
     await noHorizontalScroll(visitor);
+    // STOP: off at once, on their page too, and nothing more is sent.
+    await waMessage(visitor, residentNumber, 'STOP');
+    await expect
+      .poll(() =>
+        localSql(`select stopped_at is not null from wa_residents where tenant_id = '${tenant}'`),
+      )
+      .toBe('t');
+    await visitor.goto(home);
+    await expect(messages).not.toBeChecked();
+    const later = localSql(
+      `begin; ${asOwner} select record_payment('${tenancy}', 12300, 'cash', null, today_ist()); commit;`,
+    )
+      .match(/[0-9a-f]{8}-[0-9a-f-]{27}/g)!
+      .at(-1)!;
+    expect(queued('payment_approved', later)).toBe('0');
     await visitor.goto(`/w/${'A'.repeat(32)}`);
     await expect(
       visitor.getByRole('heading', { name: 'This link has stopped working' }),
@@ -568,6 +596,14 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   }
   await openWhatsApp(warden, '/warden');
   await openWhatsApp(owner, '/owner');
+
+  // The owner's own switch.
+  await expect(alerts).toBeChecked();
+  await alerts.click();
+  await expect(alerts).not.toBeChecked();
+  await noHorizontalScroll(owner);
+  await alerts.click();
+  await expect(alerts).toBeChecked();
 
   // The owner stops it for the warden, then disconnects their own phone.
   await stop.click();

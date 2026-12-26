@@ -66,11 +66,22 @@ test('a resident joins, signs in later, sends a UPI reference and gives notice w
   await tenant.getByRole('button', { name: 'Continue' }).click();
   await tenant.getByLabel(/house rules/).check();
   await tenant.getByLabel(/can keep my details/).check();
+  // WhatsApp is their own choice: not ticked for them.
+  const whatsapp = tenant.getByRole('checkbox', { name: /on WhatsApp/ });
+  await expect(whatsapp).not.toBeChecked();
+  await whatsapp.check();
+  await noHorizontalScroll(tenant);
   await tenant.getByRole('button', { name: 'Join' }).click();
   await expect(tenant.getByRole('heading', { name: `You’re in, ${first}!` })).toBeVisible();
   await tenant.getByRole('link', { name: 'Open my page' }).click();
   await expect(tenant).toHaveURL(/\/me$/);
   await expect(tenant.getByRole('heading', { name: `Hi ${first}` })).toBeVisible();
+  const messages = tenant.getByRole('switch', { name: /on WhatsApp/ });
+  await expect(messages).toBeChecked();
+  await messages.click();
+  await expect(messages).not.toBeChecked();
+  await tenant.reload();
+  await expect(messages).not.toBeChecked();
   const signedInAt = Date.now();
   const session = await tenant.context().storageState();
   await tenant.context().close();

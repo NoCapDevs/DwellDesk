@@ -20,10 +20,11 @@ export type WaRpc =
   | 'wa_resident_code'
   | 'wa_reserve_reply'
   | 'wa_reply_result'
-  | 'wa_set_alerts'
   | 'wa_status'
   | 'wa_claim_alerts'
-  | 'wa_alert_result';
+  | 'wa_alert_result'
+  | 'wa_claim_emails'
+  | 'wa_email_result';
 
 export interface WaDb {
   rpc(

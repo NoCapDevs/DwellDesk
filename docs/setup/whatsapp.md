@@ -63,6 +63,18 @@ that failed is tried again.
 | `WA_GRAPH_VERSION` | `v25.0` |
 | `WA_BUSINESS_NUMBER` | The DwellDesk number, country code first, no + (shown on the Connect page) |
 
+**Emails, for when WhatsApp can't deliver.** Use a different mailbox from the one that sends sign-in codes.
+With Gmail: turn on 2-step verification, then make an **App password** for it.
+
+| Name | Value |
+|---|---|
+| `EMAIL_HOST` | `smtp.gmail.com` |
+| `EMAIL_USER` | The mailbox's address |
+| `EMAIL_PASSWORD` | The app password, not the account's own |
+| `EMAIL_FROM` | `DwellDesk <the same address>` |
+
+Until these are set, WhatsApp tries every hour instead. At most 300 emails go out a day.
+
 Redeploy after changing them.
 
 ## 4. Connect Meta to the webhook
@@ -85,16 +97,29 @@ node scripts/wa-templates.mjs https://<the final address>
 
 Check that each View button starts with that address and ends in `/w/{{1}}`. Then set `$env:WA_BUSINESS_ACCOUNT_ID` and `$env:WA_ACCESS_TOKEN` in that window and run the same
 command with `--submit`. Status shows in **WhatsApp Manager › Message templates**. Until a template
-is approved its alerts (Meta error 132001) show on the person's home page and are tried again daily.
+is approved its alerts (Meta error 132001) are emailed (section 3), or without a mailbox tried again every hour, and show on the person's home page.
 
 ## 6. Switch WhatsApp on for a PG (the team, SQL editor)
 
+Each PG has three switches, all off to begin with. Turn on one or more:
+
 ```sql
-update public.property_settings set whatsapp_assistant = true
+update public.property_settings
+set whatsapp_assistant = true,   -- answers
+    whatsapp_actions   = true,   -- record cash, approve, mark fixed (needs answers)
+    whatsapp_messages  = true    -- automatic messages
 where property_id = '<pg id>';
 ```
 
-Set it back to `false` to pause that PG (the kill switch). Then the owner opens
+Set any of them back to `false` to pause that part; it counts from the next message. For all PGs at once:
+
+```sql
+update public.wa_settings set messages_on = false;    -- no automatic messages
+update public.wa_settings set assistant_on = false;   -- everything paused
+update public.wa_settings set people_limit = 2000;    -- when Meta raises the daily limit from 250
+```
+
+Then the owner opens
 **Account › WhatsApp** in DwellDesk, taps **Connect WhatsApp**, sends the code from their phone, and
 chooses one warden there. That warden then connects from their own WhatsApp page.
 
@@ -102,7 +127,7 @@ chooses one warden there. That warden then connects from their own WhatsApp page
 
 Every message is a row in `wa_messages`: `queued` → `sent` → `delivered` → `read`. An alert that fails
 goes back to `queued` with Meta's error code; `unclear` means Meta didn't answer, `skipped` that it
-was dealt with first. Alerts go out from 9 am to 8 pm India time. In the SQL editor:
+was dealt with first, `emailed` that an email went instead. Alerts go out from 9 am to 8 pm India time. In the SQL editor:
 
 ```sql
 select created_at, kind, template, send_status, error

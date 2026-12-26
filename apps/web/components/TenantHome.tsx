@@ -3,6 +3,7 @@ import { diffDays, formatDate, formatINR, todayInKolkata, upiPayLink } from '@dw
 import { ActionBar, AppHeader, Card, StatusPill } from '@dwelldesk/ui';
 import { TenantComplaints } from '@/components/Complaints';
 import { TenantLeaving } from '@/components/TenantLeaving';
+import { TenantWhatsApp } from '@/components/TenantWhatsApp';
 import { TenantPayForm } from '@/components/TenantPayForm';
 import { loadTenantMoveOut } from '@/lib/move-out';
 import { giveNotice, giveNoticeWithCode, withdrawNotice } from '@/lib/notice-actions';
@@ -12,6 +13,8 @@ import { loadTenantView, type TenantView } from '@/lib/tenant-view';
 import { submitPayment } from '@/app/t/[token]/actions';
 import { methodLabel } from '@/lib/payment-label';
 import { loadTenantReceipts } from '@/lib/receipt';
+import { loadTenantWhatsApp } from '@/lib/tenant-whatsapp';
+import { setTenantWhatsApp } from '@/lib/tenant-whatsapp-actions';
 import Link from 'next/link';
 
 function billTitle(b: TenantView['bills'][number]): string {
@@ -44,11 +47,12 @@ export async function TenantHome({
   /** Above the greeting: the stay switcher on /me. */
   top?: ReactNode;
 }) {
-  const [v, complaints, moveOut, receipts] = await Promise.all([
+  const [v, complaints, moveOut, receipts, whatsapp] = await Promise.all([
     loadTenantView(token),
     loadTenantComplaints(token),
     loadTenantMoveOut(token),
     loadTenantReceipts(token),
+    loadTenantWhatsApp(token),
   ]);
 
   if (!v) {
@@ -234,6 +238,14 @@ export async function TenantHome({
           raise={raiseComplaint}
           reopen={reopenComplaint}
         />
+        {whatsapp && (
+          <TenantWhatsApp
+            token={token}
+            pgName={v.pgName}
+            view={whatsapp}
+            save={setTenantWhatsApp}
+          />
+        )}
       </main>
       {payLink && (
         <ActionBar aboveNav={false}>

@@ -101,7 +101,7 @@ select set_config('request.jwt.claims', '', true);
 
 -- WhatsApp assistant pilot (1.23): on for Sunrise Koramangala, and the local webhook key.
 -- Local only; hosted keys are made by hand (docs/setup/whatsapp.md).
-update public.property_settings set whatsapp_assistant = true
+update public.property_settings set whatsapp_assistant = true, whatsapp_actions = true, whatsapp_messages = true
 where property_id = '44444444-4444-7444-8444-444444444441';
 select vault.create_secret('local-dev-wa-webhook-key-0123456789abcdef', 'wa_webhook_key', 'WhatsApp webhook key (local)')
 where not exists (select 1 from vault.secrets where name = 'wa_webhook_key');

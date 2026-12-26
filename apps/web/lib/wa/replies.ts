@@ -7,6 +7,8 @@ export type InboundResult =
       property_id: string;
       /** How many PGs they can choose from. */
       pgs: number;
+      /** Automatic messages are on for this PG. */
+      messages: boolean;
     }
   | { result: 'link_failed' | 'link_limited' | 'number_taken' | 'unknown' }
   | {
@@ -16,6 +18,8 @@ export type InboundResult =
       property_id: string;
       pg_name: string;
       pgs: number;
+      /** Off: they can ask, but record and approve on the web. */
+      actions: boolean;
     }
   /** Several PGs and none chosen yet. */
   | { result: 'choose' }
@@ -24,9 +28,11 @@ export type InboundResult =
   | { result: 'paused'; pg_name: string }
   /** A resident who gets our messages: they wrote something, or tapped "Yes, fixed" or "Not fixed". */
   | { result: 'resident'; pg_name: string }
-  | { result: 'resident_button'; pg_name: string };
+  | { result: 'resident_button'; pg_name: string }
+  /** A resident who sent STOP or START. Already done when it arrived. */
+  | { result: 'resident_off' | 'resident_on'; pg_name: string };
 
-/** STOP or START, typed on its own, turns this number's alerts off or on. */
+/** STOP or START, typed on its own. The database turned this number's messages off or on when it arrived. */
 export function alertsWord(body: string | null): 'stop' | 'start' | null {
   const w = (body ?? '').trim().toLowerCase();
   return w === 'stop' || w === 'start' ? w : null;
@@ -63,8 +69,11 @@ export function residentTapReply(tap: ResidentTap, pg: string, page: string): st
   }
 }
 
-export const linkedText = (pg: string | null): string =>
-  `Linked to DwellDesk${pg ? ` for ${pg}` : ''}. You’ll get alerts here when something needs you. Send STOP to turn them off.`;
+export const linkedText = (pg: string | null, messages: boolean): string =>
+  `Linked to DwellDesk${pg ? ` for ${pg}` : ''}.${messages ? ' You’ll get alerts here when something needs you. Send STOP to turn them off.' : ''}`;
+
+export const onTheWebText = (pg: string, site: string): string =>
+  `Recording and approving on WhatsApp isn’t on for ${pg}. Please do this in DwellDesk: ${site}`;
 
 export function replyFor(r: OtherResult, site: string): string {
   switch (r.result) {
@@ -78,6 +87,10 @@ export function replyFor(r: OtherResult, site: string): string {
       return 'This button no longer works. Type _menu_ to see what you can ask.';
     case 'paused':
       return `DwellDesk on WhatsApp is paused for ${r.pg_name}. Please use DwellDesk on the web: ${site}`;
+    case 'resident_off':
+      return `Messages from ${r.pg_name} are off. Send START to turn them back on. Everything is still on your page: ${site}/me`;
+    case 'resident_on':
+      return `Messages from ${r.pg_name} are on. Send STOP to turn them off.`;
     case 'unknown':
       return `This number is for DwellDesk owners and wardens. Residents: open your page at ${site}/me or call your warden.`;
   }

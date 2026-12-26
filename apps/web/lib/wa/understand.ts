@@ -40,6 +40,7 @@ import {
   alertsReply,
   alertsWord,
   linkedText,
+  onTheWebText,
   replyFor,
   residentReply,
   residentTapReply,
@@ -252,7 +253,6 @@ async function rpc(
     | 'wa_people'
     | 'wa_answer'
     | 'wa_pgs'
-    | 'wa_set_alerts'
     | 'wa_ask_action'
     | 'wa_run_action'
     | 'wa_fix_complaint'
@@ -325,14 +325,10 @@ export async function answerFor(
   const button = m.kind === 'button';
   const body = m.kind === 'other' ? '' : (m.body ?? '');
   const word =
-    m.kind === 'text' && (outcome.result === 'known' || outcome.result === 'choose')
+    m.kind === 'text' && ['known', 'choose', 'paused'].includes(outcome.result)
       ? alertsWord(body)
       : null;
-  let alerts: string | null = null;
-  if (word) {
-    await rpc(deps, 'wa_set_alerts', { p_wa_id: m.from, p_on: word === 'start' });
-    alerts = alertsReply(word === 'start');
-  }
+  const alerts = word && alertsReply(word === 'start');
 
   if (outcome.result === 'resident' || outcome.result === 'resident_button') {
     const tap =
@@ -351,8 +347,8 @@ export async function answerFor(
     };
   }
 
+  if (alerts && outcome.result !== 'known') return { reply: { text: alerts }, matched: word };
   if (outcome.result === 'choose') {
-    if (alerts) return { reply: { text: alerts }, matched: word! };
     const u = button ? matchButton(body, 'warden', NOBODY) : null;
     const page = u?.kind === 'change_pg' ? u.page : 1;
     return {
@@ -371,11 +367,14 @@ export async function answerFor(
   };
   if (outcome.result === 'linked') {
     return {
-      reply: c.pgs > 1 ? await pgList(m, deps, 1, linkedText(null)) : withMenu(linkedText(c.pg), c),
+      reply:
+        c.pgs > 1
+          ? await pgList(m, deps, 1, linkedText(null, outcome.messages))
+          : withMenu(linkedText(c.pg, outcome.messages), c),
       matched: '',
     };
   }
-  if (alerts) return { reply: withMenu(alerts, c), matched: word! };
+  if (alerts) return { reply: withMenu(alerts, c), matched: word };
 
   let people = NOBODY;
   if (button ? buttonNeedsPeople(body) : needsPeople(body))
@@ -383,6 +382,8 @@ export async function answerFor(
   const u = (button ? matchButton : matchText)(body, c.role, people);
   const matched = MATCHED[u.kind] ?? (u.kind === 'match' ? u.match.item : u.kind);
   const plan = planReply(u, c);
+  if (!outcome.actions && (ACTION_ITEMS.has(matched) || ACTION_PLANS.has(plan.kind)))
+    return { reply: withMenu(onTheWebText(c.pg, deps.site), c), matched };
   if (plan.kind === 'reply') return { reply: plan.reply, matched };
   if (plan.kind === 'pgs')
     return { reply: await pgList(m, deps, plan.page, `Now: *${c.pg}*`), matched };
@@ -461,6 +462,9 @@ export async function answerFor(
   const answer = await figures(m, plan, deps);
   return { reply: answer ? withMenu(answerText(answer, deps.site), c) : paused, matched };
 }
+/** What needs the PG's "actions" switch: starting one, and every step of one already started. */
+const ACTION_ITEMS = new Set(['record_cash', 'complaint_fixed']);
+const ACTION_PLANS = new Set<Plan['kind']>(['decide', 'why', 'run']);
 const MATCHED: Partial<Record<Understood['kind'], string>> = {
   none: '',
   changed: 'change_pg',

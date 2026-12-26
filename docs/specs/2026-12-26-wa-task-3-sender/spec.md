@@ -51,7 +51,7 @@ has been dealt with. Until then DwellDesk keeps working on it. Ways an alert can
 | It is thrown away after 24 hours | That limit goes |
 | No answer from Meta, so it is never sent again | Sent again after 10 minutes, unless Meta's update shows it arrived |
 | Meta accepts it, then reports it failed, or never reports delivery | A reported failure is tried again. No delivery after 1 hour, for example a phone that is off: it shows on the web, and Meta keeps trying |
-| Trying again can't help (template not approved, number not on WhatsApp) | It shows on the web at once, with the reason, and is tried again once a day |
+| Trying again can't help (template not approved, number not on WhatsApp) | It shows on the web at once, with the reason, and is tried again once a day (since task 11: emailed at once, or every hour without an email) |
 
 **On the web.** Alerts not confirmed as delivered show at the top of the person's home page: "2
 alerts didn't reach your WhatsApp", each linking to the item. Wardens see no amounts there. It goes

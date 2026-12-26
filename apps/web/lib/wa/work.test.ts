@@ -9,7 +9,14 @@ const item = (id: string, from: string) => ({
   from,
   kind: 'link',
   body: null,
-  outcome: { result: 'linked', pg_name: 'Sunrise', role: 'owner', property_id: 'p', pgs: 1 },
+  outcome: {
+    result: 'linked',
+    pg_name: 'Sunrise',
+    role: 'owner',
+    property_id: 'p',
+    pgs: 1,
+    messages: true,
+  },
 });
 
 function setup(batches: unknown[][], failFor?: string) {
@@ -31,7 +38,7 @@ function setup(batches: unknown[][], failFor?: string) {
   } as unknown as WaDb;
   const send = vi.fn(() => Promise.resolve({ ok: true, id: null }));
   const sender = { name: 'log', send, sendTemplate: vi.fn() } as unknown as WaSender;
-  return { deps: { db, sender, key: 'k', site: 'x' }, done, send, names };
+  return { deps: { db, sender, email: null, key: 'k', site: 'x' }, done, send, names };
 }
 
 describe('doWork', () => {

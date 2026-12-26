@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { dispatchAlerts } from './dispatch';
+import { dispatchAlerts, dispatchEmails } from './dispatch';
+import type { EmailSender } from './email';
 import { handleMessage, type HandleDeps, type HandleResult, type QueuedMessage } from './handle';
 import type { InboundResult } from './replies';
 
@@ -19,11 +20,14 @@ const claimed = z.array(
 );
 
 /**
- * Answers the messages waiting in the queue, then sends the alerts that are due. Each claim
+ * Answers the messages waiting in the queue, then sends the alerts and emails that are due. Each claim
  * holds one message per person, so people are served side by side and each in order. Whatever
  * is left when time runs out is picked up by the next call (the scheduler runs every minute).
  */
-export async function doWork(deps: HandleDeps, now: () => number = Date.now): Promise<void> {
+export async function doWork(
+  deps: HandleDeps & { email: EmailSender | null },
+  now: () => number = Date.now,
+): Promise<void> {
   const until = now() + WORK_MS;
   while (now() < until) {
     const { data, error } = await deps.db.rpc('wa_claim_inbound', {
@@ -39,6 +43,7 @@ export async function doWork(deps: HandleDeps, now: () => number = Date.now): Pr
     await Promise.all(batch.map((m) => finish(m, deps)));
   }
   await dispatchAlerts({ ...deps, until });
+  await dispatchEmails({ ...deps, until });
 }
 
 async function finish(raw: z.infer<typeof claimed>[number], deps: HandleDeps): Promise<void> {

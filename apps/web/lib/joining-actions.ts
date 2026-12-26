@@ -175,6 +175,7 @@ export async function joinBed(_prev: State, form: FormData): Promise<State> {
       docType: z.enum(ID_TYPE_KEYS, 'Pick your ID type'),
       agree: z.literal('yes', 'Please agree to the house rules'),
       consent: z.literal('yes', 'Please agree to continue'),
+      whatsapp: z.literal('yes').optional(),
     })
     .safeParse(raw);
   if (!parsed.success) return fromZod(parsed.error);
@@ -199,6 +200,7 @@ export async function joinBed(_prev: State, form: FormData): Promise<State> {
     p_doc_type: v.docType,
     p_notice_version: PRIVACY_NOTICE_VERSION,
     p_accepted: true,
+    p_whatsapp: v.whatsapp === 'yes',
   });
   if (error) {
     if (error.code === '42501') redirect(`/j/${v.token}?step=form`);

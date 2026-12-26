@@ -69,6 +69,7 @@ select pg_temp.as_admin();
 insert into public.property_settings (property_id, org_id, whatsapp_assistant)
   select p, pg_temp.tn('org'), true from unnest(array[pg_temp.tn('p1'), pg_temp.tn('p2')]) p
   on conflict (property_id) do update set whatsapp_assistant = true;
+update public.property_settings set whatsapp_actions = true, whatsapp_messages = true where whatsapp_assistant;
 insert into public.memberships (org_id, user_id, role) values (pg_temp.tn('org'), '00000000-0000-0000-0000-0000000000f2', 'warden');
 insert into public.membership_properties (org_id, membership_id, property_id)
   select m.org_id, m.id, pg_temp.tn('p1') from public.memberships m where m.user_id = '00000000-0000-0000-0000-0000000000f2';
@@ -117,7 +118,7 @@ select pg_temp.as_admin();
 create function pg_temp.proof(n text, p_ref text) returns void language sql as $$
   select pg_temp.put(n, public.tenant_submit_payment(current_setting('t.link'), 950000, p_ref, public.today_ist())) $$;
 create function pg_temp.agree() returns void language sql as $$
-  insert into public.wa_residents (tenant_id, org_id) select tenant_id, org_id from public.tenancies where id = pg_temp.tn('rahul') $$;
+  insert into public.wa_residents (tenant_id, org_id, notice_version) select tenant_id, org_id, '2026-12-26' from public.tenancies where id = pg_temp.tn('rahul') $$;
 
 -- ---------- residents get nothing until they agree ----------
 select pg_temp.pay('a0');

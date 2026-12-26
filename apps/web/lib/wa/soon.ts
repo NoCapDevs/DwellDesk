@@ -2,6 +2,7 @@ import { after } from 'next/server';
 import { createAnonClient } from '@/lib/supabase/anon';
 import type { WaDb } from './db';
 import { dispatchAlerts } from './dispatch';
+import { emailSenderFromEnv } from './email';
 import { waSenderFromEnv } from './send';
 
 /**
@@ -17,6 +18,8 @@ export function sendAlertsSoon(): void {
         db: createAnonClient() as unknown as WaDb,
         sender: waSenderFromEnv(),
         key,
+        // Only told that there is one: the scheduler, a minute later, sends the emails.
+        email: emailSenderFromEnv(),
       });
     } catch (error) {
       console.error(

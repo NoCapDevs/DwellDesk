@@ -6,6 +6,7 @@ import { answerFor } from './understand';
 
 const known = {
   result: 'known',
+  actions: true,
   pg_name: 'Sunrise',
   role: 'owner',
   identity_id: 'i',
@@ -192,6 +193,31 @@ describe('answerFor', () => {
     const r = await answerFor(msg('cash 6000 verma'), setup(null).deps);
     expect(r.reply.text).toContain('paused for Sunrise');
   });
+  it('actions switched off: a link instead, and nothing is started', async () => {
+    const off = { outcome: { ...known, actions: false } };
+    for (const body of ['cash 6000 verma', 'fixed 204']) {
+      const t = setup(null);
+      const r = await answerFor({ ...msg(body), ...off }, t.deps);
+      expect(r.reply.text).toContain('Please do this in DwellDesk: https://x.test');
+      expect(t.asked().filter((fn) => fn !== 'wa_people')).toEqual([]);
+    }
+    const t = setup(rentDue);
+    expect((await answerFor({ ...msg('rent due'), ...off }, t.deps)).reply.text).toContain(
+      '₹9,500',
+    );
+  });
+  it('STOP is confirmed while the PG is paused, and to a resident', async () => {
+    const paused = { outcome: { result: 'paused', pg_name: 'Sunrise' } as const };
+    const text = async (body: string | null, over: object) =>
+      (await answerFor({ ...msg(body), ...over }, setup(null).deps)).reply.text;
+    expect(await text('stop', paused)).toContain('Alerts are off');
+    expect(await text('rent due', paused)).toContain('paused for Sunrise');
+    const resident = (result: 'resident_off' | 'resident_on') => ({
+      outcome: { result, pg_name: 'Sunrise' },
+    });
+    expect(await text(null, resident('resident_off'))).toContain('from Sunrise are off');
+    expect(await text(null, resident('resident_on'))).toContain('from Sunrise are on');
+  });
   it('they lost their place meanwhile: no figures', async () => {
     const r = await answerFor(msg('rent due'), setup(null).deps);
     expect(r.reply.text).toContain('paused for Sunrise');
@@ -216,6 +242,7 @@ describe('answerFor', () => {
   it('connecting: the menu, or which PG with several', async () => {
     const linked = {
       result: 'linked',
+      messages: true,
       pg_name: 'Sunrise',
       role: 'owner',
       property_id: 'p',
@@ -231,6 +258,9 @@ describe('answerFor', () => {
       setup(null).deps,
     );
     expect(two.reply.text).toMatch(/^Linked to DwellDesk\. .*\nWhich PG\?$/);
+    const quiet = { ...linked, pgs: 1, messages: false };
+    const r = await answerFor({ ...msg('LINK 1'), outcome: quiet }, setup(null).deps);
+    expect(r.reply.text).not.toContain('alerts');
     expect(two.reply.list?.rows.map((r) => r.id)).toEqual(['pg:p', 'pg:q']);
   });
   it('no PG chosen yet: asks, and reads nothing else, but STOP works', async () => {
