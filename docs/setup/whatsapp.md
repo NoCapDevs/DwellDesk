@@ -79,8 +79,9 @@ update public.property_settings set whatsapp_assistant = true
 where property_id = '<pg id>';
 ```
 
-Set it back to `false` to pause that PG (the kill switch). Then the owner and one warden open
-**Account › WhatsApp** in DwellDesk, tap **Connect WhatsApp**, and send the code from their phone.
+Set it back to `false` to pause that PG (the kill switch). Then the owner opens
+**Account › WhatsApp** in DwellDesk, taps **Connect WhatsApp**, sends the code from their phone, and
+chooses one warden there. That warden then connects from their own WhatsApp page.
 
 ## 7. Is it working?
 

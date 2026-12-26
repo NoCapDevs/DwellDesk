@@ -53,9 +53,12 @@ select lives_ok(format($$ select public.record_payment(%L, 100000, 'cash', '', p
 select pg_temp.as_admin();
 select is(pg_temp.alerts('dd_payment_waiting'), 0::bigint, 'no linked number, no alert');
 
-insert into public.wa_identities (org_id, property_id, user_id, role, wa_id, status, linked_at) values
-  (current_setting('t.org')::uuid, current_setting('t.p1')::uuid, '00000000-0000-0000-0000-0000000000f1', 'owner', '919700000401', 'active', now()),
-  (current_setting('t.org')::uuid, current_setting('t.p1')::uuid, '00000000-0000-0000-0000-0000000000f2', 'warden', '919700000402', 'active', now());
+insert into public.wa_identities (user_id, wa_id, linked_at, consent_at) values
+  ('00000000-0000-0000-0000-0000000000f1', '919700000401', now(), now()),
+  ('00000000-0000-0000-0000-0000000000f2', '919700000402', now(), now());
+insert into public.wa_pg_access (org_id, property_id, role, user_id) values
+  (current_setting('t.org')::uuid, current_setting('t.p1')::uuid, 'owner', '00000000-0000-0000-0000-0000000000f1'),
+  (current_setting('t.org')::uuid, current_setting('t.p1')::uuid, 'warden', '00000000-0000-0000-0000-0000000000f2');
 
 -- ---------- what queues what ----------
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
@@ -76,7 +79,7 @@ select public.record_payment(current_setting('t.t2')::uuid, 100000, 'cash', '', 
 select public.staff_raise_complaint(current_setting('t.t1')::uuid, 'plumbing', 'Tap leaks');
 select pg_temp.as_admin();
 select is(pg_temp.alerts('dd_payment_waiting'), 1::bigint, 'the owner is not alerted about their own entry');
-select is((select i.role::text from public.wa_messages m join public.wa_identities i on i.id = m.identity_id
+select is((select a.role::text from public.wa_messages m join public.wa_identities i on i.id = m.identity_id join public.wa_pg_access a on a.user_id = i.user_id and a.property_id = m.property_id
   where m.template = 'dd_complaint_new' and m.org_id = current_setting('t.org')::uuid), 'warden', 'complaints go to the warden');
 select is((select params::text like '%Tap leaks%' from public.wa_messages where template = 'dd_complaint_new' and org_id = current_setting('t.org')::uuid),
   false, 'the complaint text is not sent');
@@ -84,15 +87,15 @@ select is((select params::text like '%Tap leaks%' from public.wa_messages where 
 update public.tenancies set notice_request_on = public.today_ist() + 30, notice_requested_at = now() where id = current_setting('t.t1')::uuid;
 update public.tenancies set updated_at = now() where id = current_setting('t.t1')::uuid;
 select is(pg_temp.alerts('dd_notice_waiting'), 1::bigint, 'one notice alert');
-select is((select count(*) from public.wa_messages m join public.wa_identities i on i.id = m.identity_id
-  where m.kind = 'alert' and i.role = 'warden' and m.org_id = current_setting('t.org')::uuid and m.params ? 'amount'), 0::bigint,
+select is((select count(*) from public.wa_messages m join public.wa_identities i on i.id = m.identity_id join public.wa_pg_access a on a.user_id = i.user_id and a.property_id = m.property_id
+  where m.kind = 'alert' and a.role = 'warden' and m.org_id = current_setting('t.org')::uuid and m.params ? 'amount'), 0::bigint,
   'no amounts to wardens');
 
 update public.wa_identities set alerts_on = false where wa_id = '919700000402';
 insert into public.complaints (org_id, property_id, tenancy_id, category, note, raised_by_role)
   values (current_setting('t.org')::uuid, current_setting('t.p1')::uuid, current_setting('t.t2')::uuid, 'wifi', 'Down', 'tenant');
-select is((select count(*) from public.wa_messages m join public.wa_identities i on i.id = m.identity_id
-  where m.template = 'dd_complaint_new' and i.role = 'owner' and m.org_id = current_setting('t.org')::uuid), 1::bigint,
+select is((select count(*) from public.wa_messages m join public.wa_identities i on i.id = m.identity_id join public.wa_pg_access a on a.user_id = i.user_id and a.property_id = m.property_id
+  where m.template = 'dd_complaint_new' and a.role = 'owner' and m.org_id = current_setting('t.org')::uuid), 1::bigint,
   'warden off WhatsApp: the owner gets the complaint');
 update public.wa_identities set alerts_on = true where wa_id = '919700000402';
 
@@ -102,7 +105,7 @@ set local role anon;
 select throws_ok($$ select public.wa_claim_alerts('nope', 5) $$, '42501', 'Not allowed', 'claim needs the key');
 select throws_ok($$ select public.wa_status('nope', 'x', 'read', '') $$, '42501', 'Not allowed', 'status needs the key');
 select throws_ok($$ select public.wa_set_alerts('nope', '1', false) $$, '42501', 'Not allowed', 'STOP needs the key');
-select throws_ok($$ select public.wa_queue_alert(null, null, 'owner', 'x', '{}') $$, '42501', null, 'nobody queues directly');
+select throws_ok($$ select public.wa_queue_alert(null, null, 'owner', 'x', 'e', '{}') $$, '42501', null, 'nobody queues directly');
 select set_config('t.c', public.wa_claim_alerts(pg_temp.k(), 50)::text, true);
 select is(jsonb_array_length(current_setting('t.c')::jsonb), 5, 'every waiting alert is claimed');
 select is(public.wa_claim_alerts(pg_temp.k(), 50), '[]'::jsonb, 'and only once');
@@ -135,7 +138,7 @@ select pg_temp.as_admin();
 select is((select error from public.wa_messages where template = 'dd_complaint_new' and org_id = current_setting('t.org')::uuid
   and params ->> 'category' = 'food'), 'no_access', 'and it says why');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
-select is((public.my_wa_links(current_setting('t.p1')::uuid) -> 'links' -> 0 ->> 'alerts_on'), 'false', 'the page shows alerts are off');
+select is((public.my_wa_links(current_setting('t.p1')::uuid) -> 'mine' ->> 'alerts_on'), 'false', 'the page shows alerts are off');
 
 select * from finish();
 rollback;

@@ -3,13 +3,13 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(42);
+select plan(46);
 
 select is((select relforcerowsecurity from pg_class where oid = 'public.wa_identities'::regclass), true, 'identities: RLS forced');
 select is((select relforcerowsecurity from pg_class where oid = 'public.wa_messages'::regclass), true, 'messages: RLS forced');
 select is((select relforcerowsecurity from pg_class where oid = 'public.wa_pending_actions'::regclass), true, 'pending actions: RLS forced');
 select is(has_table_privilege('anon', 'public.wa_messages', 'select'), false, 'anon cannot read messages');
-select is(has_column_privilege('authenticated', 'public.wa_identities', 'code_hash', 'select'), false, 'nobody reads the code hash');
+select is(has_table_privilege('authenticated', 'public.wa_link_codes', 'select'), false, 'nobody reads the code hash');
 
 delete from vault.secrets where name = 'wa_webhook_key';
 select vault.create_secret('test-wa-key-0123456789abcdef0123456789', 'wa_webhook_key');
@@ -56,15 +56,20 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
 select set_config('t.c_old', public.start_wa_link(current_setting('t.p1')::uuid) ->> 'code', true);
 select set_config('t.c_own', public.start_wa_link(current_setting('t.p1')::uuid) ->> 'code', true);
 select matches(current_setting('t.c_own'), '^[0-9]{6}$', 'a 6-digit code');
-select is((select count(*)::int from public.wa_identities where user_id = auth.uid() and status = 'pending'), 1,
+select set_config('role', 'postgres', true);
+select is((select count(*)::int from public.wa_link_codes where user_id = '00000000-0000-0000-0000-0000000000e1' and used_at is null), 1,
   'a new code replaces the unused one');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
 select throws_ok(format($$ select public.start_wa_link(%L) $$, current_setting('t.p2')),
   '55000', 'WhatsApp isn''t switched on for this PG yet', 'per PG');
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e2');
+select throws_ok(format($$ select public.start_wa_link(%L) $$, current_setting('t.p1')),
+  '55000', 'Ask the owner to choose you for WhatsApp first', 'a warden waits to be chosen');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+select public.set_wa_warden(current_setting('t.p1')::uuid, '00000000-0000-0000-0000-0000000000e2');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e2');
 select set_config('t.c_w1', public.start_wa_link(current_setting('t.p1')::uuid) ->> 'code', true);
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000e3');
-select set_config('t.c_w2', public.start_wa_link(current_setting('t.p1')::uuid) ->> 'code', true);
 
 -- ---------- webhook ----------
 set local role anon;
@@ -75,7 +80,7 @@ select is(pg_temp.msg('919800000001', 'm2', 'link ' || current_setting('t.c_own'
 select is(pg_temp.msg('919800000001', 'm2', 'link ' || current_setting('t.c_own')), 'duplicate', 'Meta retries are ignored');
 select is(pg_temp.msg('919800000001', 'm3', current_setting('t.c_w1')), 'number_taken', 'one number, one person');
 select is(pg_temp.msg('919800000002', 'm4', current_setting('t.c_w1')), 'linked', 'warden links with just the digits');
-select is(pg_temp.msg('919800000003', 'm5', 'LINK ' || current_setting('t.c_w2')), 'slot_taken', 'one warden slot per PG');
+select is(pg_temp.msg('919800000003', 'm5', 'LINK ' || current_setting('t.c_w1')), 'link_failed', 'a used code does not work again');
 select is(pg_temp.msg('919800000001', 'm6', 'aaj ka kya hai'), 'known', 'linked owner is known');
 select is(pg_temp.msg('919811111111', 'm7', 'hello who is this'), 'unknown', 'unknown number');
 
@@ -88,7 +93,7 @@ select is((select count(*)::int from public.audit_log where action = 'whatsapp.l
 -- Guessing guard: 5 failures an hour per number.
 set local role anon;
 select pg_temp.msg('919822222222', 'g' || n, '000000') from generate_series(1, 5) n;
-select is(pg_temp.msg('919822222222', 'g6', 'LINK ' || current_setting('t.c_w2')), 'link_limited', 'guessing is limited');
+select is(pg_temp.msg('919822222222', 'g6', 'LINK 000001'), 'link_limited', 'guessing is limited');
 
 -- ---------- replies ----------
 select is(pg_temp.reserve('919800000001'), 'ok', 'reply to a linked person');
@@ -112,16 +117,17 @@ delete from public.wa_messages where direction = 'out' and property_id = current
 
 -- ---------- the web page ----------
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
-select is(jsonb_array_length(public.my_wa_links(current_setting('t.p1')::uuid) -> 'links'), 2, 'owner sees both numbers');
-select is((public.my_wa_links(current_setting('t.p1')::uuid) -> 'links' -> 0 ->> 'number_end'), '001', 'only the last 3 digits');
+select is((public.my_wa_links(current_setting('t.p1')::uuid) -> 'mine' ->> 'number_end'), '001', 'only the last 3 digits');
+select is((select jsonb_agg(w -> 'number_end' order by w ->> 'user_id') from jsonb_array_elements(public.my_wa_links(current_setting('t.p1')::uuid) -> 'wardens') w),
+  '["002", null]'::jsonb, 'owner sees the wardens and the chosen one''s number');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e2');
-select is(jsonb_array_length(public.my_wa_links(current_setting('t.p1')::uuid) -> 'links'), 1, 'warden sees only their own');
-select is((select count(*)::int from public.wa_messages), 0, 'wardens cannot read conversations');
-select throws_ok(format($$ select public.unlink_wa(%L) $$,
-  (select id from public.wa_identities where role = 'owner' and status = 'active' and org_id = current_setting('t.org')::uuid)),
-  'P0002', 'Link not found', 'a warden cannot unlink the owner');
+select is(public.my_wa_links(current_setting('t.p1')::uuid) -> 'wardens', '[]'::jsonb, 'a warden sees only their own');
+select throws_ok($$ select 1 from public.wa_messages $$, '42501', null, 'app users cannot read conversations');
+select throws_ok(format($$ select public.set_wa_warden(%L, null) $$, current_setting('t.p1')),
+  'P0002', 'PG not found', 'a warden cannot change who has access');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e4');
-select is((select count(*)::int from public.wa_identities where org_id = current_setting('t.org')::uuid), 0, 'other people see nothing');
+select is((select count(*)::int from public.wa_pg_access where org_id = current_setting('t.org')::uuid), 0, 'other people see nothing');
+select throws_ok(format($$ select public.my_wa_links(%L) $$, current_setting('t.p1')), 'P0002', 'PG not found', 'or open the page');
 
 -- ---------- access is checked on every message ----------
 set local role postgres;
@@ -135,21 +141,23 @@ set local role anon;
 select is(pg_temp.msg('919800000002', 'm9', 'hi'), 'unknown', 'a removed warden is unknown on the next message');
 set local role postgres;
 update public.memberships set status = 'active' where user_id = '00000000-0000-0000-0000-0000000000e2';
+set local role anon;
+select is(pg_temp.msg('919800000002', 'm9b', 'hi'), 'unknown', 'coming back needs the owner to choose them again');
 
 -- ---------- unlink ----------
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
-select lives_ok(format($$ select public.unlink_wa(%L) $$,
-  (select id from public.wa_identities where role = 'warden' and status = 'active' and org_id = current_setting('t.org')::uuid)),
-  'the owner unlinks the warden');
+select lives_ok(format($$ select public.unlink_wa(%L) $$, current_setting('t.p1')), 'the owner unlinks');
+select is(public.my_wa_links(current_setting('t.p1')::uuid) -> 'mine', 'null'::jsonb, 'the page shows it');
 set local role postgres;
 select is((select count(*)::int from public.audit_log where action = 'whatsapp.unlinked' and org_id = current_setting('t.org')::uuid), 1,
   'unlinking is audited');
 set local role anon;
-select is(pg_temp.msg('919800000002', 'm10', 'hi'), 'unknown', 'an unlinked number is unknown');
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000e3');
-select set_config('t.c_w3', public.start_wa_link(current_setting('t.p1')::uuid) ->> 'code', true);
+select is(pg_temp.msg('919800000001', 'm10', 'hi'), 'unknown', 'an unlinked number is unknown');
+-- The warden's old phone (they lost their place above) now belongs to the owner.
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
+select set_config('t.c_o2', public.start_wa_link(current_setting('t.p1')::uuid) ->> 'code', true);
 set local role anon;
-select is(pg_temp.msg('919800000003', 'm11', current_setting('t.c_w3')), 'linked', 'the freed warden slot can be used');
+select is(pg_temp.msg('919800000002', 'm11', current_setting('t.c_o2')), 'linked', 'a number left behind by someone with no PG can be used');
 
 select * from finish();
 rollback;

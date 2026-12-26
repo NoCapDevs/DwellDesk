@@ -1,6 +1,6 @@
 # WhatsApp assistant, task 1: tables, access rules and tests
 
-**Status: waiting for the owner's approval. No code written.**
+**Status: approved and built, 26 Dec 2026** (`supabase/migrations/20261226000002_whatsapp_tables.sql`).
 Plan: [`docs/specs/dwelldesk-whatsapp-assistant.md`](../dwelldesk-whatsapp-assistant.md) (26 Dec 2026).
 It replaces the 2-PG pilot plan of 20 Dec.
 
@@ -44,6 +44,21 @@ The per-PG switch (`property_settings.whatsapp_assistant`) stays as that PG's of
 
 `users` is `auth.users`; `phone` stays `wa_id` and `status` stays `send_status`, as in the current
 code. The repo has no outbox table, so outgoing rows in `wa_messages` stay the outbox.
+
+`auto_messages_on` stays `alerts_on`.
+
+## Settled while building
+
+- An owner who connects is covered for every PG they own, including ones added later.
+- Unlinking is per person: it disconnects the phone from all their PGs. A warden's place stays,
+  because it is the owner's choice.
+- The owner can't unlink a warden's phone, only stop WhatsApp for them at a PG. That also fails any
+  alert still waiting for them.
+- `wa_link_codes` also holds the PG the code was made for, so the reply names the right one.
+- A number left on someone who no longer has any PG can be linked by whoever holds the phone now.
+- Until Change PG exists (task 7), messages count for the PG the person linked from, or another of
+  theirs if that one is switched off.
+- The 90-day clean-up also clears the names and amounts stored with alerts.
 
 ## Existing links
 

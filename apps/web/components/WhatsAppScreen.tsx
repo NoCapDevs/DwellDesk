@@ -1,7 +1,7 @@
 import { WhatsAppLink } from '@/components/WhatsAppLink';
 import type { StaffContext } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
-import { startWaLink, unlinkWa } from '@/lib/wa/link-actions';
+import { setWaWarden, startWaLink, unlinkWa } from '@/lib/wa/link-actions';
 import { businessNumber, loadWaLinks } from '@/lib/wa/links';
 
 /** The WhatsApp page, for owners and wardens. */
@@ -22,6 +22,7 @@ export async function WhatsAppScreen({ ctx }: { ctx: StaffContext }) {
         business={businessNumber()}
         start={startWaLink}
         unlink={unlinkWa}
+        choose={setWaWarden}
       />
     </div>
   );

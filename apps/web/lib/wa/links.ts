@@ -1,21 +1,27 @@
 import type { Supabase } from '@/lib/supabase/server';
 
-export interface WaLink {
-  id: string;
-  role: 'owner' | 'warden';
-  mine: boolean;
-  status: 'pending' | 'active';
-  /** Last 3 digits only. */
+export interface WaWarden {
+  user_id: string;
+  name: string;
+  /** The one warden who can use WhatsApp for this PG. */
+  chosen: boolean;
+  /** Last 3 digits, for the chosen warden once they connect. */
   number_end: string | null;
-  expires_at: string | null;
-  linked_at: string | null;
-  /** False after the person sent STOP. */
-  alerts_on: boolean;
 }
 export interface WaLinks {
   enabled: boolean;
   role: 'owner' | 'warden';
-  links: WaLink[];
+  /** Owners always; a warden only once the owner has chosen them. */
+  allowed: boolean;
+  /** This person's phone: one for all their PGs. */
+  mine: {
+    /** Last 3 digits only. */
+    number_end: string;
+    /** False after the person sent STOP. */
+    alerts_on: boolean;
+  } | null;
+  /** Owner only: this PG's wardens. */
+  wardens: WaWarden[];
 }
 
 /** What the WhatsApp page shows for this PG (`my_wa_links`). */

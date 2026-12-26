@@ -24,13 +24,31 @@ export async function startWaLink(): Promise<ActionResult<{ code: string; expire
   return ok({ code: d.code, expiresAt: d.expires_at });
 }
 
-/** Unlinks a number (own, or the warden's for the owner). */
-export async function unlinkWa(identityId: string): Promise<ActionResult> {
+/** Disconnects this person's own phone, for all their PGs. */
+export async function unlinkWa(): Promise<ActionResult> {
   const ctx = await staff();
-  if (!ctx) return fail('forbidden', 'Sign in again.');
-  if (!z.uuid().safeParse(identityId).success)
+  if (!ctx?.current) return fail('forbidden', 'Sign in again.');
+  const { error } = await (
+    await createClient()
+  ).rpc('unlink_wa', { p_property_id: ctx.current.id });
+  if (error) return fromDb(error);
+  revalidatePath(`${homeFor(ctx.role)}/whatsapp`);
+  return ok(undefined);
+}
+
+/** The owner picks the one warden who can use WhatsApp for the current PG; null for nobody. */
+export async function setWaWarden(userId: string | null): Promise<ActionResult> {
+  const ctx = await staff();
+  if (!ctx?.current || ctx.role !== 'owner') return fail('forbidden', 'Only the owner can choose.');
+  if (!z.uuid().nullable().safeParse(userId).success)
     return fail('invalid_input', 'Something went wrong. Please reload.');
-  const { error } = await (await createClient()).rpc('unlink_wa', { p_identity_id: identityId });
+  const { error } = await (
+    await createClient()
+  ).rpc('set_wa_warden', {
+    p_property_id: ctx.current.id,
+    // null means nobody; the generated type doesn't know the argument is nullable.
+    p_user_id: userId as string,
+  });
   if (error) return fromDb(error);
   revalidatePath(`${homeFor(ctx.role)}/whatsapp`);
   return ok(undefined);

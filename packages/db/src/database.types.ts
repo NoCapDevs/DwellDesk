@@ -7,6 +7,7 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          channel: string;
           created_at: string;
           details: NonNullable<Json>;
           entity: string;
@@ -18,6 +19,7 @@ export type Database = {
         Insert: {
           action: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity: string;
@@ -28,6 +30,7 @@ export type Database = {
         Update: {
           action?: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity?: string;
@@ -41,6 +44,7 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          channel: string;
           created_at: string;
           details: NonNullable<Json>;
           entity: string;
@@ -52,6 +56,7 @@ export type Database = {
         Insert: {
           action: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity: string;
@@ -62,6 +67,7 @@ export type Database = {
         Update: {
           action?: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity?: string;
@@ -75,6 +81,7 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          channel: string;
           created_at: string;
           details: NonNullable<Json>;
           entity: string;
@@ -86,6 +93,7 @@ export type Database = {
         Insert: {
           action: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity: string;
@@ -96,6 +104,7 @@ export type Database = {
         Update: {
           action?: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity?: string;
@@ -109,6 +118,7 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          channel: string;
           created_at: string;
           details: NonNullable<Json>;
           entity: string;
@@ -120,6 +130,7 @@ export type Database = {
         Insert: {
           action: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity: string;
@@ -130,6 +141,7 @@ export type Database = {
         Update: {
           action?: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity?: string;
@@ -143,6 +155,7 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          channel: string;
           created_at: string;
           details: NonNullable<Json>;
           entity: string;
@@ -154,6 +167,7 @@ export type Database = {
         Insert: {
           action: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity: string;
@@ -164,6 +178,7 @@ export type Database = {
         Update: {
           action?: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity?: string;
@@ -177,6 +192,7 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          channel: string;
           created_at: string;
           details: NonNullable<Json>;
           entity: string;
@@ -188,6 +204,7 @@ export type Database = {
         Insert: {
           action: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity: string;
@@ -198,6 +215,7 @@ export type Database = {
         Update: {
           action?: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity?: string;
@@ -211,6 +229,7 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          channel: string;
           created_at: string;
           details: NonNullable<Json>;
           entity: string;
@@ -222,6 +241,7 @@ export type Database = {
         Insert: {
           action: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity: string;
@@ -232,6 +252,7 @@ export type Database = {
         Update: {
           action?: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity?: string;
@@ -245,6 +266,7 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          channel: string;
           created_at: string;
           details: NonNullable<Json>;
           entity: string;
@@ -256,6 +278,7 @@ export type Database = {
         Insert: {
           action: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity: string;
@@ -266,6 +289,7 @@ export type Database = {
         Update: {
           action?: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity?: string;
@@ -279,6 +303,7 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          channel: string;
           created_at: string;
           details: NonNullable<Json>;
           entity: string;
@@ -290,6 +315,7 @@ export type Database = {
         Insert: {
           action: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity: string;
@@ -300,6 +326,7 @@ export type Database = {
         Update: {
           action?: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity?: string;
@@ -313,6 +340,7 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          channel: string;
           created_at: string;
           details: NonNullable<Json>;
           entity: string;
@@ -324,6 +352,7 @@ export type Database = {
         Insert: {
           action: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity: string;
@@ -334,6 +363,7 @@ export type Database = {
         Update: {
           action?: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity?: string;
@@ -347,6 +377,7 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          channel: string;
           created_at: string;
           details: NonNullable<Json>;
           entity: string;
@@ -358,6 +389,7 @@ export type Database = {
         Insert: {
           action: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity: string;
@@ -368,6 +400,7 @@ export type Database = {
         Update: {
           action?: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity?: string;
@@ -381,6 +414,7 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          channel: string;
           created_at: string;
           details: NonNullable<Json>;
           entity: string;
@@ -392,6 +426,7 @@ export type Database = {
         Insert: {
           action: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity: string;
@@ -402,6 +437,7 @@ export type Database = {
         Update: {
           action?: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity?: string;
@@ -415,6 +451,7 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          channel: string;
           created_at: string;
           details: NonNullable<Json>;
           entity: string;
@@ -426,6 +463,7 @@ export type Database = {
         Insert: {
           action: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity: string;
@@ -436,6 +474,7 @@ export type Database = {
         Update: {
           action?: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity?: string;
@@ -449,6 +488,7 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          channel: string;
           created_at: string;
           details: NonNullable<Json>;
           entity: string;
@@ -460,6 +500,7 @@ export type Database = {
         Insert: {
           action: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity: string;
@@ -470,6 +511,7 @@ export type Database = {
         Update: {
           action?: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity?: string;
@@ -483,6 +525,7 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          channel: string;
           created_at: string;
           details: NonNullable<Json>;
           entity: string;
@@ -494,6 +537,7 @@ export type Database = {
         Insert: {
           action: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity: string;
@@ -504,6 +548,7 @@ export type Database = {
         Update: {
           action?: string;
           actor_id?: string | null;
+          channel?: string;
           created_at?: string;
           details?: NonNullable<Json>;
           entity?: string;
@@ -2527,54 +2572,78 @@ export type Database = {
       };
       wa_identities: {
         Row: {
+          active_property_id: string | null;
           alerts_on: boolean;
-          code_expires_at: string | null;
-          code_hash: string | null;
+          consent_at: string;
           created_at: string;
           id: string;
           linked_at: string | null;
-          org_id: string;
-          property_id: string;
-          role: Database['public']['Enums']['membership_role'];
-          status: Database['public']['Enums']['wa_link_status'];
-          unlinked_at: string | null;
           user_id: string;
           wa_id: string | null;
         };
         ComputedFields: never;
         Insert: {
+          active_property_id?: string | null;
           alerts_on?: boolean;
-          code_expires_at?: string | null;
-          code_hash?: string | null;
+          consent_at: string;
           created_at?: string;
           id?: string;
           linked_at?: string | null;
-          org_id: string;
-          property_id: string;
-          role: Database['public']['Enums']['membership_role'];
-          status?: Database['public']['Enums']['wa_link_status'];
-          unlinked_at?: string | null;
           user_id: string;
           wa_id?: string | null;
         };
         Update: {
+          active_property_id?: string | null;
           alerts_on?: boolean;
-          code_expires_at?: string | null;
-          code_hash?: string | null;
+          consent_at?: string;
           created_at?: string;
           id?: string;
           linked_at?: string | null;
-          org_id?: string;
-          property_id?: string;
-          role?: Database['public']['Enums']['membership_role'];
-          status?: Database['public']['Enums']['wa_link_status'];
-          unlinked_at?: string | null;
           user_id?: string;
           wa_id?: string | null;
         };
         Relationships: [
           {
-            foreignKeyName: 'wa_identities_org_id_property_id_fkey';
+            foreignKeyName: 'wa_identities_active_property_id_fkey';
+            columns: ['active_property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      wa_link_codes: {
+        Row: {
+          code_hash: string;
+          created_at: string;
+          expires_at: string;
+          org_id: string;
+          property_id: string;
+          used_at: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code_hash: string;
+          created_at?: string;
+          expires_at: string;
+          org_id: string;
+          property_id: string;
+          used_at?: string | null;
+          user_id: string;
+        };
+        Update: {
+          code_hash?: string;
+          created_at?: string;
+          expires_at?: string;
+          org_id?: string;
+          property_id?: string;
+          used_at?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'wa_link_codes_org_id_property_id_fkey';
             columns: ['org_id', 'property_id'];
             isOneToOne: false;
             referencedRelation: 'properties';
@@ -2587,11 +2656,13 @@ export type Database = {
           attempts: number;
           body: string | null;
           created_at: string;
+          dedupe_key: string | null;
           direction: string;
           error: string | null;
           id: string;
           identity_id: string | null;
           kind: string;
+          matched_as: string | null;
           next_try_at: string | null;
           org_id: string | null;
           params: Json | null;
@@ -2608,11 +2679,13 @@ export type Database = {
           attempts?: number;
           body?: string | null;
           created_at?: string;
+          dedupe_key?: string | null;
           direction: string;
           error?: string | null;
           id?: string;
           identity_id?: string | null;
           kind: string;
+          matched_as?: string | null;
           next_try_at?: string | null;
           org_id?: string | null;
           params?: Json | null;
@@ -2628,11 +2701,13 @@ export type Database = {
           attempts?: number;
           body?: string | null;
           created_at?: string;
+          dedupe_key?: string | null;
           direction?: string;
           error?: string | null;
           id?: string;
           identity_id?: string | null;
           kind?: string;
+          matched_as?: string | null;
           next_try_at?: string | null;
           org_id?: string | null;
           params?: Json | null;
@@ -2670,55 +2745,75 @@ export type Database = {
       };
       wa_pending_actions: {
         Row: {
+          action: string;
           created_at: string;
-          decided_at: string | null;
+          details: NonNullable<Json>;
+          done_at: string | null;
           expires_at: string;
           id: string;
-          identity_id: string;
-          kind: string;
           org_id: string;
-          payload: NonNullable<Json>;
           property_id: string;
-          status: string;
-          summary: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          done_at?: string | null;
+          expires_at: string;
+          id?: string;
+          org_id: string;
+          property_id: string;
+          user_id: string;
+        };
+        Update: {
+          action?: string;
+          created_at?: string;
+          details?: NonNullable<Json>;
+          done_at?: string | null;
+          expires_at?: string;
+          id?: string;
+          org_id?: string;
+          property_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'wa_pending_actions_org_id_property_id_fkey';
+            columns: ['org_id', 'property_id'];
+            isOneToOne: false;
+            referencedRelation: 'properties';
+            referencedColumns: ['org_id', 'id'];
+          },
+        ];
+      };
+      wa_pg_access: {
+        Row: {
+          created_at: string;
+          org_id: string;
+          property_id: string;
+          role: Database['public']['Enums']['membership_role'];
+          user_id: string;
         };
         ComputedFields: never;
         Insert: {
           created_at?: string;
-          decided_at?: string | null;
-          expires_at: string;
-          id?: string;
-          identity_id: string;
-          kind: string;
           org_id: string;
-          payload?: NonNullable<Json>;
           property_id: string;
-          status?: string;
-          summary: string;
+          role: Database['public']['Enums']['membership_role'];
+          user_id: string;
         };
         Update: {
           created_at?: string;
-          decided_at?: string | null;
-          expires_at?: string;
-          id?: string;
-          identity_id?: string;
-          kind?: string;
           org_id?: string;
-          payload?: NonNullable<Json>;
           property_id?: string;
-          status?: string;
-          summary?: string;
+          role?: Database['public']['Enums']['membership_role'];
+          user_id?: string;
         };
         Relationships: [
           {
-            foreignKeyName: 'wa_pending_actions_identity_id_fkey';
-            columns: ['identity_id'];
-            isOneToOne: false;
-            referencedRelation: 'wa_identities';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'wa_pending_actions_org_id_property_id_fkey';
+            foreignKeyName: 'wa_pg_access_org_id_property_id_fkey';
             columns: ['org_id', 'property_id'];
             isOneToOne: false;
             referencedRelation: 'properties';
@@ -3247,6 +3342,7 @@ export type Database = {
         Returns: undefined;
       };
       set_standard_rents: { Args: { p_property_id: string; p_rents: Json }; Returns: undefined };
+      set_wa_warden: { Args: { p_property_id: string; p_user_id: string }; Returns: undefined };
       settle_move_out: {
         Args: {
           p_deductions: Json;
@@ -3381,7 +3477,7 @@ export type Database = {
       tenant_view: { Args: { p_token: string }; Returns: Json };
       tenant_withdraw_notice: { Args: { p_token: string }; Returns: undefined };
       today_ist: { Args: Record<PropertyKey, never>; Returns: string };
-      unlink_wa: { Args: { p_identity_id: string }; Returns: undefined };
+      unlink_wa: { Args: { p_property_id: string }; Returns: undefined };
       update_complaint: {
         Args: {
           p_complaint_id: string;
@@ -3404,15 +3500,6 @@ export type Database = {
       };
       wa_claim_alerts: { Args: { p_key: string; p_limit: number }; Returns: Json };
       wa_code_hash: { Args: { p_code: string }; Returns: string };
-      wa_has_access: {
-        Args: {
-          p_org_id: string;
-          p_property_id: string;
-          p_role: Database['public']['Enums']['membership_role'];
-          p_user_id: string;
-        };
-        Returns: boolean;
-      };
       wa_inbound: {
         Args: {
           p_body: string;
@@ -3424,8 +3511,10 @@ export type Database = {
         Returns: Json;
       };
       wa_key_ok: { Args: { p_key: string }; Returns: boolean };
+      wa_purge_old_text: { Args: Record<PropertyKey, never>; Returns: number };
       wa_queue_alert: {
         Args: {
+          p_event: string;
           p_org_id: string;
           p_params: Json;
           p_property_id: string;
@@ -3440,11 +3529,23 @@ export type Database = {
       };
       wa_reserve_reply: { Args: { p_body: string; p_key: string; p_wa_id: string }; Returns: Json };
       wa_resident_name: { Args: { p_tenancy_id: string }; Returns: string };
+      wa_seats: {
+        Args: { p_user_id: string };
+        Returns: {
+          enabled: boolean;
+          is_current: boolean;
+          org_id: string;
+          pg_name: string;
+          property_id: string;
+          role: Database['public']['Enums']['membership_role'];
+        }[];
+      };
       wa_set_alerts: { Args: { p_key: string; p_on: boolean; p_wa_id: string }; Returns: boolean };
       wa_status: {
         Args: { p_error: string; p_key: string; p_status: string; p_wa_message_id: string };
         Returns: boolean;
       };
+      wa_take_owner_seats: { Args: { p_user_id: string }; Returns: undefined };
       write_audit: {
         Args: {
           p_action: string;
@@ -3481,7 +3582,6 @@ export type Database = {
       rate_status: 'waiting' | 'approved' | 'flagged';
       tenancy_status: 'pending' | 'active' | 'cancelled';
       visit_time: 'morning' | 'afternoon' | 'evening';
-      wa_link_status: 'pending' | 'active' | 'unlinked';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -3622,7 +3722,6 @@ export const Constants = {
       rate_status: ['waiting', 'approved', 'flagged'],
       tenancy_status: ['pending', 'active', 'cancelled'],
       visit_time: ['morning', 'afternoon', 'evening'],
-      wa_link_status: ['pending', 'active', 'unlinked'],
     },
   },
 } as const;

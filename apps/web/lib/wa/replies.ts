@@ -2,7 +2,7 @@
 export type InboundResult =
   | { result: 'duplicate' }
   | { result: 'linked'; pg_name: string; role: 'owner' | 'warden' }
-  | { result: 'link_failed' | 'link_limited' | 'number_taken' | 'slot_taken' | 'unknown' }
+  | { result: 'link_failed' | 'link_limited' | 'number_taken' | 'unknown' }
   | {
       result: 'known';
       identity_id: string;
@@ -38,8 +38,6 @@ export function replyFor(r: InboundResult, site: string): string | null {
       return 'Too many codes tried from this number. Wait an hour, then make a new code in DwellDesk.';
     case 'number_taken':
       return 'This number is already linked to someone in DwellDesk. Unlink it there first.';
-    case 'slot_taken':
-      return 'Someone else in your role is already linked for this PG. Ask the owner to unlink them in DwellDesk.';
     case 'known':
       return `Connected to DwellDesk for ${r.pg_name}. Answers on WhatsApp start soon; until then, use DwellDesk on the web: ${site}`;
     case 'paused':

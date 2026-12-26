@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { Card, PrimaryButton, SecondaryButton, StatusPill } from '@dwelldesk/ui';
 import type { ActionResult } from '@/lib/action';
-import type { WaLink, WaLinks } from '@/lib/wa/links';
+import type { WaLinks } from '@/lib/wa/links';
 
 const time = (iso: string) =>
   new Intl.DateTimeFormat('en-IN', {
@@ -19,15 +19,18 @@ export function WhatsAppLink({
   business,
   start,
   unlink,
+  choose,
 }: {
   view: WaLinks;
   pgName: string;
   business: string | null;
   start: () => Promise<ActionResult<{ code: string; expiresAt: string }>>;
-  unlink: (id: string) => Promise<ActionResult>;
+  unlink: () => Promise<ActionResult>;
+  choose: (userId: string | null) => Promise<ActionResult>;
 }) {
   const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null);
   const [error, setError] = useState('');
+  const [wardenError, setWardenError] = useState('');
   const [pending, startTransition] = useTransition();
 
   if (!view.enabled) {
@@ -41,11 +44,7 @@ export function WhatsAppLink({
     );
   }
 
-  const mine = view.links.find((l) => l.mine && l.status === 'active');
-  const warden =
-    view.role === 'owner'
-      ? view.links.find((l) => l.role === 'warden' && l.status === 'active')
-      : undefined;
+  const { mine } = view;
 
   const newCode = () =>
     startTransition(async () => {
@@ -54,12 +53,18 @@ export function WhatsAppLink({
       if (r.ok) setCode(r.data);
       else setError(r.error.message);
     });
-  const remove = (l: WaLink) =>
+  const remove = () =>
     startTransition(async () => {
       setError('');
-      const r = await unlink(l.id);
+      const r = await unlink();
       if (r.ok) setCode(null);
       else setError(r.error.message);
+    });
+  const pick = (userId: string | null) =>
+    startTransition(async () => {
+      setWardenError('');
+      const r = await choose(userId);
+      if (!r.ok) setWardenError(r.error.message);
     });
 
   const message = code ? `LINK ${code.code}` : '';
@@ -84,10 +89,21 @@ export function WhatsAppLink({
                   ? 'You get a message when something needs you. Send STOP on WhatsApp to turn these off.'
                   : 'Alerts are off. Send START on WhatsApp to turn them back on.'}
               </p>
-              <SecondaryButton type="button" disabled={pending} onClick={() => remove(mine)}>
+              {!view.allowed && (
+                <p className="text-base">
+                  The owner hasn’t chosen you for WhatsApp at {pgName}, so nothing about this PG is
+                  sent to you.
+                </p>
+              )}
+              <SecondaryButton type="button" disabled={pending} onClick={remove}>
                 Unlink my number
               </SecondaryButton>
             </>
+          ) : !view.allowed ? (
+            <p className="text-base text-ink-muted">
+              One warden per PG can use WhatsApp. Ask the owner to choose you on their WhatsApp
+              page.
+            </p>
           ) : code ? (
             <>
               <p className="text-base">
@@ -136,26 +152,52 @@ export function WhatsAppLink({
       </div>
 
       {view.role === 'owner' && (
-        <div role="group" aria-label="Warden’s WhatsApp">
+        <div role="group" aria-label="Warden on WhatsApp">
           <Card className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-lg font-bold">Warden’s WhatsApp</p>
-              {warden ? (
-                <StatusPill tone="good">Connected</StatusPill>
-              ) : (
-                <StatusPill tone="neutral">Not connected</StatusPill>
-              )}
-            </div>
-            {warden ? (
-              <>
-                <p className="text-base">Number ending {warden.number_end}. One warden per PG.</p>
-                <SecondaryButton type="button" disabled={pending} onClick={() => remove(warden)}>
-                  Unlink warden’s number
-                </SecondaryButton>
-              </>
-            ) : (
+            <div>
+              <p className="text-lg font-bold">Warden on WhatsApp</p>
               <p className="text-base text-ink-muted">
-                One warden can connect, from the WhatsApp page in their own DwellDesk.
+                Choose one warden for {pgName}. They connect their own phone from their WhatsApp
+                page. Choosing someone else stops it for the first one at once.
+              </p>
+            </div>
+            {view.wardens.length === 0 && (
+              <p className="text-base">This PG has no warden. Alerts come to you.</p>
+            )}
+            {view.wardens.map((w) => (
+              <div
+                key={w.user_id}
+                role="group"
+                aria-label={w.name}
+                className="space-y-2 rounded-xl border border-line p-3"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <p className="min-w-0 truncate text-base font-semibold">{w.name}</p>
+                  {w.chosen && (
+                    <StatusPill tone={w.number_end ? 'good' : 'neutral'}>
+                      {w.number_end ? 'Connected' : 'Chosen'}
+                    </StatusPill>
+                  )}
+                </div>
+                {w.chosen && (
+                  <p className="text-base text-ink-muted">
+                    {w.number_end
+                      ? `Number ending ${w.number_end}.`
+                      : 'Waiting for them to connect their phone.'}
+                  </p>
+                )}
+                <SecondaryButton
+                  type="button"
+                  disabled={pending}
+                  onClick={() => pick(w.chosen ? null : w.user_id)}
+                >
+                  {w.chosen ? 'Stop WhatsApp for this warden' : 'Choose this warden'}
+                </SecondaryButton>
+              </div>
+            ))}
+            {wardenError && (
+              <p role="alert" className="text-base font-semibold text-danger">
+                {wardenError}
               </p>
             )}
           </Card>

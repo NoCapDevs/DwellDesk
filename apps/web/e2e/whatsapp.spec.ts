@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { digits, newPhone, noHorizontalScroll } from './helpers';
 
-// WhatsApp assistant week 1 (roadmap 1.23). Spec: docs/specs/2026-12-20-whatsapp-assistant/spec.md
+// WhatsApp assistant (roadmap 1.23). Spec: docs/specs/2026-12-26-wa-task-1-tables/spec.md
 // Local values from apps/web/.env.local and supabase/seed.sql.
 const APP_SECRET = process.env.WA_APP_SECRET ?? 'local-dev-wa-app-secret';
 const VERIFY_TOKEN = process.env.WA_VERIFY_TOKEN ?? 'local-dev-wa-verify-token';
@@ -49,12 +49,16 @@ async function waMessage(
   });
 }
 
-/** Opens the WhatsApp page from the Account menu and clears any link left by an earlier run. */
+/** Opens the WhatsApp page from the Account menu. */
 async function openWhatsApp(page: Page, home: string) {
   await page.goto(home);
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('link', { name: 'WhatsApp', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'WhatsApp' })).toBeVisible();
+}
+
+/** Clears a phone left connected by an earlier run. */
+async function startUnlinked(page: Page) {
   const mine = page.getByRole('group', { name: 'Your WhatsApp' });
   if (await mine.getByRole('button', { name: 'Unlink my number' }).isVisible()) {
     await mine.getByRole('button', { name: 'Unlink my number' }).click();
@@ -74,7 +78,7 @@ async function connect(page: Page): Promise<string> {
   return message;
 }
 
-test('owner and warden connect WhatsApp with a code; owner unlinks', async ({ browser }) => {
+test('owner connects, chooses a warden who connects, then stops both', async ({ browser }) => {
   test.setTimeout(120_000);
   const owner = await newPhone(browser, 'owner');
   const warden = await newPhone(browser, 'warden');
@@ -97,6 +101,13 @@ test('owner and warden connect WhatsApp with a code; owner unlinks', async ({ br
 
   // Owner: code → sent from their WhatsApp → connected.
   await openWhatsApp(owner, '/owner');
+  await startUnlinked(owner);
+  const slot = owner
+    .getByRole('group', { name: 'Warden on WhatsApp' })
+    .getByRole('group', { name: 'Ramesh (Warden)' });
+  const stop = slot.getByRole('button', { name: 'Stop WhatsApp for this warden' });
+  if (await stop.isVisible()) await stop.click();
+  await expect(slot.getByRole('button', { name: 'Choose this warden' })).toBeVisible();
   await noHorizontalScroll(owner);
   const ownerCode = await connect(owner);
   const id = `wamid.e2e${digits(12)}`;
@@ -129,26 +140,31 @@ test('owner and warden connect WhatsApp with a code; owner unlinks', async ({ br
   await warden.getByRole('button', { name: 'Send to owner' }).click();
   await expect(warden.getByText('Sent to the owner for OK')).toBeVisible();
 
-  // Warden: their own number in the warden slot.
+  // Warden: nothing to connect until the owner chooses them.
   await openWhatsApp(warden, '/warden');
+  await startUnlinked(warden);
+  const wardenMine = warden.getByRole('group', { name: 'Your WhatsApp' });
+  await expect(wardenMine.getByText(/Ask the owner to choose you/)).toBeVisible();
+  await slot.getByRole('button', { name: 'Choose this warden' }).click();
+  await expect(slot.getByText('Waiting for them to connect their phone.')).toBeVisible();
+  await noHorizontalScroll(owner);
+  await warden.reload();
   const wardenCode = await connect(warden);
   expect((await waMessage(warden, wardenNumber, wardenCode)).status()).toBe(200);
-  const wardenSlot = owner.getByRole('group', { name: 'Warden’s WhatsApp' });
   await expect(async () => {
     await owner.reload();
-    await expect(wardenSlot.getByText(`Number ending ${wardenNumber.slice(-3)}`)).toBeVisible({
+    await expect(slot.getByText(`Number ending ${wardenNumber.slice(-3)}`)).toBeVisible({
       timeout: 1000,
     });
   }).toPass({ timeout: 15_000 });
 
-  // The owner unlinks the warden, then their own number.
-  await wardenSlot.getByRole('button', { name: 'Unlink warden’s number' }).click();
-  await expect(wardenSlot.getByText('Not connected')).toBeVisible();
+  // The owner stops it for the warden, then disconnects their own phone.
+  await stop.click();
+  await expect(slot.getByRole('button', { name: 'Choose this warden' })).toBeVisible();
   await mine.getByRole('button', { name: 'Unlink my number' }).click();
   await expect(mine.getByText('Not connected')).toBeVisible();
   await warden.reload();
-  await expect(
-    warden.getByRole('group', { name: 'Your WhatsApp' }).getByText('Not connected'),
-  ).toBeVisible();
+  await expect(wardenMine.getByText(/The owner hasn’t chosen you/)).toBeVisible();
+  await startUnlinked(warden);
   await noHorizontalScroll(owner);
 });

@@ -24,7 +24,7 @@ serving yet.
 | New item | State | What exists | What the new plan adds or changes |
 |---|---|---|---|
 | 0.1 Repo and tooling | Built | Monorepo, strict TS, lint, Vitest, Playwright, CI | Staging deploy from `main` (Vercel setup in progress) |
-| 0.2 Supabase projects | Built | Local dev; staging and prod in Mumbai. Staging has every migration up to `20261226000001` (26 Dec); prod has up to `20261220000005` (20 Dec) | Prod waits for `20261220000006` and `20261226000001` (WhatsApp) |
+| 0.2 Supabase projects | Built | Local dev; staging and prod in Mumbai. Staging has every migration up to `20261226000002` (26 Dec); prod has up to `20261220000005` (20 Dec) | Prod waits for `20261220000006`, `20261226000001` and `20261226000002` (all WhatsApp) |
 | 0.3 Design and shell | Built (19 Dec) | V4 tokens and fonts, wordmark, top bar, desktop sidebar, bottom nav under 900px, drawer sheet, toast; screens say PG and resident | Interim app icon until the icon question is settled |
 | 0.4 External setup | Waiting on you | Gmail SMTP being set up | WhatsApp Business verification (new); SMS DLT for resident codes |
 | 1.1 Sign in and create an account | Built (19 Dec) | Welcome (Sign in · Create an account), Who are you?, owner email + code + name, PG, area and city; "You already have an account"; "No account for this login"; the account decides where you land | Resident accounts come with the links (1.6, 1.7); mobile sign-in waits for SMS |
@@ -49,7 +49,7 @@ serving yet.
 | 1.20 Privacy operations | Partly | Retention setting, owner deletes due ID photos, CSV downloads, audit | Automatic deletion waits on the worker; consent withdrawal waits on legal |
 | 1.21 Observability | Not started | — | Needs a Sentry account and the worker host |
 | 1.22 Pilot launch | Not started | — | — |
-| 1.23 WhatsApp assistant | Week 1 built (20 Dec) | Pilot switch per PG; owner and one warden link their number with a 10-minute code (Account › WhatsApp); signed webhook with no service-role key; replies only inside 24 hours, no monthly caps (26 Dec); unknown numbers get one fixed reply a day | New plan (26 Dec, 14 tasks): task 1 spec waits for approval; Meta app and number; worker host for tasks 2–3 |
+| 1.23 WhatsApp assistant | Task 1 of 14 built (26 Dec) | One phone per person for all their PGs; one owner and one owner-chosen warden per PG, held by the database; 10-minute codes; signed webhook with no service-role key; replies only inside 24 hours; unknown numbers get one fixed reply a day | Task 2 (queue) needs a worker host; Meta app and number; the 90-day text clean-up runs once there is a worker |
 
 ## Order for the rest
 
