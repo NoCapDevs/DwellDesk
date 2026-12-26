@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,6 +12,12 @@ const APP_SECRET = process.env.WA_APP_SECRET ?? 'local-dev-wa-app-secret';
 const VERIFY_TOKEN = process.env.WA_VERIFY_TOKEN ?? 'local-dev-wa-verify-token';
 const WEBHOOK_KEY = 'local-dev-wa-webhook-key-0123456789abcdef';
 const WORK_KEY = 'local-dev-wa-work-key-0123456789abcdef';
+
+/** Runs SQL on the local test database, for what only Meta could cause. */
+const localSql = (sql: string) =>
+  execFileSync('docker', ['exec', 'supabase_db_dwelldesk', 'psql', '-U', 'postgres', '-Atc', sql])
+    .toString()
+    .trim();
 
 /** Saves a message without answering it, as if the app stopped right after receiving it. */
 async function leaveWaiting(page: Page, from: string, text: string) {
@@ -169,6 +176,25 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   await warden.getByLabel('Amount received').fill('1111');
   await warden.getByRole('button', { name: 'Send to owner' }).click();
   await expect(warden.getByText('Sent to the owner for OK')).toBeVisible();
+
+  // Meta refuses the owner's number: the alert shows on their home page instead.
+  const alert = localSql(
+    `update wa_messages set send_status = 'queued', stuck = true, error = '131026', next_try_at = now() + interval '1 day'
+     where kind = 'alert' and wa_id = '${ownerNumber}' and template = 'dd_payment_waiting' returning about_id`,
+  ).split('\n')[0]!;
+  expect(alert).toMatch(/^[0-9a-f-]{36}$/);
+  await owner.goto('/owner');
+  const missed = owner.getByRole('region', { name: '1 alert didn’t reach your WhatsApp' });
+  await expect(missed.getByText('This number can’t get WhatsApp messages')).toBeVisible();
+  await expect(missed.getByRole('link', { name: /Payment from .* to check/ })).toBeVisible();
+  await noHorizontalScroll(owner);
+  // Dealt with: it goes.
+  localSql(`update payments set status = 'rejected', reject_reason = 'e2e', decided_at = now(),
+     decided_by = '11111111-1111-7111-8111-111111111111' where id = '${alert}'`);
+  await owner.reload();
+  await expect(owner.getByRole('heading', { name: 'Today' })).toBeVisible();
+  await expect(missed).toHaveCount(0);
+  await openWhatsApp(owner, '/owner');
 
   // Warden: nothing to connect until the owner chooses them.
   await openWhatsApp(warden, '/warden');

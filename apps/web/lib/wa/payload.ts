@@ -83,14 +83,17 @@ export function parseInbound(json: unknown): InboundMessage[] {
 /** Meta's news about a message we sent. */
 export interface DeliveryStatus {
   id: string;
-  status: 'delivered' | 'read' | 'failed';
+  /** Our own id for the message, when Meta returns it. */
+  ref: string;
+  status: 'sent' | 'delivered' | 'read' | 'failed';
   /** Meta's error code when it failed. */
   error: string;
 }
 
 const statusUpdate = z.object({
   id: z.string().min(1).max(200),
-  status: z.enum(['delivered', 'read', 'failed']), // "sent" is recorded when we send
+  status: z.enum(['sent', 'delivered', 'read', 'failed']),
+  biz_opaque_callback_data: z.string().max(512).optional().catch(undefined),
   errors: z.array(z.object({ code: z.number() })).optional(),
 });
 
@@ -102,8 +105,10 @@ export function parseStatuses(json: unknown): DeliveryStatus[] {
       (change.value.statuses ?? []).flatMap((raw) => {
         const s = statusUpdate.safeParse(raw);
         if (!s.success) return [];
-        const { id, status, errors } = s.data;
-        return [{ id, status, error: status === 'failed' ? String(errors?.[0]?.code ?? '') : '' }];
+        const { id, status, errors, biz_opaque_callback_data: ref = '' } = s.data;
+        return [
+          { id, ref, status, error: status === 'failed' ? String(errors?.[0]?.code ?? '') : '' },
+        ];
       }),
     ),
   );

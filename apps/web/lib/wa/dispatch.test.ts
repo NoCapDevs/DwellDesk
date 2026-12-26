@@ -5,12 +5,13 @@ import type { SendResult, WaSender } from './send';
 
 const alert = (id: string) => ({
   id,
+  attempt: 1,
   to: '919800000001',
   template: 'dd_payment_waiting',
   params: { pg: 'Sunrise', name: 'Asha', amount: 100_000 },
 });
 
-/** Hands out one batch per claim; answers `queued` when a retry is asked for. */
+/** Hands out one batch per claim. */
 function setup(batches: unknown[][], results: (SendResult | Error)[]) {
   const saved: Record<string, unknown>[] = [];
   const db = {
@@ -18,10 +19,7 @@ function setup(batches: unknown[][], results: (SendResult | Error)[]) {
       if (fn === 'wa_claim_alerts')
         return Promise.resolve({ data: batches.shift() ?? [], error: null });
       saved.push(args);
-      return Promise.resolve({
-        data: args.p_sent ? 'sent' : args.p_retry ? 'queued' : 'failed',
-        error: null,
-      });
+      return Promise.resolve({ data: null, error: null });
     },
   } as unknown as WaDb;
   const sendTemplate = vi.fn(() => {
@@ -43,26 +41,31 @@ describe('dispatchAlerts', () => {
     );
     expect(await dispatchAlerts(t.deps)).toBe(1);
     expect(t.sendTemplate.mock.calls[0]).toEqual(
-      expect.arrayContaining(['919800000001', 'dd_payment_waiting', ['Sunrise', '₹1,000', 'Asha']]),
+      expect.arrayContaining([
+        '919800000001',
+        'dd_payment_waiting',
+        ['Sunrise', '₹1,000', 'Asha'],
+        'a',
+      ]),
     );
     expect(t.saved).toMatchObject([
-      { p_id: 'a', p_sent: true, p_wa_message_id: 'w1' },
-      { p_id: 'b', p_sent: false, p_error: '132001', p_retry: false },
+      { p_id: 'a', p_attempt: 1, p_result: 'sent', p_wa_message_id: 'w1' },
+      { p_id: 'b', p_result: 'stuck', p_error: '132001' },
     ]);
   });
-  it('asks for another try only when the alert never left', async () => {
+  it('tells an alert that never left from one that may have', async () => {
     const down = Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } });
     const t = setup([[alert('a'), alert('b')]], [down, new Error('timeout')]);
     expect(await dispatchAlerts(t.deps)).toBe(0);
     expect(t.saved).toMatchObject([
-      { p_id: 'a', p_error: 'network', p_retry: true },
-      { p_id: 'b', p_error: 'unsure', p_retry: false },
+      { p_id: 'a', p_result: 'retry', p_error: 'network' },
+      { p_id: 'b', p_result: 'unclear', p_error: 'unsure' },
     ]);
   });
   it('an alert that cannot be read is failed, not sent', async () => {
     const t = setup([[{ ...alert('a'), params: {} }]], []);
     expect(await dispatchAlerts(t.deps)).toBe(0);
     expect(t.sendTemplate).not.toHaveBeenCalled();
-    expect(t.saved[0]).toMatchObject({ p_error: 'bad_params', p_retry: false });
+    expect(t.saved[0]).toMatchObject({ p_result: 'stuck', p_error: 'bad_params' });
   });
 });

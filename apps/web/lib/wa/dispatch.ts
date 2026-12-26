@@ -6,7 +6,13 @@ import { networkFailure, SEND_TIMEOUT_MS, type SendResult, type WaSender } from 
 const BATCH = 10;
 
 const claimed = z.array(
-  z.object({ id: z.string(), to: z.string(), template: z.string(), params: z.unknown() }),
+  z.object({
+    id: z.string(),
+    attempt: z.number(),
+    to: z.string(),
+    template: z.string(),
+    params: z.unknown(),
+  }),
 );
 
 export interface DispatchDeps {
@@ -18,8 +24,8 @@ export interface DispatchDeps {
 }
 
 /**
- * Sends the alerts that are due. The database hands each one out once, re-checks access and says
- * when a failed one is due again. Logs outcome codes only, never numbers or text. Returns how
+ * Sends the alerts that are due. The database keeps the sending hours and the order, drops what
+ * has been dealt with, and tries each alert until it is delivered: no alert is missed. Logs outcome codes only, never numbers or text. Returns how
  * many were sent.
  */
 export async function dispatchAlerts({
@@ -57,6 +63,7 @@ async function sendOne(
         alert.to,
         message.template,
         message.values,
+        alert.id,
         AbortSignal.timeout(SEND_TIMEOUT_MS),
       );
     } catch (error) {
@@ -66,10 +73,10 @@ async function sendOne(
   const saved = await db.rpc('wa_alert_result', {
     p_key: key,
     p_id: alert.id,
+    p_attempt: alert.attempt,
+    p_result: result.ok ? 'sent' : result.unsure ? 'unclear' : result.retry ? 'retry' : 'stuck',
     p_wa_message_id: result.id ?? '',
-    p_sent: result.ok,
     p_error: result.error ?? '',
-    p_retry: result.retry ?? false,
   });
   if (saved.error)
     console.error(JSON.stringify({ msg: 'wa.alert_result_failed', code: saved.error.code }));

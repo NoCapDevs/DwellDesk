@@ -1,7 +1,7 @@
 import { after } from 'next/server';
 import type { WaDb } from '@/lib/wa/db';
 import { parseInbound, parseStatuses } from '@/lib/wa/payload';
-import { WaConfigError, waSenderFromEnv } from '@/lib/wa/send';
+import { canRetry, WaConfigError, waSenderFromEnv } from '@/lib/wa/send';
 import { isValidSignature } from '@/lib/wa/signature';
 import { doWork } from '@/lib/wa/work';
 import { createAnonClient } from '@/lib/supabase/anon';
@@ -78,8 +78,10 @@ export async function POST(request: Request): Promise<Response> {
       const { error } = await db.rpc('wa_status', {
         p_key: key,
         p_wa_message_id: st.id,
+        p_ref: st.ref,
         p_status: st.status,
         p_error: st.error,
+        p_retry: canRetry(Number(st.error)),
       });
       if (error) console.error(JSON.stringify({ msg: 'wa.status_failed', code: error.code }));
       if (st.status === 'failed')

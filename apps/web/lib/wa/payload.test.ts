@@ -40,16 +40,18 @@ describe('parseInbound', () => {
       ),
     ).toEqual([{ id: 'w4', from: '919800000001', kind: 'button', body: 'confirm:1' }]);
   });
-  it('reads delivery statuses, without the "sent" we already know', () => {
+  it('reads delivery statuses, with our own id when Meta returns it', () => {
     const statuses = [
-      { id: 'a', status: 'sent' },
+      { id: 'a', status: 'sent', biz_opaque_callback_data: 'ours' },
+      { id: 'a', status: 'deleted' },
       { id: 'a', status: 'delivered' },
       { id: 'b', status: 'failed', errors: [{ code: 131049, title: 'x' }] },
       { status: 'read' },
     ];
     expect(parseStatuses({ entry: [{ changes: [{ value: { statuses } }] }] })).toEqual([
-      { id: 'a', status: 'delivered', error: '' },
-      { id: 'b', status: 'failed', error: '131049' },
+      { id: 'a', ref: 'ours', status: 'sent', error: '' },
+      { id: 'a', ref: '', status: 'delivered', error: '' },
+      { id: 'b', ref: '', status: 'failed', error: '131049' },
     ]);
   });
   it('skips statuses, malformed messages and junk without losing the rest', () => {

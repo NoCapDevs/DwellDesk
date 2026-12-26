@@ -85,7 +85,7 @@ node scripts/wa-templates.mjs https://dwell-desk.vercel.app
 
 Then set `$env:WA_BUSINESS_ACCOUNT_ID` and `$env:WA_ACCESS_TOKEN` in that window and run the same
 command with `--submit`. Status shows in **WhatsApp Manager › Message templates**. Until a template
-is approved its alerts are recorded as failed (Meta error 132001) and nothing else is affected.
+is approved its alerts (Meta error 132001) show on the person's home page and are tried again daily.
 
 ## 6. Switch WhatsApp on for a PG (the team, SQL editor)
 
@@ -100,8 +100,9 @@ chooses one warden there. That warden then connects from their own WhatsApp page
 
 ## 7. Is it working?
 
-Every message is a row in `wa_messages`: `queued` → `sent` → `delivered` → `read`, or `failed` with
-Meta's error code. In the SQL editor:
+Every message is a row in `wa_messages`: `queued` → `sent` → `delivered` → `read`. An alert that fails
+goes back to `queued` with Meta's error code; `unclear` means Meta didn't answer, `skipped` that it
+was dealt with first. Alerts go out from 9 am to 8 pm India time. In the SQL editor:
 
 ```sql
 select created_at, kind, template, send_status, error
@@ -118,3 +119,7 @@ from public.wa_messages where work_status in ('waiting', 'working', 'failed') or
 -- What the web app answered: 202 is right, 403 a wrong key, 500 a missing setting.
 select created, status_code, error_msg from net._http_response order by created desc limit 10;
 ```
+
+**Check once with the test number:** that Meta returns our own message id. Send yourself an alert,
+then look at the webhook body in Meta's app dashboard: the status should contain
+`biz_opaque_callback_data`. If it doesn't, alerts still work, but an unclear one may arrive twice.

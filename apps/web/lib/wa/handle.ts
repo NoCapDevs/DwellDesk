@@ -58,7 +58,7 @@ export async function handleMessage(m: QueuedMessage, deps: HandleDeps): Promise
 
   let sent: SendResult;
   try {
-    sent = await sender.send(m.from, text, AbortSignal.timeout(SEND_TIMEOUT_MS));
+    sent = await sender.send(m.from, text, r.id, AbortSignal.timeout(SEND_TIMEOUT_MS));
   } catch (error) {
     sent = networkFailure(error);
   }

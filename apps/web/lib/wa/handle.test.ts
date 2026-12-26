@@ -44,6 +44,7 @@ describe('handleMessage', () => {
     expect(t.send).toHaveBeenCalledWith(
       '919800000001',
       expect.stringContaining('Linked to DwellDesk for Sunrise'),
+      'r1',
       expect.anything(),
     );
     expect(t.calls.map((c) => c.fn)).toEqual(['wa_reserve_reply', 'wa_reply_result']);
@@ -91,6 +92,7 @@ describe('handleMessage', () => {
     expect(one.send).toHaveBeenCalledWith(
       expect.anything(),
       expect.stringContaining('Alerts are off'),
+      'r1',
       expect.anything(),
     );
     const two = setup();

@@ -1,6 +1,6 @@
 # WhatsApp assistant, task 3: the sender
 
-**Status: revised 26 Dec 2026, waiting for the owner's approval. No code written.**
+**Status: approved and built, 26 Dec 2026** (`supabase/migrations/20261226000004_whatsapp_sender.sql`).
 Owner's rule: **no alert may be missed.** Where the choice is a missed alert or a repeated one, it
 repeats.
 Plan: [`docs/specs/dwelldesk-whatsapp-assistant.md`](../dwelldesk-whatsapp-assistant.md), task 3,
@@ -105,6 +105,18 @@ It is recorded as `skipped`, not as a failure.
 - Unit: our id is on templates and replies; an unclear alert is reported as unclear.
 - End to end: an alert that fails shows on the owner's home page, and goes when the payment is
   confirmed.
+
+## Settled while building
+
+- STOP, an unlinked warden's phone and a paused PG **hold** alerts instead of dropping them. They go
+  out later if the thing still waits. An owner who unlinks ends theirs, because they give up their
+  place; they see everything on the web.
+- If someone changes phone, waiting alerts go to the new one.
+- A complaint that goes back to open is alerted again.
+- If the app stops while sending, the alert is sent again after 5 minutes.
+- An alert that was never even tried shows on the web after 14 hours, longer than a night, in case
+  the scheduler itself isn't working.
+- No amounts are shown on the home page card for anyone; the linked page has them for owners.
 
 ## Not in task 3
 

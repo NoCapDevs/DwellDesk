@@ -1,10 +1,10 @@
 # Tasks: WhatsApp task 3
 
-- [ ] Owner approves the revised spec
-- [ ] pgTAP tests for the rules in the spec
-- [ ] Migration: hours, order, stale check, retries until delivered or dealt with
-- [ ] The 5-minute check for missing alerts
-- [ ] Our id on every message; delivery updates settle unclear ones
-- [ ] Home page: alerts that didn't reach WhatsApp, for owners and wardens
-- [ ] Unit tests, full checks and e2e
-- [ ] Setup guide (confirm the returned id with the test number), build status
+- [x] Owner approves the revised spec
+- [x] pgTAP tests for the rules in the spec
+- [x] Migration: hours, order, stale check, retries until delivered or dealt with
+- [x] The 5-minute check for missing alerts
+- [x] Our id on every message; delivery updates settle unclear ones
+- [x] Home page: alerts that didn't reach WhatsApp, for owners and wardens
+- [x] Unit tests, full checks and e2e
+- [x] Setup guide (confirm the returned id with the test number), build status

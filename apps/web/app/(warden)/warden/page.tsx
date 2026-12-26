@@ -7,6 +7,8 @@ import { businessToday, loadBoard } from '@/lib/bed-board';
 import { requireWarden } from '@/lib/session';
 import { loadResidentsWeek } from '@/lib/residents-week';
 import { ResidentsWeekCard } from '@/components/ResidentsWeekCard';
+import { loadUndeliveredAlerts } from '@/lib/wa/undelivered';
+import { UndeliveredAlerts } from '@/components/UndeliveredAlerts';
 import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: 'Today' };
@@ -95,7 +97,10 @@ export default async function WardenHome() {
     });
   }
 
-  const residentsWeek = await loadResidentsWeek(supabase, ctx.current.id);
+  const [residentsWeek, undelivered] = await Promise.all([
+    loadResidentsWeek(supabase, ctx.current.id),
+    loadUndeliveredAlerts(supabase, ctx.current.id, 'warden'),
+  ]);
   return (
     <div className="space-y-4">
       <div>
@@ -104,6 +109,7 @@ export default async function WardenHome() {
           {ctx.current.name} · {counts.occupied} of {beds.length} beds filled
         </p>
       </div>
+      <UndeliveredAlerts alerts={undelivered} />
       {residentsWeek && !residentsWeek.locked && (
         <ResidentsWeekCard
           week={residentsWeek}

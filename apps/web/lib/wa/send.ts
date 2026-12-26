@@ -19,11 +19,13 @@ export interface SendResult {
  */
 export interface WaSender {
   readonly name: 'graph' | 'log';
-  send(to: string, text: string, signal?: AbortSignal): Promise<SendResult>;
+  /** `ref` is our own message id: Meta returns it with its delivery updates. */
+  send(to: string, text: string, ref: string, signal?: AbortSignal): Promise<SendResult>;
   sendTemplate(
     to: string,
     template: TemplateName,
     values: readonly string[],
+    ref: string,
     signal?: AbortSignal,
   ): Promise<SendResult>;
 }
@@ -53,6 +55,7 @@ const logSender: WaSender = {
 
 /** Meta's codes for "slow down" and "temporarily unavailable". */
 const RETRY_CODES = new Set([1, 2, 4, 80007, 130429, 131000, 131016, 131056, 133004]);
+export const canRetry = (code: number): boolean => RETRY_CODES.has(code);
 
 /** Network errors that happen before anything is sent. */
 const NOT_SENT = new Set([
@@ -78,7 +81,7 @@ export function networkFailure(error: unknown): SendResult {
 }
 
 function graphSender(phoneNumberId: string, token: string, version: string): WaSender {
-  async function post(message: object, signal?: AbortSignal): Promise<SendResult> {
+  async function post(message: object, ref: string, signal?: AbortSignal): Promise<SendResult> {
     let res: Response;
     try {
       res = await fetch(`https://graph.facebook.com/${version}/${phoneNumberId}/messages`, {
@@ -87,6 +90,7 @@ function graphSender(phoneNumberId: string, token: string, version: string): WaS
         body: JSON.stringify({
           messaging_product: 'whatsapp',
           recipient_type: 'individual',
+          biz_opaque_callback_data: ref,
           ...message,
         }),
         ...(signal ? { signal } : {}),
@@ -104,15 +108,18 @@ function graphSender(phoneNumberId: string, token: string, version: string): WaS
       ok: false,
       id: null,
       error: String(code ?? res.status),
-      retry:
-        res.status >= 500 || res.status === 429 || (code !== undefined && RETRY_CODES.has(code)),
+      retry: res.status >= 500 || res.status === 429 || (code !== undefined && canRetry(code)),
     };
   }
   return {
     name: 'graph',
-    send: (to, text, signal) =>
-      post({ to, type: 'text', text: { preview_url: false, body: text.slice(0, 4096) } }, signal),
-    sendTemplate: (to, template, values, signal) =>
+    send: (to, text, ref, signal) =>
+      post(
+        { to, type: 'text', text: { preview_url: false, body: text.slice(0, 4096) } },
+        ref,
+        signal,
+      ),
+    sendTemplate: (to, template, values, ref, signal) =>
       post(
         {
           to,
@@ -125,6 +132,7 @@ function graphSender(phoneNumberId: string, token: string, version: string): WaS
             ],
           },
         },
+        ref,
         signal,
       ),
   };
