@@ -1,3 +1,4 @@
+import type { Reply } from '@dwelldesk/assistant';
 import { renderTemplate, TEMPLATE_LANGUAGE, type TemplateName } from './templates';
 
 export interface SendResult {
@@ -20,7 +21,7 @@ export interface SendResult {
 export interface WaSender {
   readonly name: 'graph' | 'log';
   /** `ref` is our own message id: Meta returns it with its delivery updates. */
-  send(to: string, text: string, ref: string, signal?: AbortSignal): Promise<SendResult>;
+  send(to: string, reply: Reply, ref: string, signal?: AbortSignal): Promise<SendResult>;
   sendTemplate(
     to: string,
     template: TemplateName,
@@ -43,8 +44,11 @@ export type WaEnv = {
 /** Never prints the number. Local and preview only. */
 const logSender: WaSender = {
   name: 'log',
-  send(_to, text) {
-    console.info(`[wa] reply (log mode): ${text}`);
+  send(_to, reply) {
+    const tap = reply.buttons ?? reply.list?.rows ?? [];
+    console.info(
+      `[wa] reply (log mode): ${[reply.text, ...tap.map((b) => `[${b.title}]`)].join('\n')}`,
+    );
     return Promise.resolve({ ok: true, id: null });
   },
   sendTemplate(_to, template, values) {
@@ -80,6 +84,29 @@ export function networkFailure(error: unknown): SendResult {
     : { ok: false, id: null, error: 'unsure', retry: false, unsure: true };
 }
 
+/** A reply as Meta wants it: text, up to 3 buttons, or a list behind one button. */
+function content({ text, buttons, list }: Reply): object {
+  if (buttons)
+    return {
+      type: 'interactive',
+      interactive: {
+        type: 'button',
+        body: { text },
+        action: { buttons: buttons.map((reply) => ({ type: 'reply', reply })) },
+      },
+    };
+  if (list)
+    return {
+      type: 'interactive',
+      interactive: {
+        type: 'list',
+        body: { text },
+        action: { button: list.button, sections: [{ rows: list.rows }] },
+      },
+    };
+  return { type: 'text', text: { preview_url: false, body: text.slice(0, 4096) } };
+}
+
 function graphSender(phoneNumberId: string, token: string, version: string): WaSender {
   async function post(message: object, ref: string, signal?: AbortSignal): Promise<SendResult> {
     let res: Response;
@@ -113,12 +140,7 @@ function graphSender(phoneNumberId: string, token: string, version: string): WaS
   }
   return {
     name: 'graph',
-    send: (to, text, ref, signal) =>
-      post(
-        { to, type: 'text', text: { preview_url: false, body: text.slice(0, 4096) } },
-        ref,
-        signal,
-      ),
+    send: (to, reply, ref, signal) => post({ to, ...content(reply) }, ref, signal),
     sendTemplate: (to, template, values, ref, signal) =>
       post(
         {

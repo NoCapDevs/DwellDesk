@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { matchButton, matchText, menuButton, needsPeople, NOBODY, residentButton } from './match';
+import { matchButton, matchText, needsPeople, NOBODY } from './match';
+import { menuButton, pgButton, residentButton, roomButton } from './menu';
 import type { Match, PgPeople, Role } from './match';
 import { MENU_ITEMS, WORDS } from './words';
 
@@ -39,6 +40,7 @@ const read = (text: string, role: Role = 'owner', pg = PG): string => {
   const u = matchText(text, role, pg);
   if (u.kind === 'none') return 'none';
   if (u.kind === 'match') return label(u.match);
+  if (u.kind !== 'choice') return u.kind;
   return u.options.map(label).join(' | ') + (u.options.length === 1 ? ' ?' : '');
 };
 const table = (rows: [string, string][]) =>
@@ -260,28 +262,40 @@ describe('buttons', () => {
     return u.kind === 'match' ? label(u.match) : u.kind;
   };
   it('runs what the button says', () => {
-    expect(MENU_ITEMS.map((i) => tap(menuButton(i)))).toEqual([
+    expect(MENU_ITEMS.map((i) => tap(menuButton(i, 'x')))).toEqual([
       'today',
       'rent_due',
       'empty_beds',
-      'none', // needs a name first
+      'ask_who', // needs a name first
       'complaints',
       'cash_with_warden',
       'record ? -',
       'approvals',
       'fixed -',
     ]);
-    expect(tap(residentButton('k'))).toBe('find k');
-    expect(tap(menuButton('approvals'), 'warden')).toBe('!approvals');
+    expect(tap(residentButton('k', 'x'))).toBe('find k');
+    expect(PG.rooms.map((r) => tap(roomButton(r, 'x')))).toEqual(PG.rooms.map((r) => `find ${r}`));
+    expect(tap(menuButton('change_pg', 'x'))).toBe('change_pg');
+    expect(matchButton('pgs:3', 'owner', PG)).toEqual({ kind: 'change_pg', page: 3 });
+    expect(tap(pgButton('x'))).toBe('changed');
+    expect(tap(menuButton('approvals', 'x'), 'warden')).toBe('!approvals');
   });
   it('ignores anything else, and people who are not at this PG', () => {
-    expect([tap('menu:nope'), tap('approve:1'), tap(''), tap(residentButton('gone'))]).toEqual([
-      'none',
-      'none',
-      'none',
-      'none',
-    ]);
+    for (const id of ['menu:nope@x', 'menu:today', 'approve:1@x', '', 'pgs:0', 'pgs:x', 'pg:'])
+      expect(tap(id), id).toBe('none');
+    expect(tap(residentButton('gone', 'x'))).toBe('gone');
+    expect(tap(roomButton('000', 'x'))).toBe('gone');
   });
+});
+
+it('menu and change pg, only as the whole message', () => {
+  const kind = (s: string) => matchText(s, 'owner', PG).kind;
+  expect(['Menu', ' help!', 'menu.'].map(kind)).toEqual(['menu', 'menu', 'menu']);
+  expect(['Change PG', 'pg badlo'].map(kind)).toEqual(['change_pg', 'change_pg']);
+  expect(['help rahul', 'change pg to powai', 'rahul ka pg badlo'].map(kind)).toEqual([
+    ...['none', 'none', 'none'],
+  ]);
+  expect(needsPeople('change pg')).toBe(false);
 });
 
 describe('needsPeople', () => {

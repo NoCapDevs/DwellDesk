@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { WaDb } from './db';
 import type { HandleDeps, QueuedMessage } from './handle';
+import type { InboundResult } from './replies';
 import { answerFor } from './understand';
 
 const known = {
@@ -9,10 +10,11 @@ const known = {
   role: 'owner',
   identity_id: 'i',
   property_id: 'p',
+  pgs: 1,
 } as const;
 const msg = (body: string | null, over: Partial<QueuedMessage> = {}) => ({
   ...{ id: 'm1', attempt: 1, from: '919800000001', kind: 'text' as const, body, ...over },
-  outcome: known,
+  outcome: known as InboundResult,
 });
 const people = {
   people: [
@@ -30,9 +32,14 @@ const stay = {
   ...{ joining_on: null, leaving_on: null, due: null, oldest_due: null, complaints: 0 },
 };
 
+const pgs = [
+  { id: 'p', name: 'Sunrise', area: null, city: 'Mumbai' },
+  { id: 'q', name: 'Powai', area: 'Powai', city: 'Mumbai' },
+];
+
 function setup(answer: unknown, error: unknown = null) {
   const rpc = vi.fn((fn: string, _args: Record<string, unknown>) =>
-    Promise.resolve(fn === 'wa_people' ? { data: people, error } : { data: answer, error }),
+    Promise.resolve({ data: fn === 'wa_people' ? people : fn === 'wa_pgs' ? pgs : answer, error }),
   );
   const deps = { db: { rpc } as unknown as WaDb, key: 'k', site: 'https://x.test' } as HandleDeps;
   return { rpc, deps, asked: () => rpc.mock.calls.map((c) => c[0]) };
@@ -43,17 +50,17 @@ describe('answerFor', () => {
     const t = setup(rentDue);
     const r = await answerFor(msg('Baaki??'), t.deps);
     expect(r.matched).toBe('rent_due');
-    expect(r.text).toContain('₹9,500 from 1 resident');
+    expect(r.reply.text).toContain('₹9,500 from 1 resident');
     expect(t.rpc).toHaveBeenCalledExactlyOnceWith('wa_answer', {
       ...{ p_key: 'k', p_message_id: 'm1', p_item: 'rent_due', p_tenancy_id: null, p_room: null },
     });
   });
   it('fetches names only when they are needed', async () => {
     const t = setup({ ...head, data: { rows: [stay] } });
-    expect((await answerFor(msg('verma'), t.deps)).text).toContain('Rahul, room 204, bed B');
+    expect((await answerFor(msg('verma'), t.deps)).reply.text).toContain('Rahul, room 204, bed B');
     expect(t.asked()).toEqual(['wa_people', 'wa_answer']);
     const b = setup({ ...head, data: { rows: [stay] } });
-    expect((await answerFor(msg('resident:b', { kind: 'button' }), b.deps)).matched).toBe(
+    expect((await answerFor(msg('resident:b@p', { kind: 'button' }), b.deps)).matched).toBe(
       'find_resident',
     );
     expect(b.rpc).toHaveBeenLastCalledWith(
@@ -64,18 +71,20 @@ describe('answerFor', () => {
   it('someone changing rooms: where they are now', async () => {
     const next = { ...stay, room: '311', bed: 'A', status: 'joining', joining_on: '2027-01-01' };
     const t = setup({ ...head, data: { rows: [next, stay] } });
-    expect((await answerFor(msg('rahul 204'), t.deps)).text).toContain('room 204, bed B');
+    expect((await answerFor(msg('rahul 204'), t.deps)).reply.text).toContain('room 204, bed B');
   });
   it('asks which one, or helps, without any figures', async () => {
     const t = setup(null);
     expect(await answerFor(msg('rahul'), t.deps)).toMatchObject({ matched: 'choice' });
     expect(await answerFor(msg('rahul will pay today'), t.deps)).toMatchObject({ matched: '' });
-    expect((await answerFor(msg(null, { kind: 'other' }), t.deps)).text).toContain('You can type');
+    expect((await answerFor(msg(null, { kind: 'other' }), t.deps)).reply.text).toContain(
+      'I didn’t get that',
+    );
     expect(t.asked()).not.toContain('wa_answer');
   });
   it('they lost their place meanwhile: no figures', async () => {
     const r = await answerFor(msg('rent due'), setup(null).deps);
-    expect(r.text).toContain('paused for Sunrise');
+    expect(r.reply.text).toContain('paused for Sunrise');
   });
   it('a missing or wrong figure is an error, never a zero', async () => {
     const bad = [
@@ -92,6 +101,54 @@ describe('answerFor', () => {
   });
   it('a total sent for a warden by mistake is dropped', async () => {
     const t = setup({ ...rentDue, role: 'warden' });
-    expect((await answerFor(msg('rent due'), t.deps)).text).not.toContain('from 1 resident');
+    expect((await answerFor(msg('rent due'), t.deps)).reply.text).not.toContain('from 1 resident');
+  });
+  it('connecting: the menu, or which PG with several', async () => {
+    const linked = {
+      result: 'linked',
+      pg_name: 'Sunrise',
+      role: 'owner',
+      property_id: 'p',
+    } as const;
+    const one = await answerFor(
+      { ...msg('LINK 1'), outcome: { ...linked, pgs: 1 } },
+      setup(null).deps,
+    );
+    expect(one.reply.text).toContain('for Sunrise');
+    expect(one.reply.list?.button).toBe('Menu');
+    const two = await answerFor(
+      { ...msg('LINK 1'), outcome: { ...linked, pgs: 2 } },
+      setup(null).deps,
+    );
+    expect(two.reply.text).toMatch(/^Linked to DwellDesk\. .*\nWhich PG\?$/);
+    expect(two.reply.list?.rows.map((r) => r.id)).toEqual(['pg:p', 'pg:q']);
+  });
+  it('no PG chosen yet: asks, and reads nothing else, but STOP works', async () => {
+    const choose = { outcome: { result: 'choose' } as const };
+    const t = setup(rentDue);
+    const r = await answerFor({ ...msg('rent due'), ...choose }, t.deps);
+    expect(r).toMatchObject({ matched: 'change_pg', reply: { list: { button: 'Choose PG' } } });
+    expect(t.asked()).toEqual(['wa_pgs']);
+    const stop = await answerFor({ ...msg('STOP'), ...choose }, t.deps);
+    expect(stop).toMatchObject({
+      matched: 'stop',
+      reply: { text: expect.stringContaining('off') as string },
+    });
+  });
+  it('changing PG', async () => {
+    const several = { outcome: { ...known, pgs: 2 } };
+    const list = await answerFor({ ...msg('change pg'), ...several }, setup(null).deps);
+    expect(list.reply).toMatchObject({
+      text: 'Now: *Sunrise*\nWhich PG?',
+      list: { button: 'Choose PG' },
+    });
+    const done = await answerFor(
+      { ...msg('pg:p', { kind: 'button' }), ...several },
+      setup(null).deps,
+    );
+    expect(done).toMatchObject({
+      matched: 'change_pg',
+      reply: { text: 'You’re now on *Sunrise*' },
+    });
   });
 });

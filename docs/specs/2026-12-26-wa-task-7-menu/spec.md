@@ -1,6 +1,6 @@
 # WhatsApp assistant, task 7: menu, buttons and Change PG
 
-**Status: waiting for the owner's approval. No code written.**
+**Status: approved and built 26 Dec 2026. Not yet looked at on real phones.**
 Plan: [`docs/specs/dwelldesk-whatsapp-assistant.md`](../dwelldesk-whatsapp-assistant.md), task 7.
 
 ## Goal
@@ -8,7 +8,7 @@ Plan: [`docs/specs/dwelldesk-whatsapp-assistant.md`](../dwelldesk-whatsapp-assis
 People can tap instead of typing, and someone with several PGs can switch between them.
 **Done when** an owner with 2 PGs always sees the right PG's name.
 
-## Three decisions to approve
+## Three decisions
 
 **1. The menu is one tap away on every reply.** Each reply has a **Menu** button that opens the list
 straight away. The other way, a Menu button that sends a second message with the list, costs an extra
@@ -48,7 +48,7 @@ aren't in it, following our rule "hide, don't lock". Typing them still gives the
 | Four to ten fit | A list |
 | More than ten fit | The first ten, and "or type the full name" |
 | A name one letter off | "Did you mean this?" with one button |
-| Not understood, or a voice note | "I didn't get that. Pick one:" and the menu |
+| Not understood, or a voice note | "I didn't get that. Pick one from the menu, or type a name or room", with the menu |
 
 A button allows 20 characters and a list line 24, so long names are shortened. The room is never cut
 off. If two would look the same, a list is used, with the full details under each line.
@@ -62,6 +62,7 @@ Typing still works everywhere.
 - **Later:** the choice is remembered until they change it, from the menu or by typing `change pg` or
   `pg badlo`.
 - **After choosing:** "You're now on *Powai PG*", with the menu.
+- **STOP and START** work even before a PG is chosen.
 - **With one PG** there is no question and no Change PG item.
 - Only PGs where they are the owner or the chosen warden, and where WhatsApp is on, are listed.
 - Each line shows the PG's name, with its full name, area and city underneath. With more than 10 PGs,
@@ -77,7 +78,7 @@ Typing still works everywhere.
 - **Every button carries its PG's id.** The database checks that the sender still has their place there.
   If not, no figures are sent: "This button no longer works", or the usual reply for unknown numbers if
   they have no PG left.
-- A button carries ids only, never a name, phone number or amount. A made-up id gives nothing, because
+- A button carries ids and room numbers only, never a name, phone number or amount. A made-up id gives nothing, because
   access is checked every time.
 - WhatsApp itself can deliver two quick messages in the wrong order. We can't prevent that, and it is why
   every reply starts with the PG's name.

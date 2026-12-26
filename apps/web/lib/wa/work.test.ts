@@ -9,7 +9,7 @@ const item = (id: string, from: string) => ({
   from,
   kind: 'link',
   body: null,
-  outcome: { result: 'linked', pg_name: 'Sunrise', role: 'owner' },
+  outcome: { result: 'linked', pg_name: 'Sunrise', role: 'owner', property_id: 'p', pgs: 1 },
 });
 
 function setup(batches: unknown[][], failFor?: string) {

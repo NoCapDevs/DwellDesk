@@ -13,6 +13,10 @@ const VERIFY_TOKEN = process.env.WA_VERIFY_TOKEN ?? 'local-dev-wa-verify-token';
 const WEBHOOK_KEY = 'local-dev-wa-webhook-key-0123456789abcdef';
 const WORK_KEY = 'local-dev-wa-work-key-0123456789abcdef';
 
+/** The seed owner's two PGs. */
+const KORAMANGALA = '44444444-4444-7444-8444-444444444441';
+const HSR = '44444444-4444-7444-8444-444444444442';
+
 /** Runs SQL on the local test database, for what only Meta could cause. */
 const localSql = (sql: string) =>
   execFileSync('docker', ['exec', 'supabase_db_dwelldesk', 'psql', '-U', 'postgres', '-Atc', sql])
@@ -37,7 +41,7 @@ async function waMessage(
   page: Page,
   from: string,
   text: string,
-  opts: { id?: string; secret?: string } = {},
+  opts: { id?: string; secret?: string; tap?: boolean } = {},
 ) {
   const body = JSON.stringify({
     object: 'whatsapp_business_account',
@@ -53,8 +57,12 @@ async function waMessage(
                   id: opts.id ?? `wamid.e2e${digits(12)}`,
                   from,
                   timestamp: String(Math.floor(Date.now() / 1000)),
-                  type: 'text',
-                  text: { body: text },
+                  ...(opts.tap
+                    ? {
+                        type: 'interactive',
+                        interactive: { type: 'list_reply', list_reply: { id: text, title: 'x' } },
+                      }
+                    : { type: 'text', text: { body: text } }),
                 },
               ],
             },
@@ -74,10 +82,10 @@ async function waMessage(
   });
 }
 
-/** Sends `text` and returns the reply. */
-async function askWa(page: Page, from: string, text: string): Promise<string> {
+/** Sends `text`, or taps the button with that id, and returns the reply. */
+async function askWa(page: Page, from: string, text: string, tap = false): Promise<string> {
   const id = `wamid.e2e${digits(12)}`;
-  expect((await waMessage(page, from, text, { id })).status()).toBe(200);
+  expect((await waMessage(page, from, text, { id, tap })).status()).toBe(200);
   const reply = () =>
     localSql(`select r.body from wa_messages r join wa_messages m on m.id = r.reply_to
       where m.wa_message_id = '${id}'`);
@@ -338,10 +346,114 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   // The owner stops it for the warden, then disconnects their own phone.
   await stop.click();
   await expect(slot.getByRole('button', { name: 'Choose this warden' })).toBeVisible();
+  // An old button does nothing for a warden who was removed.
+  const oldTap = `wamid.e2e${digits(12)}`;
+  await waMessage(warden, wardenNumber, `menu:rent_due@${KORAMANGALA}`, { id: oldTap, tap: true });
+  await expect
+    .poll(() =>
+      localSql(`select work_status, outcome ->> 'result', body is null, matched_as is null
+        from wa_messages where wa_message_id = '${oldTap}'`),
+    )
+    .toBe('done|unknown|t|t');
   await mine.getByRole('button', { name: 'Unlink my number' }).click();
   await expect(mine.getByText('Not connected')).toBeVisible();
   await openWhatsApp(warden, '/warden');
   await expect(wardenMine.getByText(/The owner hasn’t chosen you/)).toBeVisible();
   await startUnlinked(warden);
   await noHorizontalScroll(owner);
+});
+
+test('an owner with two PGs always sees the right one', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const owner = await newPhone(browser, 'owner');
+  const number = `9196${digits(8)}`;
+  const PGS = [
+    { id: KORAMANGALA, name: 'Sunrise Koramangala' },
+    { id: HSR, name: 'Sunrise HSR' },
+  ] as const;
+  const type = (text: string) => askWa(owner, number, text);
+  const tap = (id: string) => askWa(owner, number, id, true);
+  const showOnWeb = async (name: string) => {
+    await owner.goto('/owner');
+    await owner.getByRole('button', { name: 'Menu' }).click();
+    const pg = owner.getByRole('dialog').getByRole('button', { name: new RegExp(name) });
+    if ((await pg.getAttribute('aria-current')) !== 'true') {
+      await pg.click();
+      await expect(owner.getByRole('dialog')).toHaveCount(0);
+    }
+    await owner.goto('/owner/rent');
+    await expect(
+      owner.getByRole('banner').getByRole('paragraph').filter({ hasText: name }),
+    ).toBeVisible();
+  };
+  // Two residents called Rahul, put back at the end.
+  const rahuls = localSql(`select string_agg(t.id || '=' || t.full_name, ';') from (
+    select n.id, n.full_name from bed_status b join tenancies y on y.id = b.tenancy_id
+    join tenants n on n.id = y.tenant_id where b.property_id = '${KORAMANGALA}' order by n.id limit 2) t`)
+    .split(';')
+    .map((x) => x.split('=') as [string, string]);
+  expect(rahuls).toHaveLength(2);
+
+  try {
+    localSql(`insert into property_settings (property_id, org_id, whatsapp_assistant)
+      select id, org_id, true from properties where id = '${HSR}'
+      on conflict (property_id) do update set whatsapp_assistant = true`);
+    rahuls.forEach(([id], i) =>
+      localSql(
+        `update tenants set full_name = 'Rahul ${['Verma', 'Mehta'][i]}' where id = '${id}'`,
+      ),
+    );
+    await showOnWeb(PGS[0].name);
+    await openWhatsApp(owner, '/owner');
+    await startUnlinked(owner);
+
+    // Nothing is answered until they choose.
+    expect(await type(await connect(owner))).toMatch(/^Linked to DwellDesk\..*\nWhich PG\?$/);
+    expect(await type('rent due')).toContain('Which PG?');
+
+    for (const pg of [...PGS, PGS[0]]) {
+      expect(await tap(`pg:${pg.id}`)).toBe(`You’re now on *${pg.name}*`);
+      await showOnWeb(pg.name);
+      const [today, rentDue] = [await type('today'), await tap(`menu:rent_due@${pg.id}`)];
+      expect(today).toMatch(new RegExp(`^\\*${pg.name}\\* · Today`));
+      expect(today).toContain(
+        `Collected this month: ${await figure(owner, 'Collected this month')}`,
+      );
+      expect(rentDue).toMatch(new RegExp(`^\\*${pg.name}\\* · Rent due`));
+      const due = await figure(owner, 'Still due');
+      if (due === '₹0') expect(rentDue).toContain('No rent is due');
+      else expect(rupees(rentDue)[0]).toBe(due);
+      await owner.goto('/owner/beds');
+      const filled = await figure(owner, 'Occupied');
+      expect(today).toContain(`Beds: ${filled} of `);
+    }
+
+    // An old button answers for its own PG, and typing then follows it.
+    expect(await tap(`menu:today@${HSR}`)).toMatch(/^\*Sunrise HSR\* · Today/);
+    expect(await type('today')).toMatch(/^\*Sunrise HSR\* · Today/);
+    expect(await type('change pg')).toBe('Now: *Sunrise HSR*\nWhich PG?');
+    expect(await tap(`pg:${crypto.randomUUID()}`)).toContain('no longer works');
+
+    // Two Rahuls: a choice, and each button shows that one.
+    await tap(`pg:${KORAMANGALA}`);
+    expect(await type('rahul')).toBe('*Sunrise Koramangala*\nWhich one?');
+    for (const [tenant] of rahuls) {
+      const [tenancy, room] = localSql(`select b.tenancy_id, r.name from bed_status b
+        join rooms r on r.id = b.room_id join tenancies y on y.id = b.tenancy_id
+        where y.tenant_id = '${tenant}'`).split('|');
+      expect(await tap(`resident:${tenancy}@${KORAMANGALA}`)).toContain(`Rahul, room ${room},`);
+    }
+    // Nobody from the other PG.
+    await tap(`pg:${HSR}`);
+    expect(await type('rahul')).toContain('I didn’t get that');
+  } finally {
+    localSql(
+      `update property_settings set whatsapp_assistant = false where property_id = '${HSR}'`,
+    );
+    for (const [id, name] of rahuls)
+      localSql(`update tenants set full_name = '${name.replaceAll("'", "''")}' where id = '${id}'`);
+    await showOnWeb(PGS[0].name);
+    await openWhatsApp(owner, '/owner');
+    await startUnlinked(owner);
+  }
 });

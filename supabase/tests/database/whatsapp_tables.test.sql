@@ -95,7 +95,7 @@ select pg_temp.as_user('c2');
 select set_config('t.c2', public.start_wa_link(pg_temp.p('a1')) ->> 'code', true);
 set local role anon;
 select is(pg_temp.msg('919600000001', 't1', current_setting('t.c1')) ->> 'pg_name', 'A2', 'linked from the PG they were looking at');
-select is(pg_temp.msg('919600000001', 't2', 'hi') ->> 'pg_name', 'A2', 'and it is remembered');
+select is(pg_temp.msg('919600000001', 't2', 'hi') ->> 'result', 'choose', 'with several PGs they are asked which one (task 7)');
 select is(pg_temp.msg('919600000002', 't3', current_setting('t.c2')) ->> 'result', 'linked', 'the chosen warden links');
 select pg_temp.as_admin();
 select is((select count(*)::int from public.wa_pg_access where user_id = pg_temp.u('c1') and role = 'owner'), 2, 'one phone covers both PGs');

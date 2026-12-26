@@ -1,21 +1,25 @@
 import { z } from 'zod';
 import {
   answerText,
+  buttonNeedsPeople,
   matchButton,
   matchText,
   needsPeople,
   NOBODY,
+  pgListReply,
   planReply,
+  withMenu,
   type Answer,
+  type MenuContext,
   type PgPeople,
   type Plan,
+  type Reply,
+  type Understood,
 } from '@dwelldesk/assistant';
 import { localDate, paise } from '@dwelldesk/core';
 import { categoryLabel } from '@/lib/complaint-categories';
 import type { HandleDeps, QueuedMessage } from './handle';
-import { replyFor, type InboundResult } from './replies';
-
-type Known = Extract<InboundResult, { result: 'known' }>;
+import { alertsReply, alertsWord, linkedText, replyFor } from './replies';
 
 const pgPeople: z.ZodType<PgPeople> = z.object({
   people: z.array(z.object({ id: z.string(), name: z.string(), room: z.string().nullable() })),
@@ -120,8 +124,8 @@ const answers = {
 
 async function rpc(
   deps: HandleDeps,
-  fn: 'wa_people' | 'wa_answer',
-  args: Record<string, string | null>,
+  fn: 'wa_people' | 'wa_answer' | 'wa_pgs' | 'wa_set_alerts',
+  args: Record<string, string | boolean | null>,
 ): Promise<unknown> {
   const { data, error } = await deps.db.rpc(fn, { p_key: deps.key, ...args });
   if (error) throw new Error(`${fn}: ${error.code}`);
@@ -153,31 +157,90 @@ async function figures(
   return answer;
 }
 
+async function pgList(
+  m: QueuedMessage,
+  deps: HandleDeps,
+  page: number,
+  heading: string,
+): Promise<Reply> {
+  const pgs = z
+    .array(
+      z.object({ id: z.string(), name: z.string(), area: z.string().nullable(), city: z.string() }),
+    )
+    .parse(await rpc(deps, 'wa_pgs', { p_message_id: m.id }));
+  // They lost their place everywhere since the message arrived.
+  if (pgs.length === 0) return { text: replyFor({ result: 'unknown' }, deps.site) };
+  return pgListReply(pgs, page, heading);
+}
+
 /**
- * The reply to a linked person, and what to record in `matched_as`: a menu item, "choice", or empty
- * when not understood; never a name or an amount. Throws when the figures can't be read, so the
- * message is tried again instead of answered wrongly.
+ * The reply, and what to record in `matched_as`: a menu item, "choice" and so on, or empty when not
+ * understood; never a name or an amount. Throws when something can't be read, so the message is
+ * tried again instead of answered wrongly.
  */
 export async function answerFor(
-  m: QueuedMessage & { outcome: Known },
+  m: QueuedMessage,
   deps: HandleDeps,
-): Promise<{ text: string; matched: string }> {
-  const { role, pg_name: pg } = m.outcome;
+): Promise<{ reply: Reply; matched: string }> {
+  const { outcome } = m;
   const button = m.kind === 'button';
   const body = m.kind === 'other' ? '' : (m.body ?? '');
-  let people = NOBODY;
-  if (button ? body.startsWith('resident:') : needsPeople(body))
-    people = pgPeople.parse(await rpc(deps, 'wa_people', { p_message_id: m.id }));
+  const word =
+    m.kind === 'text' && (outcome.result === 'known' || outcome.result === 'choose')
+      ? alertsWord(body)
+      : null;
+  let alerts: string | null = null;
+  if (word) {
+    await rpc(deps, 'wa_set_alerts', { p_wa_id: m.from, p_on: word === 'start' });
+    alerts = alertsReply(word === 'start');
+  }
 
-  const u = (button ? matchButton : matchText)(body, role, people);
-  const matched = u.kind === 'none' ? '' : u.kind === 'choice' ? 'choice' : u.match.item;
-  const plan = planReply(u, { pg, role, site: deps.site, people });
-  if (plan.kind === 'text') return { text: plan.text, matched };
+  if (outcome.result === 'choose') {
+    if (alerts) return { reply: { text: alerts }, matched: word! };
+    const u = button ? matchButton(body, 'warden', NOBODY) : null;
+    const page = u?.kind === 'change_pg' ? u.page : 1;
+    return {
+      reply: await pgList(m, deps, page, 'You have more than one PG.'),
+      matched: 'change_pg',
+    };
+  }
+  if (outcome.result !== 'known' && outcome.result !== 'linked')
+    return { reply: { text: replyFor(outcome, deps.site) }, matched: '' };
+
+  const c: MenuContext = {
+    pg: outcome.pg_name,
+    pgId: outcome.property_id,
+    role: outcome.role,
+    pgs: outcome.pgs,
+  };
+  if (outcome.result === 'linked') {
+    return {
+      reply: c.pgs > 1 ? await pgList(m, deps, 1, linkedText(null)) : withMenu(linkedText(c.pg), c),
+      matched: '',
+    };
+  }
+  if (alerts) return { reply: withMenu(alerts, c), matched: word! };
+
+  let people = NOBODY;
+  if (button ? buttonNeedsPeople(body) : needsPeople(body))
+    people = pgPeople.parse(await rpc(deps, 'wa_people', { p_message_id: m.id }));
+  const u = (button ? matchButton : matchText)(body, c.role, people);
+  const matched = MATCHED[u.kind] ?? (u.kind === 'match' ? u.match.item : u.kind);
+  const plan = planReply(u, c, deps.site);
+  if (plan.kind === 'reply') return { reply: plan.reply, matched };
+  if (plan.kind === 'pgs')
+    return { reply: await pgList(m, deps, plan.page, `Now: *${c.pg}*`), matched };
   const answer = await figures(m, plan, deps);
   return {
-    text: answer
-      ? answerText(answer, deps.site)
-      : replyFor({ result: 'paused', pg_name: pg }, deps.site)!,
+    reply: answer
+      ? withMenu(answerText(answer, deps.site), c)
+      : { text: replyFor({ result: 'paused', pg_name: c.pg }, deps.site) },
     matched,
   };
 }
+const MATCHED: Partial<Record<Understood['kind'], string>> = {
+  none: '',
+  changed: 'change_pg',
+  ask_who: 'find_resident',
+  gone: 'find_resident',
+};

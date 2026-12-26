@@ -1,6 +1,14 @@
 import type { Paise } from '@dwelldesk/core';
 import { oneLetterOff, readChunks, roomKey, tidy, type Chunk } from './read';
-import { MENU_ITEMS, OWNER_ONLY, WORDS, type Meaning, type MenuItem } from './words';
+import {
+  CHANGE_PG_WORDS,
+  MENU_ITEMS,
+  MENU_WORDS,
+  OWNER_ONLY,
+  WORDS,
+  type Meaning,
+  type MenuItem,
+} from './words';
 
 /** Spec: docs/specs/2026-12-26-wa-task-5-matching/spec.md */
 
@@ -39,6 +47,15 @@ export type Understood =
    * not Deepa): show buttons, and do nothing until one is tapped.
    */
   | { kind: 'choice'; options: Match[] }
+  /** The menu itself, or the list of their PGs. */
+  | { kind: 'menu' }
+  | { kind: 'change_pg'; page: number }
+  /** Tapped one of their PGs. */
+  | { kind: 'changed' }
+  /** "Find resident" in the menu: a name or room comes next. */
+  | { kind: 'ask_who' }
+  /** A button for a resident or room that is no longer there. */
+  | { kind: 'gone' }
   | { kind: 'none' };
 export type Role = 'owner' | 'warden';
 
@@ -69,39 +86,52 @@ const nameWords = (name: string): string[] =>
     .split(/[^\p{L}\p{M}]+/u)
     .filter(Boolean);
 
+/** "menu" or "change pg", and nothing else. */
+function wholeMessage(message: string): Understood | null {
+  const text = (tidy(message).match(/[\p{L}\p{M}\d]+/gu) ?? []).join(' ');
+  if (MENU_WORDS.includes(text)) return { kind: 'menu' };
+  return CHANGE_PG_WORDS.includes(text) ? { kind: 'change_pg', page: 1 } : null;
+}
+
 /**
  * True when a message has something other than listed words, so matching needs the PG's names
  * and rooms. Saves fetching them for "hi" or "baaki".
  */
 export function needsPeople(message: string): boolean {
+  if (wholeMessage(message)) return false;
   return readChunks(message).chunks.some((c) => c.kind !== 'word' || !LIST_WORDS.has(c.text));
 }
 
 // ---------------------------------------------------------------------------
 // Buttons
 // ---------------------------------------------------------------------------
-export const menuButton = (item: MenuItem): string => `menu:${item}`;
-export const residentButton = (id: string): string => `resident:${id}`;
+/** The buttons that need the PG's names and rooms to be understood. */
+export const buttonNeedsPeople = (id: string): boolean => /^(resident|room):/.test(id);
 
-/** A tap on one of our own buttons. */
+/** A tap on one of our own buttons. The database has already read the PG at its end. */
 export function matchButton(id: string, role: Role, pg: PgPeople): Understood {
-  const [, kind, value] = /^(menu|resident):(.+)$/.exec(id) ?? [];
+  if (/^pg:./.test(id)) return { kind: 'changed' };
+  const page = /^pgs:([1-9]\d{0,3})$/.exec(id)?.[1];
+  if (page) return { kind: 'change_pg', page: Number(page) };
+  const [, kind, value] = /^(menu|resident|room):(.+)@[^@]+$/.exec(id) ?? [];
   if (kind === 'menu') {
+    if (value === 'change_pg') return { kind: 'change_pg', page: 1 };
     const item = MENU_ITEMS.find((m) => m === value);
-    // Finding someone needs a name first.
-    if (!item || item === 'find_resident') return NONE;
+    if (!item) return NONE;
+    if (item === 'find_resident') return { kind: 'ask_who' };
     const base = { allowed: allowed(item, role), near: false };
     if (item === 'record_cash')
       return { kind: 'match', match: { ...base, item, amount: null, person: null, room: null } };
     if (item === 'complaint_fixed') return { kind: 'match', match: { ...base, item, room: null } };
     return { kind: 'match', match: { ...base, item } };
   }
+  const found = { item: 'find_resident', allowed: true, near: false } as const;
+  if (kind === 'room' && pg.rooms.includes(value!))
+    return { kind: 'match', match: { ...found, person: null, room: value! } };
   const person = kind === 'resident' && pg.people.find((p) => p.id === value);
-  if (!person) return NONE;
-  return {
-    kind: 'match',
-    match: { item: 'find_resident', person, room: person.room, allowed: true, near: false },
-  };
+  if (person) return { kind: 'match', match: { ...found, person, room: person.room } };
+  // It was there when the button was sent.
+  return kind ? { kind: 'gone' } : NONE;
 }
 const allowed = (item: MenuItem, role: Role) => role === 'owner' || !OWNER_ONLY.has(item);
 
@@ -125,6 +155,8 @@ interface Reading {
 
 /** What a typed message means at this PG. Never guesses: in doubt, `none`. */
 export function matchText(message: string, role: Role, pg: PgPeople): Understood {
+  const whole = wholeMessage(message);
+  if (whole) return whole;
   const { chunks, asks } = readChunks(message);
   if (chunks.length === 0 || chunks.length > MAX_CHUNKS) return NONE;
   if (chunks.some((c) => c.kind === 'bad')) return NONE;

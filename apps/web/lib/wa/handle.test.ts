@@ -3,13 +3,20 @@ import type { WaDb } from './db';
 import { handleMessage, type QueuedMessage } from './handle';
 import type { SendResult, WaSender } from './send';
 
-const linked = { result: 'linked', pg_name: 'Sunrise', role: 'owner' } as const;
+const linked = {
+  result: 'linked',
+  pg_name: 'Sunrise',
+  role: 'owner',
+  property_id: 'p',
+  pgs: 1,
+} as const;
 const known = {
   result: 'known',
   pg_name: 'Sunrise',
   role: 'owner',
   identity_id: 'i',
   property_id: 'p',
+  pgs: 1,
 } as const;
 const msg = (over: Partial<QueuedMessage> = {}): QueuedMessage => ({
   id: 'm1',
@@ -43,7 +50,9 @@ describe('handleMessage', () => {
     expect(await handleMessage(msg(), t.deps)).toMatchObject({ ok: true });
     expect(t.send).toHaveBeenCalledWith(
       '919800000001',
-      expect.stringContaining('Linked to DwellDesk for Sunrise'),
+      expect.objectContaining({
+        text: expect.stringContaining('Linked to DwellDesk for Sunrise') as string,
+      }),
       'r1',
       expect.anything(),
     );
@@ -107,7 +116,7 @@ describe('handleMessage', () => {
     expect(one.calls[0]).toMatchObject({ fn: 'wa_set_alerts', args: { p_on: false } });
     expect(one.send).toHaveBeenCalledWith(
       expect.anything(),
-      expect.stringContaining('Alerts are off'),
+      expect.objectContaining({ text: expect.stringContaining('Alerts are off') as string }),
       'r1',
       expect.anything(),
     );

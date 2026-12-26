@@ -50,6 +50,20 @@ export type Meaning =
   // Known, but it must never match anything.
   | 'never';
 
+/** These count only when they are the whole message. */
+export const MENU_WORDS: readonly string[] = ['menu', 'help', 'madad', 'मेन्यू', 'मदद'];
+export const CHANGE_PG_WORDS: readonly string[] = [
+  'change pg',
+  'switch pg',
+  'other pg',
+  'pg change',
+  'pg badlo',
+  'pg badal',
+  'pg badalna',
+  'dusra pg',
+  'doosra pg',
+];
+
 export const WORDS: Record<Meaning, readonly string[]> = {
   today: ['today', 'aaj', 'आज'],
   rent_due: [

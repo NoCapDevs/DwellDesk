@@ -1,14 +1,7 @@
 import { localDate, type Paise } from '@dwelldesk/core';
 import { describe, expect, it } from 'vitest';
-import {
-  answerText,
-  planReply,
-  shortNames,
-  whatToType,
-  type Answer,
-  type Figures,
-} from './answers';
-import { matchText, type Match, type PgPeople, type Role } from './match';
+import { answerText, planReply, shortNames, type Answer, type Figures } from './answers';
+import { matchText, type PgPeople, type Role } from './match';
 
 const SITE = 'https://x.test';
 const rs = (n: number) => (n * 100) as Paise;
@@ -254,18 +247,16 @@ describe('replies when it is not one answer', () => {
       { id: 'r1', name: 'Rahul Verma', room: '204' },
       { id: 'r2', name: 'Rahul Mehta', room: '311' },
       { id: 'd', name: 'Deepa Nair', room: '102' },
-      { id: 's1', name: 'Sana Ali', room: '105' },
-      { id: 's2', name: 'Sana Roy', room: '105' },
-      { id: 'k', name: 'Kiran Joshi', room: null },
     ],
-    rooms: ['102', '105', '204', '311', 'Room 7'],
+    rooms: ['102', '204', '311'],
     warden: 'Suresh Patil',
   };
-  const reply = (typed: string, role: Role = 'owner') =>
-    planReply(matchText(typed, role, PG), { pg: 'Sunrise', role, site: SITE, people: PG });
-  const text = (typed: string, role: Role = 'owner') => {
+  const reply = (typed: string, role: Role = 'owner', pgs = 1) =>
+    planReply(matchText(typed, role, PG), { pg: 'Sunrise', pgId: 'x', role, pgs }, SITE);
+  const said = (typed: string, role: Role = 'owner') => {
     const p = reply(typed, role);
-    return p.kind === 'text' ? p.text : `(${p.item})`;
+    if (p.kind !== 'reply') throw new Error(p.kind);
+    return p.reply;
   };
 
   it('one clear meaning asks for the figures', () => {
@@ -275,62 +266,48 @@ describe('replies when it is not one answer', () => {
     expect(reply('rahul 204')).toMatchObject({ item: 'find_resident', tenancyId: 'r1' });
     expect(reply('311')).toMatchObject({ item: 'find_resident', tenancyId: null, room: '311' });
   });
-  it('two people', () => {
-    expect(text('rahul')).toBe(`*Sunrise*
-Did you mean:
-• Rahul V · 204: type _rahul 204_
-• Rahul M · 311: type _rahul 311_`);
+  it('two people: a button for each', () => {
+    expect(said('rahul')).toEqual({
+      text: '*Sunrise*\nWhich one?',
+      buttons: [
+        { id: 'resident:r1@x', title: 'Rahul V · 204' },
+        { id: 'resident:r2@x', title: 'Rahul M · 311' },
+      ],
+    });
   });
-  it('one letter off', () => {
-    expect(text('deepaa')).toBe('*Sunrise*\nDid you mean:\n• Deepa · 102: type _deepa 102_');
-  });
-  it('what we say to type gives that one thing', () => {
-    for (const p of PG.people) {
-      const o: Match = {
-        item: 'find_resident',
-        person: p,
-        room: p.room,
-        allowed: true,
-        near: false,
-      };
-      expect(reply(whatToType(o, PG)), p.name).toMatchObject({ kind: 'answer', tenancyId: p.id });
-    }
-    for (const room of PG.rooms) {
-      const o: Match = { item: 'find_resident', person: null, room, allowed: true, near: false };
-      expect(reply(whatToType(o, PG)), room).toMatchObject({ kind: 'answer', room });
-    }
-    for (const item of [
-      'today',
-      'rent_due',
-      'empty_beds',
-      'complaints',
-      'cash_with_warden',
-    ] as const)
-      expect(reply(whatToType({ item, allowed: true, near: false }, PG))).toMatchObject({ item });
-  });
-  it('help says only things that work', () => {
-    for (const role of ['owner', 'warden'] as const) {
-      const [, list] = /type: (.*), or a name/.exec(text('kya haal hai boss', role))!;
-      for (const typed of list!.split(', ')) expect(reply(typed, role).kind, typed).toBe('answer');
-    }
+  it('one letter off: one button', () => {
+    expect(said('deepaa')).toEqual({
+      text: '*Sunrise*\nDid you mean this?',
+      buttons: [{ id: 'resident:d@x', title: 'Deepa · 102' }],
+    });
   });
   it('not for a warden, and not there yet', () => {
-    expect(text('approvals', 'warden')).toBe('*Sunrise*\nOnly the owner can do this.');
-    expect(text('approvals')).toContain(
+    expect(said('approvals', 'warden').text).toBe('*Sunrise*\nOnly the owner can do this.');
+    expect(said('approvals').text).toContain(
       'Nothing was saved. For now, use the web: https://x.test/owner',
     );
-    expect(text('rahul 204 cash 6000', 'warden')).toMatch(/Nothing was saved.*\/warden\/cash$/);
-    expect(text('rahul cash 6000')).toMatch(/^\*Sunrise\*\nRecord cash is coming.*\/owner\/rent$/);
-    expect(text('204 fixed')).toMatch(/\/owner\/complaints$/);
+    expect(said('rahul 204 cash 6000', 'warden').text).toMatch(
+      /Nothing was saved.*\/warden\/cash$/,
+    );
+    expect(said('rahul cash 6000').text).toMatch(
+      /^\*Sunrise\*\nRecord cash is coming.*\/owner\/rent$/,
+    );
+    expect(said('204 fixed').text).toMatch(/\/owner\/complaints$/);
   });
   it('an answer or an action', () => {
-    expect(text('cash', 'warden')).toBe(`*Sunrise*
-Did you mean:
-• Cash with warden: type _cash with warden_
-• Record cash: on the web for now, https://x.test/warden/cash`);
+    expect(said('cash', 'warden').buttons).toEqual([
+      { id: 'menu:cash_with_warden@x', title: 'Your cash' },
+      { id: 'menu:record_cash@x', title: 'Record cash' },
+    ]);
+  });
+  it('everything else brings the menu', () => {
+    for (const typed of ['kya haal hai boss', 'menu', 'approvals', 'change pg'])
+      expect(said(typed).list?.button, typed).toBe('Menu');
+    expect(said('change pg').text).toContain('only PG');
+    expect(reply('change pg', 'owner', 2)).toEqual({ kind: 'pgs', page: 1 });
   });
   it('a total is never offered to a warden', () => {
     for (const typed of ['total collection', 'total collection today', 'how much collected'])
-      expect(text(typed, 'warden')).toContain('I didn’t get that');
+      expect(said(typed, 'warden').text).toContain('I didn’t get that');
   });
 });

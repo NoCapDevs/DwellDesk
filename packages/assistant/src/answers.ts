@@ -1,5 +1,7 @@
 import { diffDays, formatDate, formatINR, type LocalDate, type Paise } from '@dwelldesk/core';
-import type { Match, Person, PgPeople, Role, Understood } from './match';
+import type { Role, Understood } from './match';
+import { choiceReply, labelOf, withMenu, type MenuContext, type Reply } from './menu';
+import type { MenuItem } from './words';
 
 /** All WhatsApp wording for answers. Spec: docs/specs/2026-12-26-wa-task-6-answers/spec.md */
 
@@ -236,98 +238,61 @@ export function answerText(a: Answer, site: string): string {
 // ---------------------------------------------------------------------------
 // From what was understood to a reply
 // ---------------------------------------------------------------------------
-export interface ReplyContext {
-  /** The PG's name. */
-  pg: string;
-  role: Role;
-  site: string;
-  people: PgPeople;
-}
 export type Plan =
   /** Get these figures, then `answerText`. */
   | { kind: 'answer'; item: AnswerItem; tenancyId: string | null; room: string | null }
-  | { kind: 'text'; text: string };
+  /** Get their PGs, then `pgListReply`. */
+  | { kind: 'pgs'; page: number }
+  | { kind: 'reply'; reply: Reply };
 
 /** Actions come with tasks 8 and 9; until then, where to do them on the web. */
 const SOON = {
-  record_cash: { label: 'Record cash', path: { owner: 'rent', warden: 'cash' } },
-  approvals: { label: 'Approvals', path: { owner: '', warden: '' } },
-  complaint_fixed: {
-    label: 'Complaint fixed',
-    path: { owner: 'complaints', warden: 'complaints' },
-  },
+  record_cash: { owner: 'rent', warden: 'cash' },
+  approvals: { owner: '', warden: '' },
+  complaint_fixed: { owner: 'complaints', warden: 'complaints' },
 } as const;
+const isSoon = (item: MenuItem): item is keyof typeof SOON => item in SOON;
 
-export const helpText = (pg: string, role: Role): string =>
-  `*${pg}*\nI didn’t get that. You can type: today, rent due, empty beds, complaints, ${
-    role === 'owner' ? 'cash with warden' : 'cash with me'
-  }, or a name or room.`;
-
-export function planReply(u: Understood, c: ReplyContext): Plan {
-  const text = (body: string): Plan => ({ kind: 'text', text: `*${c.pg}*\n${body}` });
-  const link = (item: keyof typeof SOON) =>
-    [c.site, c.role, SOON[item].path[c.role]].filter(Boolean).join('/');
-
-  if (u.kind === 'none') return { kind: 'text', text: helpText(c.pg, c.role) };
-  if (u.kind === 'match') {
-    const m = u.match;
-    if (!m.allowed) return text('Only the owner can do this.');
-    if (m.item === 'find_resident')
-      return { kind: 'answer', item: m.item, tenancyId: m.person?.id ?? null, room: m.room };
-    if (m.item in SOON) return soon(m.item as keyof typeof SOON);
-    return { kind: 'answer', item: m.item as AnswerItem, tenancyId: null, room: null };
-  }
-  function soon(item: keyof typeof SOON): Plan {
-    return text(
-      `${SOON[item].label} is coming to WhatsApp soon. Nothing was saved. For now, use the web: ${link(item)}`,
+/** The reply, or what to fetch for it. `site` is the web app's address. */
+export function planReply(u: Understood, c: MenuContext, site: string): Plan {
+  const say = (body: string): Plan => ({
+    kind: 'reply',
+    reply: withMenu(`*${c.pg}*\n${body}`, c),
+  });
+  const soon = (item: keyof typeof SOON) =>
+    say(
+      `${labelOf(item, c.role)} is coming to WhatsApp soon. Nothing was saved. For now, use the web: ${[site, c.role, SOON[item][c.role]].filter(Boolean).join('/')}`,
     );
+
+  switch (u.kind) {
+    case 'none':
+      return say('I didn’t get that. Pick one from the menu, or type a name or room.');
+    case 'menu':
+      return say('Tap Menu to choose, or type a name or room.');
+    case 'ask_who':
+      return say('Type a name or room, like _rahul_ or _204_.');
+    case 'gone':
+      return say('Not found. They may have moved out.');
+    case 'changed':
+      return { kind: 'reply', reply: withMenu(`You’re now on *${c.pg}*`, c) };
+    case 'change_pg':
+      return c.pgs > 1 ? { kind: 'pgs', page: u.page } : say('This is your only PG on WhatsApp.');
+    case 'choice': {
+      const options = u.options.filter((o) => o.allowed);
+      const [first] = options;
+      if (!first) return say('Only the owner can do this.');
+      // Two people for the same action: nothing to choose yet.
+      if (isSoon(first.item) && options.every((o) => o.item === first.item))
+        return soon(first.item);
+      return { kind: 'reply', reply: choiceReply(options, c) };
+    }
+    case 'match': {
+      const m = u.match;
+      if (!m.allowed) return say('Only the owner can do this.');
+      if (m.item === 'find_resident')
+        return { kind: 'answer', item: m.item, tenancyId: m.person?.id ?? null, room: m.room };
+      if (isSoon(m.item)) return soon(m.item);
+      return { kind: 'answer', item: m.item as AnswerItem, tenancyId: null, room: null };
+    }
   }
-
-  const [first] = u.options;
-  // Two people for the same action: nothing to choose yet.
-  if (first && first.item in SOON && u.options.every((o) => o.item === first.item))
-    return soon(first.item as keyof typeof SOON);
-  const names = shortNames(
-    u.options.map((o) => (o.item === 'find_resident' && o.person ? o.person.name : '')),
-  );
-  return text(
-    [
-      'Did you mean:',
-      ...u.options.map((o, i) => {
-        if (o.item in SOON) {
-          const item = o.item as keyof typeof SOON;
-          if (!o.allowed) return `• ${SOON[item].label}: only the owner can do this`;
-          return `• ${SOON[item].label}: on the web for now, ${link(item)}`;
-        }
-        const label =
-          o.item !== 'find_resident'
-            ? MENU_TEXT[o.item as keyof typeof MENU_TEXT].label
-            : o.person
-              ? `${names[i]}${o.person.room ? ` · ${o.person.room}` : ''}`
-              : `Room ${o.room}`;
-        return `• ${label}: type _${whatToType(o, c.people)}_`;
-      }),
-    ].join('\n'),
-  );
-}
-
-const MENU_TEXT = {
-  today: { label: 'Today', type: 'today' },
-  rent_due: { label: 'Rent due', type: 'rent due' },
-  empty_beds: { label: 'Empty beds', type: 'empty beds' },
-  complaints: { label: 'Complaints', type: 'complaints' },
-  cash_with_warden: { label: 'Cash with warden', type: 'cash with warden' },
-} as const;
-
-/** Words that mean exactly this one thing when typed. */
-export function whatToType(o: Match, pg: PgPeople): string {
-  if (o.item !== 'find_resident')
-    return MENU_TEXT[o.item as keyof typeof MENU_TEXT]?.type ?? o.item;
-  if (!o.person) return `room ${o.room}`.replace(/^room room /i, 'room ');
-  const p: Person = o.person;
-  const same = pg.people.filter(
-    (x) => x.id !== p.id && x.room === p.room && firstName(x.name) === firstName(p.name),
-  );
-  const name = same.length > 0 || firstName(p.name).length < 2 ? p.name : firstName(p.name);
-  return (p.room ? `${name} ${p.room}` : p.name).toLowerCase();
 }

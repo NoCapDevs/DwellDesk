@@ -1,6 +1,7 @@
+import type { Reply } from '@dwelldesk/assistant';
 import type { WaDb } from './db';
 import type { InboundMessage } from './payload';
-import { alertsReply, alertsWord, replyFor, type InboundResult } from './replies';
+import type { InboundResult } from './replies';
 import { answerFor } from './understand';
 import { networkFailure, SEND_TIMEOUT_MS, type SendResult, type WaSender } from './send';
 
@@ -37,32 +38,19 @@ const dbFailed = (msg: string, code: string): HandleResult => {
  */
 export async function handleMessage(m: QueuedMessage, deps: HandleDeps): Promise<HandleResult> {
   const { db, sender, key } = deps;
-  const { outcome } = m;
-  let text: string | null;
-  let matched = '';
-  const word = outcome.result === 'known' && m.kind === 'text' ? alertsWord(m.body) : null;
-  if (word) {
-    const on = word === 'start';
-    const set = await db.rpc('wa_set_alerts', { p_key: key, p_wa_id: m.from, p_on: on });
-    if (set.error) return dbFailed('wa.set_alerts_failed', set.error.code);
-    text = alertsReply(on);
-    matched = word;
-  } else if (outcome.result === 'known') {
-    try {
-      ({ text, matched } = await answerFor({ ...m, outcome }, deps));
-    } catch (error) {
-      return dbFailed('wa.answer_failed', error instanceof Error ? error.name : '');
-    }
-  } else {
-    text = replyFor(outcome, deps.site);
+  let reply: Reply;
+  let matched: string;
+  try {
+    ({ reply, matched } = await answerFor(m, deps));
+  } catch (error) {
+    return dbFailed('wa.answer_failed', error instanceof Error ? error.name : '');
   }
   const DONE: HandleResult = { ok: true, matched };
-  if (!text) return DONE;
 
   const reserved = await db.rpc('wa_reserve_reply', {
     p_key: key,
     p_message_id: m.id,
-    p_body: text,
+    p_body: reply.text,
   });
   if (reserved.error) return dbFailed('wa.reserve_failed', reserved.error.code);
   const r = reserved.data as { ok: boolean; id?: string; reason?: string };
@@ -73,7 +61,7 @@ export async function handleMessage(m: QueuedMessage, deps: HandleDeps): Promise
 
   let sent: SendResult;
   try {
-    sent = await sender.send(m.from, text, r.id, AbortSignal.timeout(SEND_TIMEOUT_MS));
+    sent = await sender.send(m.from, reply, r.id, AbortSignal.timeout(SEND_TIMEOUT_MS));
   } catch (error) {
     sent = networkFailure(error);
   }

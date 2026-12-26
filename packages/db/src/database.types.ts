@@ -3594,6 +3594,7 @@ export type Database = {
       wa_link_status: { Args: { p_property_id: string }; Returns: Json };
       wa_open_hours: { Args: { p_at: string }; Returns: boolean };
       wa_people: { Args: { p_key: string; p_message_id: string }; Returns: Json };
+      wa_pgs: { Args: { p_key: string; p_message_id: string }; Returns: Json };
       wa_purge_old_text: { Args: Record<PropertyKey, never>; Returns: number };
       wa_queue_alert: {
         Args: {

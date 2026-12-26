@@ -7,6 +7,7 @@ export type WaRpc =
   | 'wa_inbound_done'
   | 'wa_people'
   | 'wa_answer'
+  | 'wa_pgs'
   | 'wa_reserve_reply'
   | 'wa_reply_result'
   | 'wa_set_alerts'
