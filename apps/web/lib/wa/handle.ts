@@ -1,7 +1,7 @@
 import type { WaDb } from './db';
 import type { InboundMessage } from './payload';
 import { alertsReply, alertsWord, replyFor, type InboundResult } from './replies';
-import type { WaSender } from './send';
+import { networkFailure, SEND_TIMEOUT_MS, type SendResult, type WaSender } from './send';
 
 export interface HandleDeps {
   db: WaDb;
@@ -11,67 +11,67 @@ export interface HandleDeps {
   site: string;
 }
 
-export type HandleOutcome = 'db_error' | 'no_reply' | 'not_allowed' | 'sent' | 'send_failed';
+/** A message claimed from the queue (`wa_claim_inbound`). */
+export interface QueuedMessage extends InboundMessage {
+  attempt: number;
+  /** What the database decided when it arrived. */
+  outcome: InboundResult;
+}
 
-const SEND_TIMEOUT_MS = 5000;
+/** How it went. `retry`: worth another try later. */
+export type HandleResult = { ok: true } | { ok: false; error: string; retry: boolean };
+
+const DONE: HandleResult = { ok: true };
+const dbFailed = (msg: string, code: string): HandleResult => {
+  console.error(JSON.stringify({ msg, code }));
+  return { ok: false, error: 'db', retry: true };
+};
 
 /**
- * One inbound message: record it (once), decide the reply, reserve it (the database checks the
- * 24-hour window), send, record the result.
+ * One queued message: decide the reply, reserve it (one per message; the database checks the
+ * 24-hour window), send, record the result. Safe to run again after a failure.
  * Logs outcome codes only, never numbers or text.
  */
-export async function handleInbound(m: InboundMessage, deps: HandleDeps): Promise<HandleOutcome> {
+export async function handleMessage(m: QueuedMessage, deps: HandleDeps): Promise<HandleResult> {
   const { db, sender, key } = deps;
-  const inbound = await db.rpc('wa_inbound', {
-    p_key: key,
-    p_wa_id: m.from,
-    p_message_id: m.id,
-    p_kind: m.kind,
-    p_body: m.body ?? '',
-  });
-  if (inbound.error) {
-    console.error(JSON.stringify({ msg: 'wa.inbound_failed', code: inbound.error.code }));
-    return 'db_error';
-  }
-  const outcome = inbound.data as InboundResult;
-  let text = replyFor(outcome, deps.site);
-  const word = outcome.result === 'known' && m.kind === 'text' ? alertsWord(m.body) : null;
+  let text = replyFor(m.outcome, deps.site);
+  const word = m.outcome.result === 'known' && m.kind === 'text' ? alertsWord(m.body) : null;
   if (word) {
     const on = word === 'start';
     const set = await db.rpc('wa_set_alerts', { p_key: key, p_wa_id: m.from, p_on: on });
-    if (set.error) {
-      console.error(JSON.stringify({ msg: 'wa.set_alerts_failed', code: set.error.code }));
-      return 'db_error';
-    }
+    if (set.error) return dbFailed('wa.set_alerts_failed', set.error.code);
     text = alertsReply(on);
   }
-  if (!text) return 'no_reply';
+  if (!text) return DONE;
 
-  const reserved = await db.rpc('wa_reserve_reply', { p_key: key, p_wa_id: m.from, p_body: text });
-  if (reserved.error) {
-    console.error(JSON.stringify({ msg: 'wa.reserve_failed', code: reserved.error.code }));
-    return 'db_error';
-  }
+  const reserved = await db.rpc('wa_reserve_reply', {
+    p_key: key,
+    p_message_id: m.id,
+    p_body: text,
+  });
+  if (reserved.error) return dbFailed('wa.reserve_failed', reserved.error.code);
   const r = reserved.data as { ok: boolean; id?: string; reason?: string };
   if (!r.ok || !r.id) {
     console.warn(JSON.stringify({ msg: 'wa.reply_skipped', reason: r.reason }));
-    return 'not_allowed';
+    return r.reason === 'unsure' ? { ok: false, error: 'unsure', retry: false } : DONE;
   }
 
-  let sent: { ok: boolean; id: string | null };
+  let sent: SendResult;
   try {
     sent = await sender.send(m.from, text, AbortSignal.timeout(SEND_TIMEOUT_MS));
-  } catch {
-    sent = { ok: false, id: null };
+  } catch (error) {
+    sent = networkFailure(error);
   }
-  const result = await db.rpc('wa_reply_result', {
+  if (!sent.ok) console.error(JSON.stringify({ msg: 'wa.send_failed', code: sent.error }));
+  // Unclear whether it went out: the reply stays reserved, which stops a second one.
+  if (sent.unsure) return { ok: false, error: 'unsure', retry: false };
+  const saved = await db.rpc('wa_reply_result', {
     p_key: key,
     p_id: r.id,
     p_wa_message_id: sent.id ?? '',
     p_sent: sent.ok,
   });
-  if (result.error)
-    console.error(JSON.stringify({ msg: 'wa.result_failed', code: result.error.code }));
-  if (!sent.ok) console.error(JSON.stringify({ msg: 'wa.send_failed' }));
-  return sent.ok ? 'sent' : 'send_failed';
+  if (saved.error)
+    console.error(JSON.stringify({ msg: 'wa.result_failed', code: saved.error.code }));
+  return sent.ok ? DONE : { ok: false, error: sent.error ?? 'send', retry: sent.retry ?? false };
 }

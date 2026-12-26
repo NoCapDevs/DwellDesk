@@ -67,5 +67,14 @@ jobs:
           supabase status -o env | grep -E "^(API_URL|ANON_KEY)=" \
             | sed "s/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/; s/^ANON_KEY=/NEXT_PUBLIC_SUPABASE_ANON_KEY=/" \
             > apps/web/.env.local
+          # Local-only values, matching supabase/seed.sql.
+          cat >> apps/web/.env.local <<'ENV'
+          WA_APP_SECRET=local-dev-wa-app-secret
+          WA_VERIFY_TOKEN=local-dev-wa-verify-token
+          WA_WEBHOOK_KEY=local-dev-wa-webhook-key-0123456789abcdef
+          WA_WORK_KEY=local-dev-wa-work-key-0123456789abcdef
+          WA_SEND_MODE=log
+          WA_BUSINESS_NUMBER=919000000000
+          ENV
       - run: pnpm --filter @dwelldesk/web exec playwright install --with-deps chromium
       - run: pnpm test:e2e

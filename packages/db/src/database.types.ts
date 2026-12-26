@@ -2665,14 +2665,17 @@ export type Database = {
           matched_as: string | null;
           next_try_at: string | null;
           org_id: string | null;
+          outcome: Json | null;
           params: Json | null;
           property_id: string | null;
           reply_to: string | null;
           send_status: string | null;
+          seq: number;
           template: string | null;
           updated_at: string;
           wa_id: string;
           wa_message_id: string | null;
+          work_status: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -2688,14 +2691,17 @@ export type Database = {
           matched_as?: string | null;
           next_try_at?: string | null;
           org_id?: string | null;
+          outcome?: Json | null;
           params?: Json | null;
           property_id?: string | null;
           reply_to?: string | null;
           send_status?: string | null;
+          seq?: never;
           template?: string | null;
           updated_at?: string;
           wa_id: string;
           wa_message_id?: string | null;
+          work_status?: string | null;
         };
         Update: {
           attempts?: number;
@@ -2710,14 +2716,17 @@ export type Database = {
           matched_as?: string | null;
           next_try_at?: string | null;
           org_id?: string | null;
+          outcome?: Json | null;
           params?: Json | null;
           property_id?: string | null;
           reply_to?: string | null;
           send_status?: string | null;
+          seq?: never;
           template?: string | null;
           updated_at?: string;
           wa_id?: string;
           wa_message_id?: string | null;
+          work_status?: string | null;
         };
         Relationships: [
           {
@@ -3498,7 +3507,9 @@ export type Database = {
         };
         Returns: string;
       };
+      wa_backoff: { Args: { p_attempts: number }; Returns: string };
       wa_claim_alerts: { Args: { p_key: string; p_limit: number }; Returns: Json };
+      wa_claim_inbound: { Args: { p_key: string; p_limit: number }; Returns: Json };
       wa_code_hash: { Args: { p_code: string }; Returns: string };
       wa_inbound: {
         Args: {
@@ -3509,6 +3520,17 @@ export type Database = {
           p_wa_id: string;
         };
         Returns: Json;
+      };
+      wa_inbound_done: {
+        Args: {
+          p_attempt: number;
+          p_error: string;
+          p_id: string;
+          p_key: string;
+          p_ok: boolean;
+          p_retry: boolean;
+        };
+        Returns: string;
       };
       wa_key_ok: { Args: { p_key: string }; Returns: boolean };
       wa_purge_old_text: { Args: Record<PropertyKey, never>; Returns: number };
@@ -3523,11 +3545,15 @@ export type Database = {
         };
         Returns: number;
       };
+      wa_receive: { Args: { p_key: string; p_messages: Json }; Returns: number };
       wa_reply_result: {
         Args: { p_id: string; p_key: string; p_sent: boolean; p_wa_message_id: string };
         Returns: undefined;
       };
-      wa_reserve_reply: { Args: { p_body: string; p_key: string; p_wa_id: string }; Returns: Json };
+      wa_reserve_reply: {
+        Args: { p_body: string; p_key: string; p_message_id: string };
+        Returns: Json;
+      };
       wa_resident_name: { Args: { p_tenancy_id: string }; Returns: string };
       wa_seats: {
         Args: { p_user_id: string };
@@ -3546,6 +3572,7 @@ export type Database = {
         Returns: boolean;
       };
       wa_take_owner_seats: { Args: { p_user_id: string }; Returns: undefined };
+      wa_tick: { Args: Record<PropertyKey, never>; Returns: string };
       write_audit: {
         Args: {
           p_action: string;

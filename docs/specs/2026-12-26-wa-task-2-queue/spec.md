@@ -1,6 +1,6 @@
 # WhatsApp assistant, task 2: receive once, queue, never lose a message
 
-**Status: waiting for the owner's approval. No code written.**
+**Status: approved and built, 26 Dec 2026** (`supabase/migrations/20261226000003_whatsapp_queue.sql`).
 Plan: [`docs/specs/dwelldesk-whatsapp-assistant.md`](../dwelldesk-whatsapp-assistant.md), task 2.
 Owner decision, 26 Dec 2026: Supabase's scheduler instead of an always-on server.
 
@@ -78,6 +78,18 @@ Vercel's bypass code). Added to `docs/setup/whatsapp.md`.
   doesn't stop the others.
 - End to end: the same message sent twice is saved once and answered once; a message left waiting is
   answered through `/api/wa/work`.
+
+## Settled while building
+
+- "Couldn't reach Meta" is retried; "sent, but no answer came back" is not. To tell them apart the
+  app waits 12 seconds for a send instead of 5.
+- Alerts now follow the same four tries (at once, then 1, 5 and 30 minutes) instead of three within
+  a few seconds.
+- `wa_inbound_done` also takes the attempt number and whether to retry, so a worker that lost its
+  claim can't overwrite the one that took over.
+- While one message from a person waits for a retry, their later ones wait too. That keeps the order.
+- Someone removed while their message waited is treated as unknown.
+- `wa_inbound` can no longer be called by the app, so nothing is saved without being queued.
 
 ## Limits of this choice
 

@@ -1,6 +1,5 @@
 /** What the database decided about an inbound message (`wa_inbound`). */
 export type InboundResult =
-  | { result: 'duplicate' }
   | { result: 'linked'; pg_name: string; role: 'owner' | 'warden' }
   | { result: 'link_failed' | 'link_limited' | 'number_taken' | 'unknown' }
   | {
@@ -28,8 +27,6 @@ export const alertsReply = (on: boolean): string =>
  */
 export function replyFor(r: InboundResult, site: string): string | null {
   switch (r.result) {
-    case 'duplicate':
-      return null;
     case 'linked':
       return `Linked to DwellDesk for ${r.pg_name}. You’ll get alerts here when something needs you. Send STOP to turn them off. Everything else is on the web: ${site}`;
     case 'link_failed':

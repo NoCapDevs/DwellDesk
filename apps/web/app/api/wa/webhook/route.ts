@@ -1,18 +1,19 @@
 import { after } from 'next/server';
 import type { WaDb } from '@/lib/wa/db';
-import { handleInbound } from '@/lib/wa/handle';
 import { parseInbound, parseStatuses } from '@/lib/wa/payload';
 import { WaConfigError, waSenderFromEnv } from '@/lib/wa/send';
 import { isValidSignature } from '@/lib/wa/signature';
+import { doWork } from '@/lib/wa/work';
 import { createAnonClient } from '@/lib/supabase/anon';
 
 /**
  * WhatsApp Cloud API webhook: messages in, and delivery statuses of messages out.
- * Specs: docs/specs/2026-12-20-whatsapp-assistant, docs/specs/2026-12-26-whatsapp-paid-alerts
+ * Specs: docs/specs/2026-12-26-wa-task-2-queue, docs/specs/2026-12-26-whatsapp-paid-alerts
  * No service-role key: the database functions it calls check WA_WEBHOOK_KEY.
  */
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 /** Meta's one-time check when the webhook URL is saved. */
 export function GET(request: Request): Response {
@@ -62,9 +63,17 @@ export async function POST(request: Request): Promise<Response> {
   const messages = parseInbound(json);
   const statuses = parseStatuses(json);
   const site = new URL(request.url).origin;
-  // Answer Meta at once (or it retries); do the work after the response.
+  const db = createAnonClient() as unknown as WaDb;
+  // Saved before Meta hears "OK": if this fails, Meta sends the messages again.
+  if (messages.length > 0) {
+    const { error } = await db.rpc('wa_receive', { p_key: key, p_messages: messages });
+    if (error) {
+      console.error(JSON.stringify({ msg: 'wa.receive_failed', code: error.code }));
+      return new Response('Try again', { status: 500 });
+    }
+  }
+  // The work itself waits until Meta has its answer.
   after(async () => {
-    const db = createAnonClient() as unknown as WaDb;
     for (const st of statuses) {
       const { error } = await db.rpc('wa_status', {
         p_key: key,
@@ -76,13 +85,7 @@ export async function POST(request: Request): Promise<Response> {
       if (st.status === 'failed')
         console.error(JSON.stringify({ msg: 'wa.not_delivered', code: st.error }));
     }
-    for (const m of messages) {
-      try {
-        await handleInbound(m, { db, sender, key, site });
-      } catch {
-        console.error(JSON.stringify({ msg: 'wa.handle_failed' }));
-      }
-    }
+    if (messages.length > 0) await doWork({ db, sender, key, site });
   });
   return new Response('OK', { status: 200 });
 }

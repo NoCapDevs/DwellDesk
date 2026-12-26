@@ -105,3 +105,8 @@ update public.property_settings set whatsapp_assistant = true
 where property_id = '44444444-4444-7444-8444-444444444441';
 select vault.create_secret('local-dev-wa-webhook-key-0123456789abcdef', 'wa_webhook_key', 'WhatsApp webhook key (local)')
 where not exists (select 1 from vault.secrets where name = 'wa_webhook_key');
+-- The local scheduler wakes the app running on this computer (task 2).
+select vault.create_secret('http://host.docker.internal:3000/api/wa/work', 'wa_work_url', 'WhatsApp work address (local)')
+where not exists (select 1 from vault.secrets where name = 'wa_work_url');
+select vault.create_secret('local-dev-wa-work-key-0123456789abcdef', 'wa_work_key', 'WhatsApp work key (local)')
+where not exists (select 1 from vault.secrets where name = 'wa_work_key');

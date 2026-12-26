@@ -8,6 +8,8 @@ export interface SendResult {
   error?: string;
   /** True when trying again later could work. */
   retry?: boolean;
+  /** True when it may have gone out: sending again could send it twice. */
+  unsure?: boolean;
 }
 
 /**
@@ -52,18 +54,46 @@ const logSender: WaSender = {
 /** Meta's codes for "slow down" and "temporarily unavailable". */
 const RETRY_CODES = new Set([1, 2, 4, 80007, 130429, 131000, 131016, 131056, 133004]);
 
+/** Network errors that happen before anything is sent. */
+const NOT_SENT = new Set([
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'ECONNREFUSED',
+  'ENETUNREACH',
+  'EHOSTUNREACH',
+  'UND_ERR_CONNECT_TIMEOUT',
+]);
+
+/**
+ * Longer than fetch's own 10-second connect limit, so "couldn't connect" is told apart from
+ * "connected, but no answer".
+ */
+export const SEND_TIMEOUT_MS = 12_000;
+
+export function networkFailure(error: unknown): SendResult {
+  const code = (error as { cause?: { code?: string } } | null)?.cause?.code ?? '';
+  return NOT_SENT.has(code)
+    ? { ok: false, id: null, error: 'network', retry: true }
+    : { ok: false, id: null, error: 'unsure', retry: false, unsure: true };
+}
+
 function graphSender(phoneNumberId: string, token: string, version: string): WaSender {
   async function post(message: object, signal?: AbortSignal): Promise<SendResult> {
-    const res = await fetch(`https://graph.facebook.com/${version}/${phoneNumberId}/messages`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        messaging_product: 'whatsapp',
-        recipient_type: 'individual',
-        ...message,
-      }),
-      ...(signal ? { signal } : {}),
-    });
+    let res: Response;
+    try {
+      res = await fetch(`https://graph.facebook.com/${version}/${phoneNumberId}/messages`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          ...message,
+        }),
+        ...(signal ? { signal } : {}),
+      });
+    } catch (error) {
+      return networkFailure(error);
+    }
     const json = (await res.json().catch(() => ({}))) as {
       messages?: { id: string }[];
       error?: { code?: number };

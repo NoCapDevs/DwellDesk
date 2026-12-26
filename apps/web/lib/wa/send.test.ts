@@ -53,6 +53,13 @@ describe('graph sender', () => {
       },
     });
   });
+  it('an outage is tried again; a missing answer is not', async () => {
+    const fail = (error: Error) => vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(error);
+    fail(Object.assign(new TypeError('x'), { cause: { code: 'UND_ERR_CONNECT_TIMEOUT' } }));
+    expect(await graph.send('919800000001', 'x')).toMatchObject({ error: 'network', retry: true });
+    fail(Object.assign(new TypeError('x'), { cause: { code: 'UND_ERR_SOCKET' } }));
+    expect(await graph.send('919800000001', 'x')).toMatchObject({ unsure: true, retry: false });
+  });
   it('retries only what can get better', async () => {
     reply(400, { error: { code: 132001 } }); // template not approved
     expect(await graph.send('919800000001', 'x')).toMatchObject({

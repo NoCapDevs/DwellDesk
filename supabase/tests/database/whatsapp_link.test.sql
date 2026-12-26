@@ -25,11 +25,21 @@ create function pg_temp.as_user(p_id uuid) returns void language sql as $$
          set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated')::text, true);
 $$;
 create function pg_temp.k() returns text language sql as $$ select 'test-wa-key-0123456789abcdef0123456789' $$;
-create function pg_temp.msg(p_from text, p_id text, p_body text) returns text language sql as $$
-  select public.wa_inbound(pg_temp.k(), p_from, p_id, 'text', p_body) ->> 'result';
+create function pg_temp.msg(p_from text, p_id text, p_body text) returns text language plpgsql security definer as $$
+begin
+  if public.wa_receive('test-wa-key-0123456789abcdef0123456789',
+       jsonb_build_array(jsonb_build_object('id', p_id, 'from', p_from, 'kind', 'text', 'body', p_body))) = 0 then
+    return 'duplicate';
+  end if;
+  return (select outcome ->> 'result' from public.wa_messages where wa_message_id = p_id);
+end;
+$$;
+-- Replies to the newest message from that phone.
+create function pg_temp.last(p_from text) returns uuid language sql security definer as $$
+  select id from public.wa_messages where wa_id = p_from and direction = 'in' order by seq desc limit 1;
 $$;
 create function pg_temp.reserve(p_to text) returns text language sql as $$
-  select coalesce(r ->> 'reason', 'ok') from (select public.wa_reserve_reply(pg_temp.k(), p_to, 'Hello') r) x;
+  select coalesce(r ->> 'reason', 'ok') from (select public.wa_reserve_reply(pg_temp.k(), pg_temp.last(p_to), 'Hello') r) x;
 $$;
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
@@ -73,7 +83,7 @@ select set_config('t.c_w1', public.start_wa_link(current_setting('t.p1')::uuid) 
 
 -- ---------- webhook ----------
 set local role anon;
-select throws_ok($$ select public.wa_inbound('wrong-key-0123456789abcdef0123456789', '919800000001', 'm0', 'text', 'hi') $$,
+select throws_ok($$ select public.wa_receive('wrong-key-0123456789abcdef0123456789', '[]') $$,
   '42501', 'Not allowed', 'webhook key checked');
 select is(pg_temp.msg('919800000001', 'm1', 'LINK ' || current_setting('t.c_old')), 'link_failed', 'a replaced code does not work');
 select is(pg_temp.msg('919800000001', 'm2', 'link ' || current_setting('t.c_own')), 'linked', 'owner links');
@@ -98,9 +108,14 @@ select is(pg_temp.msg('919822222222', 'g6', 'LINK 000001'), 'link_limited', 'gue
 -- ---------- replies ----------
 select is(pg_temp.reserve('919800000001'), 'ok', 'reply to a linked person');
 select is(pg_temp.reserve('919811111111'), 'ok', 'one reply to an unknown number');
+select pg_temp.msg('919811111111', 'm7b', 'hello?');
 select is(pg_temp.reserve('919811111111'), 'daily_limit', 'only one a day to an unknown number');
+select pg_temp.msg('919833333333', 'm7c', 'hello');
+set local role postgres;
+update public.wa_messages set created_at = now() - interval '25 hours' where wa_message_id = 'm7c';
+set local role anon;
 select is(pg_temp.reserve('919833333333'), 'window_closed', 'no reply without a message in the last 24 hours');
-select set_config('t.r', (public.wa_reserve_reply(pg_temp.k(), '919800000002', 'Linked') ->> 'id'), true);
+select set_config('t.r', (public.wa_reserve_reply(pg_temp.k(), pg_temp.last('919800000002'), 'Linked') ->> 'id'), true);
 select lives_ok(format($$ select public.wa_reply_result(%L, %L, 'wamid.1', true) $$, pg_temp.k(), current_setting('t.r')), 'send recorded');
 select throws_ok(format($$ select public.wa_reply_result(%L, %L, 'wamid.2', true) $$, pg_temp.k(), current_setting('t.r')),
   'P0002', 'Reply not found', 'recorded once');
@@ -111,6 +126,7 @@ insert into public.wa_messages (direction, wa_id, org_id, property_id, kind, sen
   select 'out', '919800000001', current_setting('t.org')::uuid, current_setting('t.p1')::uuid, 'reply', 'sent'
   from generate_series(1, 450);
 set local role anon;
+select pg_temp.msg('919800000002', 'm7d', 'hi');
 select is(pg_temp.reserve('919800000002'), 'ok', 'no monthly cap (26 Dec)');
 set local role postgres;
 delete from public.wa_messages where direction = 'out' and property_id = current_setting('t.p1')::uuid and body is null;

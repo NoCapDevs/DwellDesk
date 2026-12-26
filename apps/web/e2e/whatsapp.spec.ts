@@ -1,4 +1,7 @@
 import { createHmac } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseEnv } from 'node:util';
 import { expect, test, type Page } from '@playwright/test';
 import { digits, newPhone, noHorizontalScroll } from './helpers';
 
@@ -6,6 +9,21 @@ import { digits, newPhone, noHorizontalScroll } from './helpers';
 // Local values from apps/web/.env.local and supabase/seed.sql.
 const APP_SECRET = process.env.WA_APP_SECRET ?? 'local-dev-wa-app-secret';
 const VERIFY_TOKEN = process.env.WA_VERIFY_TOKEN ?? 'local-dev-wa-verify-token';
+const WEBHOOK_KEY = 'local-dev-wa-webhook-key-0123456789abcdef';
+const WORK_KEY = 'local-dev-wa-work-key-0123456789abcdef';
+
+/** Saves a message without answering it, as if the app stopped right after receiving it. */
+async function leaveWaiting(page: Page, from: string, text: string) {
+  const env = parseEnv(fs.readFileSync(path.join(import.meta.dirname, '../.env.local'), 'utf8'));
+  const res = await page.request.post(`${env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/wa_receive`, {
+    headers: { apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY! },
+    data: {
+      p_key: WEBHOOK_KEY,
+      p_messages: [{ id: `wamid.e2e${digits(12)}`, from, kind: 'text', body: text }],
+    },
+  });
+  expect(await res.json()).toBe(1);
+}
 
 /** Posts what Meta would send when `from` messages `text` to the DwellDesk number. */
 async function waMessage(
@@ -132,6 +150,18 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
       await expect(mine.getByText(shown)).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15_000 });
   }
+
+  // A message left waiting is answered when the scheduler wakes the app.
+  const wake = (key: string) =>
+    owner.request.post('/api/wa/work', { headers: { 'x-wa-work-key': key } });
+  expect((await wake('wrong')).status()).toBe(403);
+  await leaveWaiting(owner, ownerNumber, 'STOP');
+  expect((await wake(WORK_KEY)).status()).toBe(202);
+  await expect(async () => {
+    await owner.reload();
+    await expect(mine.getByText(/Alerts are off/)).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  expect((await waMessage(owner, ownerNumber, 'START')).status()).toBe(200);
 
   // Something for the owner to check: recording it still works with alerts going out.
   await warden.goto('/warden/cash');

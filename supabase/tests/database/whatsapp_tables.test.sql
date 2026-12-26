@@ -3,7 +3,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(45);
+select plan(46);
 
 -- ---------- closed tables ----------
 select ok(relrowsecurity and relforcerowsecurity, relname || ': RLS on and forced')
@@ -33,8 +33,14 @@ create function pg_temp.as_admin() returns void language sql as $$
   select set_config('role', 'postgres', true), set_config('request.jwt.claims', '', true);
 $$;
 create function pg_temp.p(n text) returns uuid language sql as $$ select current_setting('t.' || n)::uuid $$;
-create function pg_temp.msg(p_from text, p_id text, p_body text) returns jsonb language sql as $$
-  select public.wa_inbound('test-wa-key-0123456789abcdef0123456789', p_from, p_id, 'text', p_body);
+create function pg_temp.msg(p_from text, p_id text, p_body text) returns jsonb language plpgsql security definer as $$
+begin
+  if public.wa_receive('test-wa-key-0123456789abcdef0123456789',
+       jsonb_build_array(jsonb_build_object('id', p_id, 'from', p_from, 'kind', 'text', 'body', p_body))) = 0 then
+    return '{"result": "duplicate"}';
+  end if;
+  return (select outcome from public.wa_messages where wa_message_id = p_id);
+end;
 $$;
 create function pg_temp.warden_of(p uuid) returns uuid language sql as $$
   select user_id from public.wa_pg_access where property_id = p and role = 'warden';
@@ -117,11 +123,15 @@ insert into public.wa_messages (direction, wa_id, org_id, property_id, identity_
   from public.wa_identities where user_id = pg_temp.u('c2');
 select throws_ok($$ insert into public.wa_messages (direction, wa_id, kind, send_status, dedupe_key) values ('out', '919600000001', 'reply', 'sent', 'x:1') $$,
   '23505', null, 'the same event cannot be queued twice');
+select pg_temp.msg('919600000002', 't3b', 'rent due');
 select pg_temp.as_user('c1');
 select public.set_wa_warden(pg_temp.p('a1'), pg_temp.u('c3'));
 set local role anon;
 select is(pg_temp.msg('919600000002', 't4', 'hi') ->> 'result', 'unknown', 'changing the warden cuts off the old one at once');
 select pg_temp.as_admin();
+update public.wa_messages set work_status = 'done' where work_status = 'waiting' and wa_message_id <> 't3b';
+select is(public.wa_claim_inbound('test-wa-key-0123456789abcdef0123456789', 5) -> 0 -> 'outcome' ->> 'result', 'unknown',
+  'also for a message already waiting');
 select is((select error from public.wa_messages where dedupe_key = 'x:1'), 'no_access', 'and stops their waiting alert');
 select pg_temp.as_user('c1');
 select public.set_staff_properties((select id from public.memberships where user_id = pg_temp.u('c3')), array[pg_temp.p('a2')]);

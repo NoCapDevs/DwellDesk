@@ -35,6 +35,20 @@ select vault.create_secret('<the key>', 'wa_webhook_key', 'WhatsApp webhook key'
 
 The same value goes into Vercel as `WA_WEBHOOK_KEY` for the matching environment.
 
+### The scheduler's address and key
+
+Supabase checks every minute for messages or alerts still waiting, and wakes the web app if there
+are any. Make a **different** long random value for its key (at least 32 characters):
+
+```sql
+select vault.create_secret('https://<site>/api/wa/work', 'wa_work_url', 'WhatsApp work address');
+select vault.create_secret('<the second key>', 'wa_work_key', 'WhatsApp work key');
+```
+
+On staging add `?x-vercel-protection-bypass=<bypass secret>` to the address. The second key goes
+into Vercel as `WA_WORK_KEY`. Without these, messages are still answered straight away, but nothing
+that failed is tried again.
+
 ## 3. Vercel environment variables (server only)
 
 | Name | Value |
@@ -42,6 +56,7 @@ The same value goes into Vercel as `WA_WEBHOOK_KEY` for the matching environment
 | `WA_APP_SECRET` | App secret from step 1.4 |
 | `WA_VERIFY_TOKEN` | Any long random string you choose |
 | `WA_WEBHOOK_KEY` | The key from step 2 |
+| `WA_WORK_KEY` | The second key from step 2 |
 | `WA_SEND_MODE` | `graph` (`log` only prints replies; refused in production) |
 | `WA_PHONE_NUMBER_ID` | From step 1.4 |
 | `WA_ACCESS_TOKEN` | System-user token from step 1.3 |
@@ -91,4 +106,15 @@ Meta's error code. In the SQL editor:
 ```sql
 select created_at, kind, template, send_status, error
 from public.wa_messages where direction = 'out' order by created_at desc limit 20;
+```
+
+Incoming messages go `waiting` → `working` → `done`, or `failed`. Anything here for more than a few
+minutes means the scheduler isn't reaching the web app:
+
+```sql
+select created_at, work_status, attempts, next_try_at, error
+from public.wa_messages where work_status in ('waiting', 'working', 'failed') order by seq desc limit 20;
+
+-- What the web app answered: 202 is right, 403 a wrong key, 500 a missing setting.
+select created, status_code, error_msg from net._http_response order by created desc limit 10;
 ```

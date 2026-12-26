@@ -3,7 +3,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(35);
+select plan(38);
 
 delete from vault.secrets where name = 'wa_webhook_key';
 select vault.create_secret('test-wa-key-0123456789abcdef0123456789', 'wa_webhook_key');
@@ -115,10 +115,22 @@ select throws_ok(format($$ select public.wa_alert_result(%L, %L, 'x', true, '', 
   'P0002', 'Alert not found', 'recorded once');
 select is(public.wa_alert_result(pg_temp.k(), (current_setting('t.c')::jsonb -> 1 ->> 'id')::uuid, '', false, '131049', false), 'failed', 'a permanent failure ends it');
 select is(public.wa_alert_result(pg_temp.k(), (current_setting('t.c')::jsonb -> 2 ->> 'id')::uuid, '', false, '500', true), 'queued', 'a temporary one is tried again');
+select is(public.wa_claim_alerts(pg_temp.k(), 50), '[]'::jsonb, 'but not at once');
+select pg_temp.as_admin();
+update public.wa_messages set next_try_at = now() where kind = 'alert' and send_status = 'queued' and org_id = current_setting('t.org')::uuid;
+set local role anon;
 select is(jsonb_array_length(public.wa_claim_alerts(pg_temp.k(), 50)), 1, 'second try');
 select is(public.wa_alert_result(pg_temp.k(), (current_setting('t.c')::jsonb -> 2 ->> 'id')::uuid, '', false, '500', true), 'queued', 'still trying');
+select pg_temp.as_admin();
+update public.wa_messages set next_try_at = now() where kind = 'alert' and send_status = 'queued' and org_id = current_setting('t.org')::uuid;
+set local role anon;
 select is(jsonb_array_length(public.wa_claim_alerts(pg_temp.k(), 50)), 1, 'third try');
-select is(public.wa_alert_result(pg_temp.k(), (current_setting('t.c')::jsonb -> 2 ->> 'id')::uuid, '', false, '500', true), 'failed', 'three tries at most');
+select is(public.wa_alert_result(pg_temp.k(), (current_setting('t.c')::jsonb -> 2 ->> 'id')::uuid, '', false, '500', true), 'queued', 'and again');
+select pg_temp.as_admin();
+update public.wa_messages set next_try_at = now() where kind = 'alert' and send_status = 'queued' and org_id = current_setting('t.org')::uuid;
+set local role anon;
+select is(jsonb_array_length(public.wa_claim_alerts(pg_temp.k(), 50)), 1, 'fourth try');
+select is(public.wa_alert_result(pg_temp.k(), (current_setting('t.c')::jsonb -> 2 ->> 'id')::uuid, '', false, '500', true), 'failed', 'four tries at most');
 
 -- ---------- delivery ----------
 select is(public.wa_status(pg_temp.k(), 'wamid.a1', 'read', ''), true, 'read');

@@ -29,8 +29,7 @@ function setup(batches: unknown[][], results: (SendResult | Error)[]) {
     return r instanceof Error ? Promise.reject(r) : Promise.resolve(r);
   });
   const sender = { name: 'log', send: vi.fn(), sendTemplate } as unknown as WaSender;
-  const wait = vi.fn(() => Promise.resolve());
-  return { deps: { db, sender, key: 'k', wait }, saved, sendTemplate, wait };
+  return { deps: { db, sender, key: 'k' }, saved, sendTemplate };
 }
 
 describe('dispatchAlerts', () => {
@@ -50,13 +49,15 @@ describe('dispatchAlerts', () => {
       { p_id: 'a', p_sent: true, p_wa_message_id: 'w1' },
       { p_id: 'b', p_sent: false, p_error: '132001', p_retry: false },
     ]);
-    expect(t.wait).not.toHaveBeenCalled();
   });
-  it('waits and tries again after a network failure', async () => {
-    const t = setup([[alert('a')], [alert('a')]], [new Error('timeout'), { ok: true, id: 'w1' }]);
-    expect(await dispatchAlerts(t.deps)).toBe(1);
-    expect(t.wait).toHaveBeenCalledTimes(1);
-    expect(t.saved[0]).toMatchObject({ p_error: 'network', p_retry: true });
+  it('asks for another try only when the alert never left', async () => {
+    const down = Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } });
+    const t = setup([[alert('a'), alert('b')]], [down, new Error('timeout')]);
+    expect(await dispatchAlerts(t.deps)).toBe(0);
+    expect(t.saved).toMatchObject([
+      { p_id: 'a', p_error: 'network', p_retry: true },
+      { p_id: 'b', p_error: 'unsure', p_retry: false },
+    ]);
   });
   it('an alert that cannot be read is failed, not sent', async () => {
     const t = setup([[{ ...alert('a'), params: {} }]], []);

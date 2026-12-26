@@ -1,4 +1,10 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+
+/** Compares a given secret with ours without leaking, by timing, how much matched. */
+export function sameSecret(given: string | null, expected: string): boolean {
+  const hash = (s: string) => createHash('sha256').update(s, 'utf8').digest();
+  return given !== null && expected !== '' && timingSafeEqual(hash(given), hash(expected));
+}
 
 /**
  * Checks Meta's `X-Hub-Signature-256` header against the RAW request body (before JSON.parse).

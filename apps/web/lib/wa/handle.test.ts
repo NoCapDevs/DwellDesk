@@ -1,82 +1,100 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { WaDb } from './db';
-import { handleInbound } from './handle';
-import type { WaSender } from './send';
+import { handleMessage, type QueuedMessage } from './handle';
+import type { SendResult, WaSender } from './send';
 
-const msg = { id: 'w1', from: '919800000001', kind: 'text' as const, body: 'LINK 123456' };
+const linked = { result: 'linked', pg_name: 'Sunrise', role: 'owner' } as const;
+const known = {
+  result: 'known',
+  pg_name: 'Sunrise',
+  role: 'owner',
+  identity_id: 'i',
+  property_id: 'p',
+} as const;
+const msg = (over: Partial<QueuedMessage> = {}): QueuedMessage => ({
+  id: 'm1',
+  attempt: 1,
+  from: '919800000001',
+  kind: 'text',
+  body: 'hi',
+  outcome: linked,
+  ...over,
+});
 
-function fakeDb(inbound: unknown, reserve: unknown = { ok: true, id: 'r1' }) {
+function setup(
+  sent: SendResult | Error = { ok: true, id: 'wamid.9' },
+  reserve: unknown = { ok: true, id: 'r1' },
+) {
   const calls: { fn: string; args: Record<string, unknown> }[] = [];
   const db = {
     rpc(fn: string, args: Record<string, unknown>) {
       calls.push({ fn, args });
-      const data = fn === 'wa_inbound' ? inbound : fn === 'wa_reserve_reply' ? reserve : null;
-      return Promise.resolve({ data, error: null });
+      return Promise.resolve({ data: fn === 'wa_reserve_reply' ? reserve : null, error: null });
     },
   } as unknown as WaDb;
-  return { db, calls };
+  const send = vi.fn(() => (sent instanceof Error ? Promise.reject(sent) : Promise.resolve(sent)));
+  const sender = { name: 'log', send, sendTemplate: vi.fn() } as unknown as WaSender;
+  return { deps: { db, sender, key: 'k', site: 'https://x.test' }, calls, send };
 }
-const sender = (ok = true): WaSender & { send: ReturnType<typeof vi.fn> } => ({
-  name: 'log',
-  sendTemplate: vi.fn(),
-  send: vi.fn().mockResolvedValue({ ok, id: ok ? 'wamid.9' : null }),
-});
 
-describe('handleInbound', () => {
-  it('links, replies once and records the send', async () => {
-    const { db, calls } = fakeDb({ result: 'linked', pg_name: 'Sunrise', role: 'owner' });
-    const s = sender();
-    expect(await handleInbound(msg, { db, sender: s, key: 'k', site: 'https://x.test' })).toBe(
-      'sent',
-    );
-    expect(s.send).toHaveBeenCalledWith(
+describe('handleMessage', () => {
+  it('replies once, for that message, and records the send', async () => {
+    const t = setup();
+    expect(await handleMessage(msg(), t.deps)).toEqual({ ok: true });
+    expect(t.send).toHaveBeenCalledWith(
       '919800000001',
       expect.stringContaining('Linked to DwellDesk for Sunrise'),
       expect.anything(),
     );
-    expect(calls.map((c) => c.fn)).toEqual(['wa_inbound', 'wa_reserve_reply', 'wa_reply_result']);
-    expect(calls[2]!.args).toMatchObject({ p_id: 'r1', p_wa_message_id: 'wamid.9', p_sent: true });
+    expect(t.calls.map((c) => c.fn)).toEqual(['wa_reserve_reply', 'wa_reply_result']);
+    expect(t.calls[0]!.args).toMatchObject({ p_message_id: 'm1' });
+    expect(t.calls[1]!.args).toMatchObject({
+      p_id: 'r1',
+      p_wa_message_id: 'wamid.9',
+      p_sent: true,
+    });
   });
-  it('a retry gets no reply', async () => {
-    const { db, calls } = fakeDb({ result: 'duplicate' });
-    const s = sender();
-    expect(await handleInbound(msg, { db, sender: s, key: 'k', site: 'https://x.test' })).toBe(
-      'no_reply',
-    );
-    expect(s.send).not.toHaveBeenCalled();
-    expect(calls).toHaveLength(1);
+  it('sends nothing when the database says no', async () => {
+    for (const reason of ['daily_limit', 'window_closed', 'already_sent']) {
+      const t = setup(undefined, { ok: false, reason });
+      expect(await handleMessage(msg(), t.deps)).toEqual({ ok: true });
+      expect(t.send).not.toHaveBeenCalled();
+    }
   });
-  it('sends nothing when the free limits say no', async () => {
-    const { db } = fakeDb({ result: 'unknown' }, { ok: false, reason: 'daily_limit' });
-    const s = sender();
-    expect(await handleInbound(msg, { db, sender: s, key: 'k', site: 'https://x.test' })).toBe(
-      'not_allowed',
-    );
-    expect(s.send).not.toHaveBeenCalled();
+  it('an earlier try that may have gone out is not repeated', async () => {
+    const t = setup(undefined, { ok: false, reason: 'unsure' });
+    expect(await handleMessage(msg(), t.deps)).toEqual({
+      ok: false,
+      error: 'unsure',
+      retry: false,
+    });
+    expect(t.send).not.toHaveBeenCalled();
   });
-  it('a failed send gives the reserved place back', async () => {
-    const { db, calls } = fakeDb({ result: 'unknown' });
-    expect(
-      await handleInbound(msg, { db, sender: sender(false), key: 'k', site: 'https://x.test' }),
-    ).toBe('send_failed');
-    expect(calls[2]!.args).toMatchObject({ p_sent: false });
+  it('a clear failure gives the reply back and asks for another try', async () => {
+    const t = setup({ ok: false, id: null, error: '503', retry: true });
+    expect(await handleMessage(msg(), t.deps)).toEqual({ ok: false, error: '503', retry: true });
+    expect(t.calls[1]!.args).toMatchObject({ p_sent: false });
+  });
+  it('no answer from Meta: the reply stays reserved and is not tried again', async () => {
+    const t = setup(new DOMException('timed out', 'TimeoutError') as Error);
+    expect(await handleMessage(msg(), t.deps)).toEqual({
+      ok: false,
+      error: 'unsure',
+      retry: false,
+    });
+    expect(t.calls.map((c) => c.fn)).toEqual(['wa_reserve_reply']);
   });
   it('STOP turns alerts off; the word inside a sentence does not', async () => {
-    const known = { result: 'known', pg_name: 'Sunrise', role: 'owner' };
-    const one = fakeDb(known);
-    const s = sender();
-    await handleInbound({ ...msg, body: ' Stop ' }, { db: one.db, sender: s, key: 'k', site: 'x' });
-    expect(one.calls[1]).toMatchObject({ fn: 'wa_set_alerts', args: { p_on: false } });
-    expect(s.send).toHaveBeenCalledWith(
+    const one = setup();
+    await handleMessage(msg({ outcome: known, body: ' Stop ' }), one.deps);
+    expect(one.calls[0]).toMatchObject({ fn: 'wa_set_alerts', args: { p_on: false } });
+    expect(one.send).toHaveBeenCalledWith(
       expect.anything(),
       expect.stringContaining('Alerts are off'),
       expect.anything(),
     );
-    const two = fakeDb(known);
-    await handleInbound(
-      { ...msg, body: 'stop the leak' },
-      { db: two.db, sender: sender(), key: 'k', site: 'x' },
-    );
+    const two = setup();
+    await handleMessage(msg({ outcome: known, body: 'stop the leak' }), two.deps);
     expect(two.calls.map((c) => c.fn)).not.toContain('wa_set_alerts');
   });
 });
