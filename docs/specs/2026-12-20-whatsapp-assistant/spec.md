@@ -77,3 +77,6 @@ Connect page), `WA_SEND_MODE` (`graph`, or `log` for local and tests; `log` is r
 
 AI, tools, confirm cards, Hindi/Hinglish, the reply-count screen, Meta account setup (owner,
 in parallel; see the plan's "Now" row).
+
+> **26 Dec 2026:** the monthly limits in "Free limits" were removed by
+> `docs/specs/2026-12-26-whatsapp-paid-alerts/spec.md`.

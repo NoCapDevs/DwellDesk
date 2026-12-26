@@ -1,13 +1,14 @@
 import { after } from 'next/server';
-import { handleInbound, type WaDb } from '@/lib/wa/handle';
-import { parseInbound } from '@/lib/wa/payload';
-import { selectWaSender, WaConfigError } from '@/lib/wa/send';
+import type { WaDb } from '@/lib/wa/db';
+import { handleInbound } from '@/lib/wa/handle';
+import { parseInbound, parseStatuses } from '@/lib/wa/payload';
+import { WaConfigError, waSenderFromEnv } from '@/lib/wa/send';
 import { isValidSignature } from '@/lib/wa/signature';
 import { createAnonClient } from '@/lib/supabase/anon';
 
 /**
- * WhatsApp Cloud API webhook (roadmap 1.23, week 1).
- * Spec: docs/specs/2026-12-20-whatsapp-assistant/spec.md
+ * WhatsApp Cloud API webhook: messages in, and delivery statuses of messages out.
+ * Specs: docs/specs/2026-12-20-whatsapp-assistant, docs/specs/2026-12-26-whatsapp-paid-alerts
  * No service-role key: the database functions it calls check WA_WEBHOOK_KEY.
  */
 export const runtime = 'nodejs';
@@ -47,13 +48,7 @@ export async function POST(request: Request): Promise<Response> {
 
   let sender;
   try {
-    sender = selectWaSender({
-      WA_SEND_MODE: process.env.WA_SEND_MODE,
-      WA_PHONE_NUMBER_ID: process.env.WA_PHONE_NUMBER_ID,
-      WA_ACCESS_TOKEN: process.env.WA_ACCESS_TOKEN,
-      WA_GRAPH_VERSION: process.env.WA_GRAPH_VERSION,
-      VERCEL_ENV: process.env.VERCEL_ENV,
-    });
+    sender = waSenderFromEnv();
   } catch (error) {
     console.error(
       JSON.stringify({
@@ -65,10 +60,22 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const messages = parseInbound(json);
+  const statuses = parseStatuses(json);
   const site = new URL(request.url).origin;
   // Answer Meta at once (or it retries); do the work after the response.
   after(async () => {
     const db = createAnonClient() as unknown as WaDb;
+    for (const st of statuses) {
+      const { error } = await db.rpc('wa_status', {
+        p_key: key,
+        p_wa_message_id: st.id,
+        p_status: st.status,
+        p_error: st.error,
+      });
+      if (error) console.error(JSON.stringify({ msg: 'wa.status_failed', code: error.code }));
+      if (st.status === 'failed')
+        console.error(JSON.stringify({ msg: 'wa.not_delivered', code: st.error }));
+    }
     for (const m of messages) {
       try {
         await handleInbound(m, { db, sender, key, site });

@@ -106,7 +106,7 @@ insert into public.wa_messages (direction, wa_id, org_id, property_id, kind, sen
   select 'out', '919800000001', current_setting('t.org')::uuid, current_setting('t.p1')::uuid, 'reply', 'sent'
   from generate_series(1, 450);
 set local role anon;
-select is(pg_temp.reserve('919800000002'), 'pg_cap', '450 replies a month per PG');
+select is(pg_temp.reserve('919800000002'), 'ok', 'no monthly cap (26 Dec)');
 set local role postgres;
 delete from public.wa_messages where direction = 'out' and property_id = current_setting('t.p1')::uuid and body is null;
 

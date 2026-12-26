@@ -7,6 +7,7 @@ import { getSession } from '@/lib/session';
 import { createAnonClient } from '@/lib/supabase/anon';
 import { createClient } from '@/lib/supabase/server';
 import { TOKEN_PATTERN } from '@/lib/tenant-view';
+import { sendAlertsSoon } from '@/lib/wa/soon';
 import { CATEGORY_KEYS } from '@/lib/complaints';
 
 type State = ActionResult<string | undefined> | null;
@@ -61,6 +62,7 @@ export async function logComplaint(_prev: State, form: FormData): Promise<State>
     p_note: parsed.data.note,
   });
   if (error) return fromDb(error);
+  sendAlertsSoon();
   refreshStaff();
   return ok('Complaint logged');
 }
@@ -78,6 +80,7 @@ export async function raiseComplaint(_prev: State, form: FormData): Promise<Stat
   });
   if (error) return fromDb(error);
   revalidatePath(`/t/${parsed.data.token}`);
+  sendAlertsSoon();
   refreshStaff();
   return ok('Sent. Your warden will look at it.');
 }

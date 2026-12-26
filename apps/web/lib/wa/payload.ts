@@ -16,6 +16,8 @@ const message = z.object({
   from: z.string().regex(/^[1-9][0-9]{7,14}$/),
   type: z.string(),
   text: z.object({ body: z.string() }).optional(),
+  /** A tap on a template's quick-reply button. */
+  button: z.object({ payload: z.string() }).optional(),
   interactive: z
     .object({
       button_reply: z.object({ id: z.string() }).optional(),
@@ -30,7 +32,14 @@ const webhook = z.object({
       z.object({
         changes: z
           .array(
-            z.object({ value: z.object({ messages: z.array(z.unknown()).optional() }).loose() }),
+            z.object({
+              value: z
+                .object({
+                  messages: z.array(z.unknown()).optional(),
+                  statuses: z.array(z.unknown()).optional(),
+                })
+                .loose(),
+            }),
           )
           .optional(),
       }),
@@ -39,7 +48,7 @@ const webhook = z.object({
 });
 
 /**
- * Messages in a Cloud API webhook body. Delivery statuses and anything malformed are skipped;
+ * Messages in a Cloud API webhook body. Anything malformed is skipped;
  * one bad message never hides the others.
  */
 export function parseInbound(json: unknown): InboundMessage[] {
@@ -51,11 +60,12 @@ export function parseInbound(json: unknown): InboundMessage[] {
       for (const raw of change.value.messages ?? []) {
         const m = message.safeParse(raw);
         if (!m.success) continue;
-        const { id, from, type, text, interactive } = m.data;
+        const { id, from, type, text, interactive, button } = m.data;
         if (type === 'text' && text) {
           out.push({ id, from, kind: 'text', body: text.body.slice(0, 4096) });
         } else if (type === 'interactive' || type === 'button') {
-          const tapped = interactive?.button_reply?.id ?? interactive?.list_reply?.id;
+          const tapped =
+            interactive?.button_reply?.id ?? interactive?.list_reply?.id ?? button?.payload;
           out.push(
             tapped
               ? { id, from, kind: 'button', body: tapped.slice(0, 256) }
@@ -68,4 +78,33 @@ export function parseInbound(json: unknown): InboundMessage[] {
     }
   }
   return out;
+}
+
+/** Meta's news about a message we sent. */
+export interface DeliveryStatus {
+  id: string;
+  status: 'delivered' | 'read' | 'failed';
+  /** Meta's error code when it failed. */
+  error: string;
+}
+
+const statusUpdate = z.object({
+  id: z.string().min(1).max(200),
+  status: z.enum(['delivered', 'read', 'failed']), // "sent" is recorded when we send
+  errors: z.array(z.object({ code: z.number() })).optional(),
+});
+
+export function parseStatuses(json: unknown): DeliveryStatus[] {
+  const parsed = webhook.safeParse(json);
+  if (!parsed.success) return [];
+  return (parsed.data.entry ?? []).flatMap((entry) =>
+    (entry.changes ?? []).flatMap((change) =>
+      (change.value.statuses ?? []).flatMap((raw) => {
+        const s = statusUpdate.safeParse(raw);
+        if (!s.success) return [];
+        const { id, status, errors } = s.data;
+        return [{ id, status, error: status === 'failed' ? String(errors?.[0]?.code ?? '') : '' }];
+      }),
+    ),
+  );
 }

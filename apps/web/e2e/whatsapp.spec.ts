@@ -110,6 +110,25 @@ test('owner and warden connect WhatsApp with a code; owner unlinks', async ({ br
     });
   }).toPass({ timeout: 15_000 });
 
+  // STOP and START turn the alerts off and on.
+  for (const [word, shown] of [
+    ['STOP', /Alerts are off/],
+    ['start', /Send STOP on WhatsApp/],
+  ] as const) {
+    expect((await waMessage(owner, ownerNumber, word)).status()).toBe(200);
+    await expect(async () => {
+      await owner.reload();
+      await expect(mine.getByText(shown)).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
+  }
+
+  // Something for the owner to check: recording it still works with alerts going out.
+  await warden.goto('/warden/cash');
+  await warden.getByRole('combobox', { name: /^Resident/ }).selectOption({ index: 1 });
+  await warden.getByLabel('Amount received').fill('1111');
+  await warden.getByRole('button', { name: 'Send to owner' }).click();
+  await expect(warden.getByText('Sent to the owner for OK')).toBeVisible();
+
   // Warden: their own number in the warden slot.
   await openWhatsApp(warden, '/warden');
   const wardenCode = await connect(warden);

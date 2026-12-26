@@ -1,24 +1,7 @@
+import type { WaDb } from './db';
 import type { InboundMessage } from './payload';
-import { replyFor, type InboundResult } from './replies';
+import { alertsReply, alertsWord, replyFor, type InboundResult } from './replies';
 import type { WaSender } from './send';
-
-type RpcResult = { data: unknown; error: { code: string } | null };
-
-/** The three key-checked database functions the webhook may call (anon key + WA_WEBHOOK_KEY). */
-export interface WaDb {
-  rpc(
-    fn: 'wa_inbound',
-    args: { p_key: string; p_wa_id: string; p_message_id: string; p_kind: string; p_body: string },
-  ): PromiseLike<RpcResult>;
-  rpc(
-    fn: 'wa_reserve_reply',
-    args: { p_key: string; p_wa_id: string; p_body: string },
-  ): PromiseLike<RpcResult>;
-  rpc(
-    fn: 'wa_reply_result',
-    args: { p_key: string; p_id: string; p_wa_message_id: string; p_sent: boolean },
-  ): PromiseLike<RpcResult>;
-}
 
 export interface HandleDeps {
   db: WaDb;
@@ -33,8 +16,8 @@ export type HandleOutcome = 'db_error' | 'no_reply' | 'not_allowed' | 'sent' | '
 const SEND_TIMEOUT_MS = 5000;
 
 /**
- * One inbound message: record it (once), decide the reply, reserve a free reply (24-hour
- * window and monthly caps are checked in the database), send, record the result.
+ * One inbound message: record it (once), decide the reply, reserve it (the database checks the
+ * 24-hour window), send, record the result.
  * Logs outcome codes only, never numbers or text.
  */
 export async function handleInbound(m: InboundMessage, deps: HandleDeps): Promise<HandleOutcome> {
@@ -50,7 +33,18 @@ export async function handleInbound(m: InboundMessage, deps: HandleDeps): Promis
     console.error(JSON.stringify({ msg: 'wa.inbound_failed', code: inbound.error.code }));
     return 'db_error';
   }
-  const text = replyFor(inbound.data as InboundResult, deps.site);
+  const outcome = inbound.data as InboundResult;
+  let text = replyFor(outcome, deps.site);
+  const word = outcome.result === 'known' && m.kind === 'text' ? alertsWord(m.body) : null;
+  if (word) {
+    const on = word === 'start';
+    const set = await db.rpc('wa_set_alerts', { p_key: key, p_wa_id: m.from, p_on: on });
+    if (set.error) {
+      console.error(JSON.stringify({ msg: 'wa.set_alerts_failed', code: set.error.code }));
+      return 'db_error';
+    }
+    text = alertsReply(on);
+  }
   if (!text) return 'no_reply';
 
   const reserved = await db.rpc('wa_reserve_reply', { p_key: key, p_wa_id: m.from, p_body: text });

@@ -115,6 +115,7 @@ Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-26 | WhatsApp runs as a normal paid API: no monthly caps, templates allowed, Meta Cloud API directly (no provider in between) | Owner decision; about ₹0.115 a message, and DwellDesk can message first |
 | 2026-12-20 | WhatsApp assistant pilot (2 PGs, owner + one warden each) pulled forward from Phase 2; Cloudflare hosting move on hold | Owner decision; builds on the web app, read-only first, ₹0 for WhatsApp |
 | 2026-12-19 | An account is a membership (later also a resident's linked stay), not a sign-in identity. A code sent to an unknown email still creates an identity, which sees "No account for this login"; "You already have an account" is shown after the code, never before | Invited wardens can sign in the first time; nobody can find out whether an email has an account without receiving its code |
 | 2026-12-18 | Existing residents join through one link and fill their own details; the owner/warden adds rent, deposit and "paid this month", confirms each, then the owner locks the list | Most owners keep paper registers, not Excel. Typing becomes ticking |

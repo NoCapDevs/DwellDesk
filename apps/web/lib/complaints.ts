@@ -3,27 +3,9 @@ import { loadBoard } from '@/lib/bed-board';
 import { createAnonClient } from '@/lib/supabase/anon';
 import type { Supabase } from '@/lib/supabase/server';
 
+export * from '@/lib/complaint-categories';
+
 /** Complaints (spec docs/specs/2026-12-13-complaints). */
-export const CATEGORIES = [
-  ['electrical', 'Electrical'],
-  ['plumbing', 'Water / plumbing'],
-  ['cleaning', 'Cleaning'],
-  ['furniture', 'Furniture'],
-  ['wifi', 'Wi-Fi'],
-  ['food', 'Food'],
-  ['other', 'Other'],
-] as const;
-export type Category = (typeof CATEGORIES)[number][0];
-export const CATEGORY_KEYS = [
-  'electrical',
-  'plumbing',
-  'cleaning',
-  'furniture',
-  'wifi',
-  'food',
-  'other',
-] as const satisfies readonly Category[];
-export const categoryLabel = (c: string) => CATEGORIES.find(([k]) => k === c)?.[1] ?? 'Other';
 export const STATUS_LABEL = { open: 'Open', in_progress: 'Being fixed', fixed: 'Fixed' } as const;
 export type ComplaintStatus = keyof typeof STATUS_LABEL;
 

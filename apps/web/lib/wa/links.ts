@@ -9,6 +9,8 @@ export interface WaLink {
   number_end: string | null;
   expires_at: string | null;
   linked_at: string | null;
+  /** False after the person sent STOP. */
+  alerts_on: boolean;
 }
 export interface WaLinks {
   enabled: boolean;

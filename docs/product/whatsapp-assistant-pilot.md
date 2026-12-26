@@ -21,6 +21,9 @@ The assistant goes live for 2 pilot PGs and 4 people (each PG’s owner and one 
 
 ## Free-limit budget
 
+> **Changed 26 Dec 2026:** the free-tier limits below no longer apply. No reply caps, and paid
+> templates are allowed. See `docs/specs/2026-12-26-whatsapp-paid-alerts/spec.md`.
+
 WhatsApp costs ₹0 if the 4 users always message first and DwellDesk only replies. AI costs roughly ₹150–400 a month for all 4 users.
 
 **WhatsApp (Meta rules from 1 Oct 2026):** the first 1,000 service replies a month per business number are free; templates are always paid. The pilot sends no templates and stops at 900 replies, split 450 per PG. That is about 7 replies a day per person. A confirm card and its “Done” message count as 2 replies.

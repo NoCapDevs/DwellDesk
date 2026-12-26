@@ -6,6 +6,7 @@ import { parseRupeesInput } from '@dwelldesk/core';
 import { fail, fromDb, ok, type ActionResult } from '@/lib/action';
 import { requireOwner, requireWarden } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
+import { sendAlertsSoon } from '@/lib/wa/soon';
 
 type State = ActionResult<string | undefined> | null;
 
@@ -41,6 +42,7 @@ export async function recordHandover(_prev: State, form: FormData): Promise<Stat
     p_note: note,
   });
   if (error) return fromDb(error);
+  sendAlertsSoon();
   revalidatePath('/warden/cash');
   revalidatePath('/owner');
   revalidatePath('/owner/rent');

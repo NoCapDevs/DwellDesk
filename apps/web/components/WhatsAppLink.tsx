@@ -79,7 +79,10 @@ export function WhatsAppLink({
           {mine ? (
             <>
               <p className="text-base">
-                Number ending {mine.number_end}. Message the DwellDesk number any time.
+                Number ending {mine.number_end}.{' '}
+                {mine.alerts_on
+                  ? 'You get a message when something needs you. Send STOP on WhatsApp to turn these off.'
+                  : 'Alerts are off. Send START on WhatsApp to turn them back on.'}
               </p>
               <SecondaryButton type="button" disabled={pending} onClick={() => remove(mine)}>
                 Unlink my number
@@ -116,8 +119,8 @@ export function WhatsAppLink({
           ) : (
             <>
               <p className="text-base">
-                Ask DwellDesk about {pgName} on WhatsApp. Only your own number, and only after you
-                send a code from it.
+                Get a WhatsApp message when something at {pgName} needs you. By connecting, you
+                agree to get these alerts; send STOP any time to turn them off.
               </p>
               <PrimaryButton type="button" disabled={pending} onClick={newCode}>
                 {pending ? 'Making a code…' : 'Connect WhatsApp'}

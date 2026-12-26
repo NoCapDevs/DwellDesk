@@ -6,6 +6,7 @@ import { parseRupeesInput } from '@dwelldesk/core';
 import { formObject, fromDb, fromZod, ok, type ActionResult } from '@/lib/action';
 import { requireWarden } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
+import { sendAlertsSoon } from '@/lib/wa/soon';
 
 /** Warden records money received; it waits for the owner's OK (domain rule 7). */
 type State = ActionResult<string | undefined> | null;
@@ -46,6 +47,7 @@ export async function recordCash(_prev: State, form: FormData): Promise<State> {
     p_note: v.note,
   });
   if (error) return fromDb(error);
+  sendAlertsSoon();
   revalidatePath('/warden/cash');
   return ok('Sent to the owner for OK');
 }

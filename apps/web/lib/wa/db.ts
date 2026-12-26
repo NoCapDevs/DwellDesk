@@ -1,0 +1,15 @@
+type RpcResult = { data: unknown; error: { code: string } | null };
+
+/** The key-checked database functions WhatsApp code may call (anon key + WA_WEBHOOK_KEY). */
+export type WaRpc =
+  | 'wa_inbound'
+  | 'wa_reserve_reply'
+  | 'wa_reply_result'
+  | 'wa_set_alerts'
+  | 'wa_status'
+  | 'wa_claim_alerts'
+  | 'wa_alert_result';
+
+export interface WaDb {
+  rpc(fn: WaRpc, args: Record<string, string | number | boolean>): PromiseLike<RpcResult>;
+}

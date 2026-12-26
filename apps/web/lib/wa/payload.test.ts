@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseInbound } from './payload';
+import { parseInbound, parseStatuses } from './payload';
 
 const wrap = (messages: unknown[]) => ({
   entry: [{ changes: [{ value: { messaging_product: 'whatsapp', messages } }] }],
@@ -24,6 +24,32 @@ describe('parseInbound', () => {
       { id: 'w1', from: '919800000001', kind: 'text', body: 'LINK 123456' },
       { id: 'w2', from: '919800000001', kind: 'button', body: 'confirm:abc' },
       { id: 'w3', from: '919800000001', kind: 'other', body: null },
+    ]);
+  });
+  it("reads a tap on a template's button", () => {
+    expect(
+      parseInbound(
+        wrap([
+          {
+            id: 'w4',
+            from: '919800000001',
+            type: 'button',
+            button: { payload: 'confirm:1', text: 'OK' },
+          },
+        ]),
+      ),
+    ).toEqual([{ id: 'w4', from: '919800000001', kind: 'button', body: 'confirm:1' }]);
+  });
+  it('reads delivery statuses, without the "sent" we already know', () => {
+    const statuses = [
+      { id: 'a', status: 'sent' },
+      { id: 'a', status: 'delivered' },
+      { id: 'b', status: 'failed', errors: [{ code: 131049, title: 'x' }] },
+      { status: 'read' },
+    ];
+    expect(parseStatuses({ entry: [{ changes: [{ value: { statuses } }] }] })).toEqual([
+      { id: 'a', status: 'delivered', error: '' },
+      { id: 'b', status: 'failed', error: '131049' },
     ]);
   });
   it('skips statuses, malformed messages and junk without losing the rest', () => {

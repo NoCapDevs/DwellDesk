@@ -6,6 +6,7 @@ import { parseRupeesInput } from '@dwelldesk/core';
 import { fail, formObject, fromDb, fromZod, ok, type ActionResult } from '@/lib/action';
 import { createAnonClient } from '@/lib/supabase/anon';
 import { TOKEN_PATTERN } from '@/lib/tenant-view';
+import { sendAlertsSoon } from '@/lib/wa/soon';
 
 type State = ActionResult<string | undefined> | null;
 
@@ -44,6 +45,7 @@ export async function submitPayment(_prev: State, form: FormData): Promise<State
     p_paid_on: v.paidOn,
   });
   if (error) return fromDb(error);
+  sendAlertsSoon();
   revalidatePath(`/t/${v.token}`);
   return ok('Sent. Your PG will confirm it soon.');
 }

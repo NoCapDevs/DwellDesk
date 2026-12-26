@@ -1,9 +1,14 @@
-# WhatsApp assistant: setup (pilot, ₹0)
+# WhatsApp: setup
 
-For roadmap 1.23. Spec: `docs/specs/2026-12-20-whatsapp-assistant/spec.md`.
+For roadmap 1.15 and 1.23. Specs: `docs/specs/2026-12-20-whatsapp-assistant/spec.md`,
+`docs/specs/2026-12-26-whatsapp-paid-alerts/spec.md`.
+
+**Cost.** There are no monthly caps in DwellDesk. Meta bills the WhatsApp account per message:
+about ₹0.115 + GST for a utility template or a reply in India, with the first 1,000 replies a
+month free (third-party rate pages, Dec 2026; check Meta's own rate card before budgeting).
 Secrets go only into Vercel and Supabase, never into the repo or chat.
 
-## 1. Meta (owner, in parallel; free)
+## 1. Meta (owner)
 
 1. developers.facebook.com → register → **Create app**, type **Business** → add **WhatsApp**.
 2. **API Setup**: Meta gives a free test number. Under **To**, add the 4 pilot numbers (2 owners,
@@ -11,10 +16,13 @@ Secrets go only into Vercel and Supabase, never into the repo or chat.
 3. Permanent token: **Business settings › System users › Add** (admin) → assign the app and
    the WhatsApp account → **Generate token** with `whatsapp_business_messaging` and
    `whatsapp_business_management`. (The API Setup token expires within a day.)
-4. Note the **Phone number ID** (API Setup) and the **App secret** (App settings › Basic).
-5. Later, for the real number: a new SIM only for DwellDesk, two-step PIN, a payment method
-   with billing in **INR before 31 Dec 2026**, and business verification. The pilot sends no
-   templates, so it stays inside the free 1,000 replies a month.
+4. Note the **Phone number ID** and **WhatsApp Business Account ID** (API Setup), and the **App secret** (App settings › Basic).
+5. The real number: a new SIM only for DwellDesk (not used in the WhatsApp app), added under
+   **API Setup › Add phone number** with a two-step PIN.
+6. **WhatsApp Manager › Billing**: add a payment method, currency **INR** (Indian accounts must
+   switch by 31 Dec 2026). Without it Meta won't send templates.
+7. **Business settings › Security Centre**: start business verification (company documents).
+   Until it is approved Meta limits how many people a day you can message first.
 
 ## 2. The webhook key (per Supabase project)
 
@@ -48,7 +56,20 @@ WhatsApp › **Configuration › Webhook**: URL `https://<site>/api/wa/webhook`,
 `WA_VERIFY_TOKEN`, subscribe to **messages**. Staging is behind Vercel Deployment Protection:
 add `?x-vercel-protection-bypass=<bypass secret>` to the URL, as for the SMS hook.
 
-## 5. Switch the assistant on for a pilot PG (the team, SQL editor)
+## 5. Submit the message templates
+
+Meta must approve each template before DwellDesk can send it. The five are in
+`apps/web/lib/wa/templates.ts`. In PowerShell, in `apps/web`, first look at them:
+
+```powershell
+node scripts/wa-templates.mjs https://dwell-desk.vercel.app
+```
+
+Then set `$env:WA_BUSINESS_ACCOUNT_ID` and `$env:WA_ACCESS_TOKEN` in that window and run the same
+command with `--submit`. Status shows in **WhatsApp Manager › Message templates**. Until a template
+is approved its alerts are recorded as failed (Meta error 132001) and nothing else is affected.
+
+## 6. Switch WhatsApp on for a PG (the team, SQL editor)
 
 ```sql
 update public.property_settings set whatsapp_assistant = true
@@ -57,3 +78,13 @@ where property_id = '<pg id>';
 
 Set it back to `false` to pause that PG (the kill switch). Then the owner and one warden open
 **Account › WhatsApp** in DwellDesk, tap **Connect WhatsApp**, and send the code from their phone.
+
+## 7. Is it working?
+
+Every message is a row in `wa_messages`: `queued` → `sent` → `delivered` → `read`, or `failed` with
+Meta's error code. In the SQL editor:
+
+```sql
+select created_at, kind, template, send_status, error
+from public.wa_messages where direction = 'out' order by created_at desc limit 20;
+```

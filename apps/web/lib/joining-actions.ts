@@ -11,6 +11,7 @@ import { PRIVACY_NOTICE_VERSION } from '@/lib/privacy-notice';
 import { RELATIONS } from '@/lib/residents';
 import { getSession, requireOwner } from '@/lib/session';
 import { createClient, type Supabase } from '@/lib/supabase/server';
+import { sendAlertsSoon } from '@/lib/wa/soon';
 
 type State<T = undefined> = ActionResult<T> | null;
 
@@ -205,6 +206,7 @@ export async function joinBed(_prev: State, form: FormData): Promise<State> {
       return fail('invalid_input', error.message, { familyPhone: error.message });
     return fromDb(error);
   }
+  sendAlertsSoon();
   await upload(supabase, slotSchema.parse(data), file.file);
   for (const p of [`/j/${v.token}`, '/owner', '/owner/beds', '/warden/beds', '/owner/approvals'])
     revalidatePath(p);

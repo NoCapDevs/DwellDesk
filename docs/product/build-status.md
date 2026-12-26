@@ -24,7 +24,7 @@ serving yet.
 | New item | State | What exists | What the new plan adds or changes |
 |---|---|---|---|
 | 0.1 Repo and tooling | Built | Monorepo, strict TS, lint, Vitest, Playwright, CI | Staging deploy from `main` (Vercel setup in progress) |
-| 0.2 Supabase projects | Built | Local dev; staging and prod in Mumbai, both with every migration up to `20261220000005` (20 Dec) | `20261220000006` (WhatsApp linking) waits for a push |
+| 0.2 Supabase projects | Built | Local dev; staging and prod in Mumbai, both with every migration up to `20261220000005` (20 Dec) | `20261220000006` and `20261226000001` (WhatsApp) wait for a push |
 | 0.3 Design and shell | Built (19 Dec) | V4 tokens and fonts, wordmark, top bar, desktop sidebar, bottom nav under 900px, drawer sheet, toast; screens say PG and resident | Interim app icon until the icon question is settled |
 | 0.4 External setup | Waiting on you | Gmail SMTP being set up | WhatsApp Business verification (new); SMS DLT for resident codes |
 | 1.1 Sign in and create an account | Built (19 Dec) | Welcome (Sign in · Create an account), Who are you?, owner email + code + name, PG, area and city; "You already have an account"; "No account for this login"; the account decides where you land | Resident accounts come with the links (1.6, 1.7); mobile sign-in waits for SMS |
@@ -41,7 +41,7 @@ serving yet.
 | 1.12 Invoice job | Partly | Owner presses "Create bills" (idempotent) after a dry-run list of each bill; one-off charges | Daily job waits on the worker host |
 | 1.13 Payments | Built (20 Dec) | UPI link + reference, warden cash one at a time **or a cash handover report** (several residents at once, no totals for wardens), owner confirm/reject or **Confirm all** for a handover, oldest-first, duplicate reference blocked | — |
 | 1.14 Receipts | Partly | Numbered printable page on the tenant link and Rent tab | PDF waits on the worker host |
-| 1.15 WhatsApp alerts | **New** | — | Needs a WhatsApp Business provider, approved templates and a webhook for buttons |
+| 1.15 WhatsApp alerts | Staff alerts built (26 Dec) | Owner: payment to check, cash handover, rent to approve, notice. Warden: new complaint. Queued in the database, sent through Meta's Cloud API as templates, delivery tracked, STOP/START | Meta account and template approval (docs/setup/whatsapp.md); resident alerts need their opt-in; timed alerts need a scheduler |
 | 1.16 Resident page | Built (20 Dec) | Residents sign in and land on /me: rent due, Pay by UPI, send the reference, receipts, complaints, deposit breakdown after leaving; several stays get a switcher. Give notice asks for a 6-digit code from their email first. Open my page from You’re in / You’re confirmed. Residents added by hand keep the personal link | — |
 | 1.17 Complaints | Built | Open → in progress → fixed, reopen within 3 days, old ones on owner home | Wording ("fixing") to match V4 |
 | 1.18 Notice and move-out | Built | Lock-in check, deposit ledger, settlement, refund, bed freed | — |
@@ -49,7 +49,7 @@ serving yet.
 | 1.20 Privacy operations | Partly | Retention setting, owner deletes due ID photos, CSV downloads, audit | Automatic deletion waits on the worker; consent withdrawal waits on legal |
 | 1.21 Observability | Not started | — | Needs a Sentry account and the worker host |
 | 1.22 Pilot launch | Not started | — | — |
-| 1.23 WhatsApp assistant pilot | Week 1 built (20 Dec) | Pilot switch per PG; owner and one warden link their number with a 10-minute code (Account › WhatsApp); signed webhook with no service-role key; replies only inside 24 hours, 450 a month per PG; unknown numbers get one fixed reply a day | Meta app and number (owner, docs/setup/whatsapp.md); weeks 2–6: AI and tools |
+| 1.23 WhatsApp assistant pilot | Week 1 built (20 Dec) | Pilot switch per PG; owner and one warden link their number with a 10-minute code (Account › WhatsApp); signed webhook with no service-role key; replies only inside 24 hours, no monthly caps (26 Dec); unknown numbers get one fixed reply a day | Meta app and number (owner, docs/setup/whatsapp.md); weeks 2–6: AI and tools |
 
 ## Order for the rest
 

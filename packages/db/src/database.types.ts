@@ -2527,6 +2527,7 @@ export type Database = {
       };
       wa_identities: {
         Row: {
+          alerts_on: boolean;
           code_expires_at: string | null;
           code_hash: string | null;
           created_at: string;
@@ -2542,6 +2543,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          alerts_on?: boolean;
           code_expires_at?: string | null;
           code_hash?: string | null;
           created_at?: string;
@@ -2556,6 +2558,7 @@ export type Database = {
           wa_id?: string | null;
         };
         Update: {
+          alerts_on?: boolean;
           code_expires_at?: string | null;
           code_hash?: string | null;
           created_at?: string;
@@ -2581,45 +2584,63 @@ export type Database = {
       };
       wa_messages: {
         Row: {
+          attempts: number;
           body: string | null;
           created_at: string;
           direction: string;
+          error: string | null;
           id: string;
           identity_id: string | null;
           kind: string;
+          next_try_at: string | null;
           org_id: string | null;
+          params: Json | null;
           property_id: string | null;
           reply_to: string | null;
           send_status: string | null;
+          template: string | null;
+          updated_at: string;
           wa_id: string;
           wa_message_id: string | null;
         };
         ComputedFields: never;
         Insert: {
+          attempts?: number;
           body?: string | null;
           created_at?: string;
           direction: string;
+          error?: string | null;
           id?: string;
           identity_id?: string | null;
           kind: string;
+          next_try_at?: string | null;
           org_id?: string | null;
+          params?: Json | null;
           property_id?: string | null;
           reply_to?: string | null;
           send_status?: string | null;
+          template?: string | null;
+          updated_at?: string;
           wa_id: string;
           wa_message_id?: string | null;
         };
         Update: {
+          attempts?: number;
           body?: string | null;
           created_at?: string;
           direction?: string;
+          error?: string | null;
           id?: string;
           identity_id?: string | null;
           kind?: string;
+          next_try_at?: string | null;
           org_id?: string | null;
+          params?: Json | null;
           property_id?: string | null;
           reply_to?: string | null;
           send_status?: string | null;
+          template?: string | null;
+          updated_at?: string;
           wa_id?: string;
           wa_message_id?: string | null;
         };
@@ -3370,6 +3391,18 @@ export type Database = {
         Returns: undefined;
       };
       uuid_v7: { Args: Record<PropertyKey, never>; Returns: string };
+      wa_alert_result: {
+        Args: {
+          p_error: string;
+          p_id: string;
+          p_key: string;
+          p_retry: boolean;
+          p_sent: boolean;
+          p_wa_message_id: string;
+        };
+        Returns: string;
+      };
+      wa_claim_alerts: { Args: { p_key: string; p_limit: number }; Returns: Json };
       wa_code_hash: { Args: { p_code: string }; Returns: string };
       wa_has_access: {
         Args: {
@@ -3391,12 +3424,27 @@ export type Database = {
         Returns: Json;
       };
       wa_key_ok: { Args: { p_key: string }; Returns: boolean };
-      wa_month_start: { Args: Record<PropertyKey, never>; Returns: string };
+      wa_queue_alert: {
+        Args: {
+          p_org_id: string;
+          p_params: Json;
+          p_property_id: string;
+          p_role: Database['public']['Enums']['membership_role'];
+          p_template: string;
+        };
+        Returns: number;
+      };
       wa_reply_result: {
         Args: { p_id: string; p_key: string; p_sent: boolean; p_wa_message_id: string };
         Returns: undefined;
       };
       wa_reserve_reply: { Args: { p_body: string; p_key: string; p_wa_id: string }; Returns: Json };
+      wa_resident_name: { Args: { p_tenancy_id: string }; Returns: string };
+      wa_set_alerts: { Args: { p_key: string; p_on: boolean; p_wa_id: string }; Returns: boolean };
+      wa_status: {
+        Args: { p_error: string; p_key: string; p_status: string; p_wa_message_id: string };
+        Returns: boolean;
+      };
       write_audit: {
         Args: {
           p_action: string;

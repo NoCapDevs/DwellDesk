@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { handleInbound, type WaDb } from './handle';
+import type { WaDb } from './db';
+import { handleInbound } from './handle';
 import type { WaSender } from './send';
 
 const msg = { id: 'w1', from: '919800000001', kind: 'text' as const, body: 'LINK 123456' };
@@ -17,6 +18,7 @@ function fakeDb(inbound: unknown, reserve: unknown = { ok: true, id: 'r1' }) {
 }
 const sender = (ok = true): WaSender & { send: ReturnType<typeof vi.fn> } => ({
   name: 'log',
+  sendTemplate: vi.fn(),
   send: vi.fn().mockResolvedValue({ ok, id: ok ? 'wamid.9' : null }),
 });
 
@@ -58,5 +60,23 @@ describe('handleInbound', () => {
       await handleInbound(msg, { db, sender: sender(false), key: 'k', site: 'https://x.test' }),
     ).toBe('send_failed');
     expect(calls[2]!.args).toMatchObject({ p_sent: false });
+  });
+  it('STOP turns alerts off; the word inside a sentence does not', async () => {
+    const known = { result: 'known', pg_name: 'Sunrise', role: 'owner' };
+    const one = fakeDb(known);
+    const s = sender();
+    await handleInbound({ ...msg, body: ' Stop ' }, { db: one.db, sender: s, key: 'k', site: 'x' });
+    expect(one.calls[1]).toMatchObject({ fn: 'wa_set_alerts', args: { p_on: false } });
+    expect(s.send).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.stringContaining('Alerts are off'),
+      expect.anything(),
+    );
+    const two = fakeDb(known);
+    await handleInbound(
+      { ...msg, body: 'stop the leak' },
+      { db: two.db, sender: sender(), key: 'k', site: 'x' },
+    );
+    expect(two.calls.map((c) => c.fn)).not.toContain('wa_set_alerts');
   });
 });

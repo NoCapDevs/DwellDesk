@@ -8,6 +8,7 @@ import { NOTICE_CODE_SENT } from '@/lib/notice';
 import { createClient } from '@/lib/supabase/server';
 import { createAnonClient } from '@/lib/supabase/anon';
 import { TOKEN_PATTERN } from '@/lib/tenant-view';
+import { sendAlertsSoon } from '@/lib/wa/soon';
 
 type State = ActionResult<string | undefined> | null;
 
@@ -22,6 +23,7 @@ export async function giveNotice(_prev: State, form: FormData): Promise<State> {
     p_leaving_on: parsed.data.date,
   });
   if (error) return fromDb(error);
+  sendAlertsSoon();
   revalidatePath(`/t/${parsed.data.token}`);
   revalidatePath('/owner');
   return ok('Sent. Your PG will confirm.');
@@ -88,6 +90,7 @@ export async function giveNoticeWithCode(_prev: State, form: FormData): Promise<
     p_leaving_on: parsed.data.date,
   });
   if (nErr) return fromDb(nErr);
+  sendAlertsSoon();
   revalidatePath('/me');
   revalidatePath('/owner');
   return ok('Sent. Your PG will confirm.');

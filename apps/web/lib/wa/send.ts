@@ -1,11 +1,29 @@
+import { renderTemplate, TEMPLATE_LANGUAGE, type TemplateName } from './templates';
+
+export interface SendResult {
+  ok: boolean;
+  /** Meta's message id, which delivery statuses refer to. */
+  id: string | null;
+  /** Meta's error code, or the HTTP status. */
+  error?: string;
+  /** True when trying again later could work. */
+  retry?: boolean;
+}
+
 /**
- * Sends free-form WhatsApp replies (no templates: they are paid, and the pilot never sends one).
- * `graph` calls the Cloud API; `log` prints instead, for local runs and tests, and is refused in
- * production.
+ * Sends WhatsApp messages: free-form replies (inside the 24-hour window) and approved templates
+ * (any time; Meta charges for each). `graph` calls the Cloud API; `log` prints instead, for local
+ * runs and tests, and is refused in production.
  */
 export interface WaSender {
   readonly name: 'graph' | 'log';
-  send(to: string, text: string, signal?: AbortSignal): Promise<{ ok: boolean; id: string | null }>;
+  send(to: string, text: string, signal?: AbortSignal): Promise<SendResult>;
+  sendTemplate(
+    to: string,
+    template: TemplateName,
+    values: readonly string[],
+    signal?: AbortSignal,
+  ): Promise<SendResult>;
 }
 
 export class WaConfigError extends Error {}
@@ -18,34 +36,67 @@ export type WaEnv = {
   VERCEL_ENV?: string | undefined;
 };
 
+/** Never prints the number. Local and preview only. */
 const logSender: WaSender = {
   name: 'log',
   send(_to, text) {
-    // Never the number. Local and preview only.
     console.info(`[wa] reply (log mode): ${text}`);
+    return Promise.resolve({ ok: true, id: null });
+  },
+  sendTemplate(_to, template, values) {
+    console.info(`[wa] alert (log mode): ${renderTemplate(template, values)}`);
     return Promise.resolve({ ok: true, id: null });
   },
 };
 
+/** Meta's codes for "slow down" and "temporarily unavailable". */
+const RETRY_CODES = new Set([1, 2, 4, 80007, 130429, 131000, 131016, 131056, 133004]);
+
 function graphSender(phoneNumberId: string, token: string, version: string): WaSender {
+  async function post(message: object, signal?: AbortSignal): Promise<SendResult> {
+    const res = await fetch(`https://graph.facebook.com/${version}/${phoneNumberId}/messages`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        ...message,
+      }),
+      ...(signal ? { signal } : {}),
+    });
+    const json = (await res.json().catch(() => ({}))) as {
+      messages?: { id: string }[];
+      error?: { code?: number };
+    };
+    if (res.ok) return { ok: true, id: json.messages?.[0]?.id ?? null };
+    const code = json.error?.code;
+    return {
+      ok: false,
+      id: null,
+      error: String(code ?? res.status),
+      retry:
+        res.status >= 500 || res.status === 429 || (code !== undefined && RETRY_CODES.has(code)),
+    };
+  }
   return {
     name: 'graph',
-    async send(to, text, signal) {
-      const res = await fetch(`https://graph.facebook.com/${version}/${phoneNumberId}/messages`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messaging_product: 'whatsapp',
-          recipient_type: 'individual',
+    send: (to, text, signal) =>
+      post({ to, type: 'text', text: { preview_url: false, body: text.slice(0, 4096) } }, signal),
+    sendTemplate: (to, template, values, signal) =>
+      post(
+        {
           to,
-          type: 'text',
-          text: { preview_url: false, body: text.slice(0, 4096) },
-        }),
-        ...(signal ? { signal } : {}),
-      });
-      const json = (await res.json().catch(() => ({}))) as { messages?: { id: string }[] };
-      return res.ok ? { ok: true, id: json.messages?.[0]?.id ?? null } : { ok: false, id: null };
-    },
+          type: 'template',
+          template: {
+            name: template,
+            language: { code: TEMPLATE_LANGUAGE },
+            components: [
+              { type: 'body', parameters: values.map((text) => ({ type: 'text', text })) },
+            ],
+          },
+        },
+        signal,
+      ),
   };
 }
 
@@ -72,3 +123,13 @@ export function selectWaSender(env: WaEnv): WaSender {
       throw new WaConfigError(`Unknown WA_SEND_MODE "${env.WA_SEND_MODE}"`);
   }
 }
+
+/** The sender for this deployment, from its environment variables. */
+export const waSenderFromEnv = (): WaSender =>
+  selectWaSender({
+    WA_SEND_MODE: process.env.WA_SEND_MODE,
+    WA_PHONE_NUMBER_ID: process.env.WA_PHONE_NUMBER_ID,
+    WA_ACCESS_TOKEN: process.env.WA_ACCESS_TOKEN,
+    WA_GRAPH_VERSION: process.env.WA_GRAPH_VERSION,
+    VERCEL_ENV: process.env.VERCEL_ENV,
+  });

@@ -12,6 +12,16 @@ export type InboundResult =
     }
   | { result: 'paused'; pg_name: string };
 
+/** STOP or START, typed on its own, turns this number's alerts off or on. */
+export function alertsWord(body: string | null): 'stop' | 'start' | null {
+  const w = (body ?? '').trim().toLowerCase();
+  return w === 'stop' || w === 'start' ? w : null;
+}
+export const alertsReply = (on: boolean): string =>
+  on
+    ? 'Alerts are on. Send STOP to turn them off.'
+    : 'Alerts are off. Send START to turn them back on.';
+
 /**
  * The reply for each outcome, or null for none. Week 1 has no assistant yet, so a linked
  * person gets a holding line pointing at the web app.
@@ -21,7 +31,7 @@ export function replyFor(r: InboundResult, site: string): string | null {
     case 'duplicate':
       return null;
     case 'linked':
-      return `Linked to DwellDesk for ${r.pg_name}. Answers on WhatsApp start soon; until then, use DwellDesk on the web: ${site}`;
+      return `Linked to DwellDesk for ${r.pg_name}. You’ll get alerts here when something needs you. Send STOP to turn them off. Everything else is on the web: ${site}`;
     case 'link_failed':
       return 'That code didn’t work. Make a new one on the WhatsApp page in DwellDesk; codes last 10 minutes.';
     case 'link_limited':
