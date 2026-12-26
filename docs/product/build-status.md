@@ -49,7 +49,7 @@ serving yet.
 | 1.20 Privacy operations | Partly | Retention setting, owner deletes due ID photos, CSV downloads, audit | Automatic deletion waits on the worker; consent withdrawal waits on legal |
 | 1.21 Observability | Not started | — | Needs a Sentry account and the worker host |
 | 1.22 Pilot launch | Not started | — | — |
-| 1.23 WhatsApp assistant | Tasks 1–4 of 14 built (26 Dec) | One phone per person for all their PGs; one owner and one owner-chosen warden per PG, held by the database; messages saved before Meta is answered, handled in order, one reply each, four tries; Supabase's scheduler wakes the app each minute only when something waits; no alert missed: tried until delivered or dealt with, 9 am to 8 pm, undelivered ones on the home page; message text cleared after 90 days | Task 4's test with three owners (needs the Meta test number); task 5 needs 100 real messages from owners and wardens; Meta app, number and keys |
+| 1.23 WhatsApp assistant | Tasks 1–4 of 14 built (26 Dec) | One phone per person for all their PGs; one owner and one owner-chosen warden per PG, held by the database; messages saved before Meta is answered, handled in order, one reply each, four tries; Supabase's scheduler wakes the app each minute only when something waits; no alert missed: tried until delivered or dealt with, 9 am to 8 pm, undelivered ones on the home page; message text cleared after 90 days | Task 4's test with three owners (needs the Meta test number); task 5 (understanding messages) spec waits for approval and needs 100 real messages from owners and wardens; Meta app, number and keys |
 
 ## Order for the rest
 
