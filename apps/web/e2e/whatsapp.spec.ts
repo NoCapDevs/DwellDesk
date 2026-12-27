@@ -1,10 +1,17 @@
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseEnv, promisify } from 'node:util';
 import { expect, test, type Page } from '@playwright/test';
-import { digits, newPhone, noHorizontalScroll, sendAndEnterCode, WARDEN } from './helpers';
+import {
+  digits,
+  localSql,
+  newPhone,
+  noHorizontalScroll,
+  sendAndEnterCode,
+  WARDEN,
+} from './helpers';
 
 // WhatsApp assistant (roadmap 1.23). Spec: docs/specs/2026-12-26-wa-task-1-tables/spec.md
 // Local values from apps/web/.env.local and supabase/seed.sql.
@@ -17,13 +24,7 @@ const WORK_KEY = 'local-dev-wa-work-key-0123456789abcdef';
 const KORAMANGALA = '44444444-4444-7444-8444-444444444441';
 const HSR = '44444444-4444-7444-8444-444444444442';
 
-/** Runs SQL on the local test database, for what only Meta could cause. */
-const localSql = (sql: string) =>
-  execFileSync('docker', ['exec', 'supabase_db_dwelldesk', 'psql', '-U', 'postgres', '-Atc', sql])
-    .toString()
-    .trim();
-
-/** The same on its own connection, without waiting: for two things at the same moment. */
+/** Like `localSql`, without waiting for it: for two things at the same moment. */
 const localSqlSoon = async (sql: string) =>
   (
     await promisify(execFile)('docker', [

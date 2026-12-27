@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
+import type { PostgrestError } from '@supabase/supabase-js';
 import { z } from 'zod';
 import {
   formatDate,
@@ -13,7 +14,9 @@ import {
 } from '@dwelldesk/core';
 import { fail, formObject, fromDb, fromZod, ok, type ActionResult } from '@/lib/action';
 import { businessToday } from '@/lib/bed-board';
+import { inParts } from '@/lib/long-lists';
 import { createDueBills, findDueBills } from '@/lib/rent';
+import { loadResidentMoney, type ResidentMoney } from '@/lib/rent-view';
 import { requireOwner } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
@@ -54,6 +57,15 @@ export async function createBills(_prev: State, _form: FormData): Promise<State>
     if (e && typeof e === 'object' && 'code' in e) return fromDb(e as Parameters<typeof fromDb>[0]);
     throw e;
   }
+}
+
+/** One resident's bills and payments, read when the owner opens them on Rent. */
+export async function openResident(tenancyId: string): Promise<ActionResult<ResidentMoney>> {
+  const ctx = await requireOwner();
+  if (!ctx.current || !z.uuid().safeParse(tenancyId).success) {
+    return fail('invalid_input', 'Resident not found.');
+  }
+  return ok(await loadResidentMoney(await createClient(), ctx.current.id, tenancyId));
 }
 
 const paymentSchema = z
@@ -175,15 +187,19 @@ export async function prepareReminders(tenancyIds: string[]): Promise<ActionResu
   const ids = z.array(z.uuid()).min(1).max(300).safeParse(tenancyIds);
   if (!ids.success) return fail('invalid_input', 'Pick who to remind.');
   const supabase = await createClient();
-  const [{ data: people, error: pErr }, { data: balances, error: bErr }] = await Promise.all([
-    supabase.from('tenancies').select('id, tenants(full_name, phone)').in('id', ids.data),
-    supabase
-      .from('tenancy_balances')
-      .select('tenancy_id, due, oldest_due')
-      .in('tenancy_id', ids.data),
-  ]);
-  if (pErr) return fromDb(pErr);
-  if (bErr) return fromDb(bErr);
+  const read = await Promise.all([
+    inParts(ids.data, (part) =>
+      supabase.from('tenancies').select('id, tenants(full_name, phone)').in('id', part),
+    ),
+    inParts(ids.data, (part) =>
+      supabase
+        .from('tenancy_balances')
+        .select('tenancy_id, due, oldest_due')
+        .in('tenancy_id', part),
+    ),
+  ]).catch((e: PostgrestError) => fromDb(e));
+  if ('ok' in read) return read;
+  const [people, balances] = read;
 
   const origin = await siteOrigin();
   const today = businessToday();

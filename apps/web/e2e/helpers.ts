@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { devices, expect, type Browser, type Page } from '@playwright/test';
@@ -75,6 +76,12 @@ export async function newPhone(browser: Browser, role?: Role): Promise<Page> {
   });
   return context.newPage();
 }
+
+/** Runs SQL on the local test database, for what can't be done on a screen. */
+export const localSql = (sql: string): string =>
+  execFileSync('docker', ['exec', 'supabase_db_dwelldesk', 'psql', '-U', 'postgres', '-qAtc', sql])
+    .toString()
+    .trim();
 
 export async function noHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(

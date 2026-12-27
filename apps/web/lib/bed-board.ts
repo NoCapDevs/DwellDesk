@@ -1,5 +1,6 @@
 import { localDate, todayInKolkata, type LocalDate, type Paise } from '@dwelldesk/core';
 import { loadFloors } from '@/components/RoomList';
+import { inParts } from '@/lib/long-lists';
 import type { Supabase } from '@/lib/supabase/server';
 import {
   currentRent,
@@ -83,18 +84,15 @@ export async function loadTenantDetails(
   const ids = floors.flatMap((f) =>
     f.rooms.flatMap((r) => r.beds.flatMap((b) => (b.tenancyId ? [b.tenancyId] : []))),
   );
-  if (ids.length === 0) return {};
-  const [{ data: tenancies, error: tErr }, terms] = await Promise.all([
-    supabase.from('tenancies').select('id, tenants(phone)').in('id', ids),
-    withRent
-      ? supabase
-          .from('tenancy_terms')
-          .select('tenancy_id, effective_from, monthly_rent, add_ons')
-          .in('tenancy_id', ids)
-      : Promise.resolve({ data: [], error: null }),
+  const [tenancies, terms] = await Promise.all([
+    inParts(ids, (part) => supabase.from('tenancies').select('id, tenants(phone)').in('id', part)),
+    inParts(withRent ? ids : [], (part) =>
+      supabase
+        .from('tenancy_terms')
+        .select('tenancy_id, effective_from, monthly_rent, add_ons')
+        .in('tenancy_id', part),
+    ),
   ]);
-  if (tErr) throw tErr;
-  if (terms.error) throw terms.error;
 
   const out: Record<string, TenantDetail> = {};
   for (const t of tenancies) {
@@ -102,7 +100,7 @@ export async function loadTenantDetails(
       phone: t.tenants?.phone ?? '',
       rent: withRent
         ? currentRent(
-            terms.data.filter((x) => x.tenancy_id === t.id),
+            terms.filter((x) => x.tenancy_id === t.id),
             today,
           )
         : null,
@@ -127,15 +125,21 @@ export async function loadLinkInfo(
   propertyId: string,
   isOwner: boolean,
 ): Promise<LinkInfo> {
-  const [{ data: rents, error: rErr }, { data: amen, error: aErr }, months] = await Promise.all([
+  const [{ data: rents, error: rErr }, { data: rooms, error: aErr }, months] = await Promise.all([
     supabase.from('standard_rents').select('beds_per_room, rent').eq('property_id', propertyId),
-    supabase.from('room_amenities').select('room_id, amenity').eq('property_id', propertyId),
+    // One row for each room, not one for each amenity.
+    supabase
+      .from('rooms')
+      .select('id, room_amenities(amenity)')
+      .eq('property_id', propertyId)
+      .order('amenity', { referencedTable: 'room_amenities' }),
     supabase.rpc('residents_week_deposit_months', { p_property_id: propertyId }),
   ]);
   if (rErr) throw rErr;
   if (aErr) throw aErr;
-  const amenities: Record<string, string[]> = {};
-  for (const a of amen) (amenities[a.room_id] ??= []).push(a.amenity);
+  const amenities = Object.fromEntries(
+    rooms.map((r) => [r.id, r.room_amenities.map((a) => a.amenity)]),
+  );
   return {
     standardRent: Object.fromEntries(rents.map((r) => [r.beds_per_room, r.rent / 100])),
     depositMonths: months.data ?? 0,

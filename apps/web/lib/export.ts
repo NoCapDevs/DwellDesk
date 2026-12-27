@@ -1,8 +1,13 @@
+import { z } from 'zod';
 import { paiseToRupeesText, toCsv, type CsvCell, type Paise } from '@dwelldesk/core';
+import { everyRow } from '@/lib/long-lists';
 import { methodLabel } from '@/lib/payment-label';
 import type { Supabase } from '@/lib/supabase/server';
 
-/** Owner data export (1.19). Never any ID data. Spec: docs/specs/2026-12-15-privacy-operations. */
+/**
+ * Owner data export (1.19). Never any ID data. Spec: docs/specs/2026-12-15-privacy-operations.
+ * Every row, however long the PG's history: docs/specs/2026-12-27-long-lists.
+ */
 export const EXPORT_KINDS = ['tenants', 'bills', 'payments'] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];
 
@@ -11,13 +16,6 @@ type Assignment = {
   from_date: string;
   beds: { label: string; rooms: { name: string } | null } | null;
 };
-type TenancyRef = {
-  tenants: { full_name: string } | null;
-  bed_assignments: Assignment[];
-};
-
-const tenancyRef =
-  'tenancies(tenants(full_name), bed_assignments(status, from_date, beds(label, rooms(name))))';
 
 /** Room and bed of the latest (not cancelled) assignment. */
 function place(assignments: Assignment[]): [string, string] {
@@ -31,26 +29,41 @@ function place(assignments: Assignment[]): [string, string] {
 const rupees = (p: number | null | undefined) => paiseToRupeesText((p ?? 0) as Paise);
 const nationalPhone = (p: string) => p.replace(/^\+91/, '');
 
+/**
+ * Name, room and bed of everyone who ever had a stay here, by stay. Read it after the bills or
+ * payments, so that nobody on them is missing.
+ */
+async function whoAndWhere(
+  supabase: Supabase,
+  propertyId: string,
+): Promise<(tenancyId: string) => [string | undefined, string, string]> {
+  const stays = await everyRow(() =>
+    supabase
+      .from('tenancies')
+      .select(
+        'id, tenants(full_name), bed_assignments(status, from_date, beds(label, rooms(name)))',
+      )
+      .eq('property_id', propertyId),
+  );
+  const byId = new Map(stays.map((t) => [t.id, t]));
+  return (id) => {
+    const t = byId.get(id);
+    return [t?.tenants?.full_name, ...place(t?.bed_assignments ?? [])];
+  };
+}
+
 async function tenantsCsv(supabase: Supabase, propertyId: string): Promise<string> {
-  const { data, error } = await supabase
-    .from('tenancies')
-    .select(
-      'status, join_date, move_out_date, tenants(full_name, phone, email), bed_assignments(status, from_date, beds(label, rooms(name))), tenancy_terms(monthly_rent, effective_from), settlements(id)',
-    )
-    .eq('property_id', propertyId)
-    .order('join_date');
-  if (error) throw error;
-  const rows = (
-    data as unknown as {
-      status: 'pending' | 'active' | 'cancelled';
-      join_date: string;
-      move_out_date: string | null;
-      tenants: { full_name: string; phone: string; email: string | null } | null;
-      bed_assignments: Assignment[];
-      tenancy_terms: { monthly_rent: number; effective_from: string }[];
-      settlements: { id: string }[];
-    }[]
-  ).map((t): CsvCell[] => {
+  const stays = await everyRow(() =>
+    supabase
+      .from('tenancies')
+      .select(
+        'id, status, join_date, move_out_date, tenants(full_name, phone, email), bed_assignments(status, from_date, beds(label, rooms(name))), tenancy_terms(monthly_rent, effective_from), settlements(id)',
+      )
+      .eq('property_id', propertyId),
+  );
+  // Oldest first; rows of the same day stay in the order they were added.
+  stays.sort((a, b) => a.join_date.localeCompare(b.join_date));
+  const rows = stays.map((t): CsvCell[] => {
     const [room, bed] = place(t.bed_assignments);
     const term = [...t.tenancy_terms].sort((a, b) =>
       b.effective_from.localeCompare(a.effective_from),
@@ -88,41 +101,36 @@ const BILL_KIND: Record<string, string> = {
   one_off: 'Charge',
 };
 
+const billsSchema = z.array(
+  z.object({
+    tenancy_id: z.string(),
+    kind: z.string(),
+    period_from: z.string().nullable(),
+    period_to: z.string().nullable(),
+    due_date: z.string(),
+    total: z.number(),
+    paid: z.number(),
+    outstanding: z.number(),
+  }),
+);
+
+/** One answer from the database: what is paid on a bill depends on that resident's other bills. */
 async function billsCsv(supabase: Supabase, propertyId: string): Promise<string> {
-  const { data, error } = await supabase
-    .from('invoice_balances')
-    .select(
-      `kind, period_from, period_to, due_date, total, paid_amount, outstanding, ${tenancyRef}`,
-    )
-    .eq('property_id', propertyId)
-    .order('due_date');
+  const { data, error } = await supabase.rpc('rent_bills', { p_property_id: propertyId });
   if (error) throw error;
-  const rows = (
-    data as unknown as {
-      kind: string;
-      period_from: string | null;
-      period_to: string | null;
-      due_date: string;
-      total: number | null;
-      paid_amount: number | null;
-      outstanding: number | null;
-      tenancies: TenancyRef | null;
-    }[]
-  ).map((b): CsvCell[] => {
-    const [room, bed] = place(b.tenancies?.bed_assignments ?? []);
-    return [
-      b.tenancies?.tenants?.full_name,
-      room,
-      bed,
+  const who = await whoAndWhere(supabase, propertyId);
+  const rows = billsSchema
+    .parse(data)
+    .map((b): CsvCell[] => [
+      ...who(b.tenancy_id),
       BILL_KIND[b.kind] ?? b.kind,
       b.period_from,
       b.period_to,
       b.due_date,
       rupees(b.total),
-      rupees(b.paid_amount),
+      rupees(b.paid),
       rupees(b.outstanding),
-    ];
-  });
+    ]);
   return toCsv(
     ['Resident', 'Room', 'Bed', 'What', 'From', 'To', 'Due', 'Amount', 'Paid', 'Still owed'],
     rows,
@@ -136,36 +144,23 @@ const PAYMENT_STATUS: Record<string, string> = {
 };
 
 async function paymentsCsv(supabase: Supabase, propertyId: string): Promise<string> {
-  const { data, error } = await supabase
-    .from('payments')
-    .select(`paid_on, amount, method, upi_ref, status, recorded_role, ${tenancyRef}`)
-    .eq('property_id', propertyId)
-    .order('paid_on');
-  if (error) throw error;
-  const rows = (
-    data as unknown as {
-      paid_on: string;
-      amount: number;
-      method: 'upi' | 'cash' | 'deposit';
-      upi_ref: string | null;
-      status: string;
-      recorded_role: string;
-      tenancies: TenancyRef | null;
-    }[]
-  ).map((p): CsvCell[] => {
-    const [room, bed] = place(p.tenancies?.bed_assignments ?? []);
-    return [
-      p.tenancies?.tenants?.full_name,
-      room,
-      bed,
-      p.paid_on,
-      rupees(p.amount),
-      methodLabel(p.method),
-      p.upi_ref,
-      PAYMENT_STATUS[p.status] ?? p.status,
-      p.recorded_role === 'warden' ? 'Warden' : p.recorded_role === 'tenant' ? 'Resident' : 'Owner',
-    ];
-  });
+  const payments = await everyRow(() =>
+    supabase
+      .from('payments')
+      .select('id, tenancy_id, paid_on, amount, method, upi_ref, status, recorded_role')
+      .eq('property_id', propertyId),
+  );
+  const who = await whoAndWhere(supabase, propertyId);
+  payments.sort((a, b) => a.paid_on.localeCompare(b.paid_on));
+  const rows = payments.map((p): CsvCell[] => [
+    ...who(p.tenancy_id),
+    p.paid_on,
+    rupees(p.amount),
+    methodLabel(p.method),
+    p.upi_ref,
+    PAYMENT_STATUS[p.status] ?? p.status,
+    p.recorded_role === 'warden' ? 'Warden' : p.recorded_role === 'tenant' ? 'Resident' : 'Owner',
+  ]);
   return toCsv(
     [
       'Resident',

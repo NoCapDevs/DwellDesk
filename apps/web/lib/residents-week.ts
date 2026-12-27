@@ -87,8 +87,8 @@ export async function loadResidentsWeek(
       // Wardens get no rows here (RLS: ID documents are owner-only).
       supabase
         .from('id_documents')
-        .select('id, claim_id, doc_type, status')
-        .not('claim_id', 'is', null)
+        .select('id, claim_id, doc_type, status, resident_claims!inner(property_id)')
+        .eq('resident_claims.property_id', propertyId)
         .in('status', ['uploaded', 'accepted'])
         .throwOnError(),
     ]);

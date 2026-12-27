@@ -1,16 +1,10 @@
-import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
-import { newPhone, noHorizontalScroll, signIn, todayInKolkata } from './helpers';
+import { localSql, newPhone, noHorizontalScroll, signIn, todayInKolkata } from './helpers';
 
 // The founder page. Spec: docs/specs/2026-12-26-wa-task-12-founder-page/spec.md
 const FOUNDER = 'founder@dwelldesk.test';
 const KORAMANGALA = '44444444-4444-7444-8444-444444444441';
 const HSR = '44444444-4444-7444-8444-444444444442';
-
-const localSql = (sql: string) =>
-  execFileSync('docker', ['exec', 'supabase_db_dwelldesk', 'psql', '-U', 'postgres', '-qAtc', sql])
-    .toString()
-    .trim();
 
 /** Messages we couldn't answer, as if the app had crashed on them. */
 const failed = (pg: string, n: number, ago: string, error: string) =>

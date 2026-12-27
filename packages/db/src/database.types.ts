@@ -3603,6 +3603,7 @@ export type Database = {
       };
       reject_claim: { Args: { p_claim_id: string }; Returns: undefined };
       remove_staff: { Args: { p_membership_id: string }; Returns: undefined };
+      rent_bills: { Args: { p_property_id: string }; Returns: Json };
       rent_owed: {
         Args: { p_property_id: string };
         Returns: {
@@ -3615,6 +3616,7 @@ export type Database = {
           tenancy_id: string;
         }[];
       };
+      rent_view: { Args: { p_property_id: string }; Returns: Json };
       reopen_claim: { Args: { p_claim_id: string }; Returns: undefined };
       reopen_complaint_for: {
         Args: { p_complaint_id: string; p_note: string; p_tenancy_id: string };

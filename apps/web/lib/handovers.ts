@@ -1,3 +1,4 @@
+import { everyRow } from '@/lib/long-lists';
 import type { Supabase } from '@/lib/supabase/server';
 
 /** Cash handover report (roadmap 1.13). Spec: docs/specs/2026-12-20-cash-handover/spec.md */
@@ -25,20 +26,22 @@ async function load(supabase: Supabase, propertyId: string, by?: string): Promis
   const { data: hs, error } = await q;
   if (error) throw error;
   if (hs.length === 0) return [];
-  const [{ data: pays, error: pErr }, { data: people, error: nErr }] = await Promise.all([
-    supabase
-      .from('payments')
-      .select('handover_id, tenancy_id, amount, status')
-      .in(
-        'handover_id',
-        hs.map((h) => h.id),
-      ),
+  const [pays, { data: people, error: nErr }] = await Promise.all([
+    // 30 handovers of up to 40 payments: more than one request may bring.
+    everyRow(() =>
+      supabase
+        .from('payments')
+        .select('id, handover_id, tenancy_id, amount, status')
+        .in(
+          'handover_id',
+          hs.map((h) => h.id),
+        ),
+    ),
     supabase
       .from('profiles')
       .select('id, full_name')
       .in('id', [...new Set(hs.map((h) => h.handed_by))]),
   ]);
-  if (pErr) throw pErr;
   if (nErr) throw nErr;
   const names = new Map(people.map((p) => [p.id, p.full_name?.split(/\s+/)[0] ?? 'Warden']));
   return hs.map((h) => ({
@@ -64,18 +67,4 @@ export async function loadWaitingHandovers(
   return (await load(supabase, propertyId)).filter((h) =>
     h.rows.some((r) => r.status === 'pending'),
   );
-}
-
-/** Resident names for the handover rows (owner). */
-export async function tenancyNames(
-  supabase: Supabase,
-  ids: string[],
-): Promise<Record<string, string>> {
-  if (ids.length === 0) return {};
-  const { data, error } = await supabase
-    .from('tenancies')
-    .select('id, tenants(full_name)')
-    .in('id', ids);
-  if (error) throw error;
-  return Object.fromEntries(data.map((t) => [t.id, t.tenants?.full_name ?? 'Resident']));
 }

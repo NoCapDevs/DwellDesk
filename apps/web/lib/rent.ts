@@ -4,21 +4,19 @@ import {
   dueDateFor,
   maxDate,
   lateFeeFor,
-  localDate,
   sub,
   type AddOn,
   type BillingPeriod,
   type LateFeeRule,
   type LocalDate,
   type Paise,
-  type TenancyTerm,
 } from '@dwelldesk/core';
+import { loadRentFacts, type RentFacts } from '@/lib/rent-facts';
 import type { Supabase } from '@/lib/supabase/server';
 
-/**
- * Bills due for one building (spec docs/specs/2026-12-13-rent-and-payments). Runs as the
- * signed-in owner; the database refuses everyone else and ignores periods already billed.
- */
+/** What decides which bills and late fees are due. */
+export type BillingFacts = Pick<RentFacts, 'people' | 'late_bills' | 'rules'>;
+
 export interface BillDraft {
   tenancyId: string;
   tenantName: string;
@@ -42,21 +40,16 @@ export type DueBills =
   | { ready: false; reason: 'no_billing_mode' }
   | { ready: true; bills: BillDraft[]; lateFees: LateFeeDraft[] };
 
-function lateFeeRule(s: {
-  late_fee_kind: 'none' | 'flat' | 'per_day';
-  late_fee_amount: number;
-  late_fee_grace_days: number;
-  late_fee_cap: number | null;
-}): LateFeeRule {
+function lateFeeRule(s: NonNullable<RentFacts['rules']>): LateFeeRule {
   if (s.late_fee_kind === 'flat') {
-    return { kind: 'flat', amount: s.late_fee_amount as Paise, graceDays: s.late_fee_grace_days };
+    return { kind: 'flat', amount: s.late_fee_amount, graceDays: s.late_fee_grace_days };
   }
   if (s.late_fee_kind === 'per_day') {
     return {
       kind: 'perDay',
-      amountPerDay: s.late_fee_amount as Paise,
+      amountPerDay: s.late_fee_amount,
       graceDays: s.late_fee_grace_days,
-      cap: s.late_fee_cap as Paise | null,
+      cap: s.late_fee_cap,
     };
   }
   return { kind: 'none' };
@@ -75,90 +68,34 @@ function addOnsOf(value: unknown): AddOn[] {
   });
 }
 
-export async function findDueBills(
-  supabase: Supabase,
-  propertyId: string,
-  today: LocalDate,
-): Promise<DueBills> {
-  const { data: settings, error: sErr } = await supabase
-    .from('property_settings')
-    .select(
-      'billing_mode, due_day, late_fee_kind, late_fee_amount, late_fee_grace_days, late_fee_cap',
-    )
-    .eq('property_id', propertyId)
-    .maybeSingle();
-  if (sErr) throw sErr;
-  if (!settings?.billing_mode) return { ready: false, reason: 'no_billing_mode' };
-  const mode = settings.billing_mode;
-
-  const { data: tenancies, error: tErr } = await supabase
-    .from('tenancies')
-    .select('id, join_date, bill_from, move_out_date, tenants(full_name)')
-    .eq('property_id', propertyId)
-    // Pending applications (1.7) are billed only once approved.
-    .eq('status', 'active');
-  if (tErr) throw tErr;
-  if (tenancies.length === 0) return { ready: true, bills: [], lateFees: [] };
-  const ids = tenancies.map((t) => t.id);
-
-  const [terms, assignments, invoices, feeLines] = await Promise.all([
-    supabase
-      .from('tenancy_terms')
-      .select('id, tenancy_id, effective_from, monthly_rent, add_ons')
-      .in('tenancy_id', ids),
-    supabase
-      .from('bed_assignments')
-      .select('id, tenancy_id, bed_id, from_date, to_date')
-      .in('tenancy_id', ids)
-      .neq('status', 'cancelled'),
-    supabase
-      .from('invoice_balances')
-      .select('id, tenancy_id, kind, period_from, due_date, outstanding')
-      .eq('property_id', propertyId),
-    supabase
-      .from('invoice_lines')
-      .select('invoice_id, amount')
-      .in('tenancy_id', ids)
-      .eq('kind', 'late_fee'),
-  ]);
-  for (const r of [terms, assignments, invoices, feeLines]) if (r.error) throw r.error;
+/** The bills and late fees that are due and not there yet: rules in packages/core, no database. */
+export function dueBills({ people, late_bills, rules }: BillingFacts, today: LocalDate): DueBills {
+  if (!rules?.billing_mode) return { ready: false, reason: 'no_billing_mode' };
+  const mode = rules.billing_mode;
 
   const bills: BillDraft[] = [];
-  for (const t of tenancies) {
-    const billed = new Set(
-      invoices
-        .data!.filter((i) => i.tenancy_id === t.id && i.kind === 'rent')
-        .map((i) => i.period_from!),
-    );
-    const joinDate = localDate(t.join_date);
-    const billFrom = t.bill_from ? localDate(t.bill_from) : null;
-    const moveOut = t.move_out_date ? localDate(t.move_out_date) : null;
-    const periods = dueBillPeriods({ mode, joinDate, billFrom, moveOut, today, billed });
-    if (periods.length === 0) continue;
-
-    const tenancyTerms: TenancyTerm[] = terms
-      .data!.filter((x) => x.tenancy_id === t.id)
-      .map((x) => ({
-        id: x.id,
-        effectiveFrom: localDate(x.effective_from),
-        monthlyRent: x.monthly_rent as Paise,
-        addOns: addOnsOf(x.add_ons),
-      }));
-    const stays = assignments
-      .data!.filter((a) => a.tenancy_id === t.id)
-      .map((a) => ({
-        id: a.id,
-        bedId: a.bed_id,
-        from: localDate(a.from_date),
-        to: a.to_date ? localDate(a.to_date) : null,
-      }));
-
+  for (const t of people) {
+    // Pending applications (1.7) are billed only once approved.
+    if (t.status !== 'active') continue;
+    const periods = dueBillPeriods({
+      mode,
+      joinDate: t.join_date,
+      billFrom: t.bill_from,
+      moveOut: t.move_out_date,
+      today,
+      billed: new Set(t.billed_from),
+    });
     for (const period of periods) {
       const draft = buildInvoice({
         period,
-        stay: { from: billFrom ?? joinDate, to: moveOut },
-        terms: tenancyTerms,
-        assignments: stays,
+        stay: { from: t.bill_from ?? t.join_date, to: t.move_out_date },
+        terms: t.terms.map((x) => ({
+          id: x.id,
+          effectiveFrom: x.from,
+          monthlyRent: x.rent,
+          addOns: addOnsOf(x.add_ons),
+        })),
+        assignments: t.beds.map((b) => ({ id: b.id, bedId: b.bed_id, from: b.from, to: b.to })),
       });
       const lines = draft.lines
         .filter((l) => l.amount > 0)
@@ -172,30 +109,34 @@ export async function findDueBills(
       if (lines.length === 0) continue;
       bills.push({
         tenancyId: t.id,
-        tenantName: t.tenants?.full_name ?? '',
+        tenantName: t.name,
         period,
         // A first, part-month bill is never due before the stay starts (no instant late fee).
-        dueDate: maxDate(dueDateFor(period, settings.due_day), billFrom ?? joinDate),
+        dueDate: maxDate(dueDateFor(period, rules.due_day), t.bill_from ?? t.join_date),
         lines,
         total: lines.reduce((s, l) => s + l.amount, 0) as Paise,
       });
     }
   }
 
-  const rule = lateFeeRule(settings);
-  const lateFees: LateFeeDraft[] = [];
-  if (rule.kind !== 'none') {
-    for (const inv of invoices.data!) {
-      if (inv.kind !== 'rent' || !inv.outstanding || inv.outstanding <= 0) continue;
-      const owed = lateFeeFor(rule, localDate(inv.due_date), today, inv.outstanding as Paise);
-      const charged = feeLines
-        .data!.filter((l) => l.invoice_id === inv.id)
-        .reduce((s, l) => s + l.amount, 0) as Paise;
-      const amount = sub(owed, charged);
-      if (amount > 0) lateFees.push({ invoiceId: inv.id!, tenancyId: inv.tenancy_id, amount });
-    }
-  }
+  const rule = lateFeeRule(rules);
+  const lateFees = late_bills.flatMap((b) => {
+    const amount = sub(lateFeeFor(rule, b.due_date, today, b.outstanding), b.fees);
+    return amount > 0 ? [{ invoiceId: b.id, tenancyId: b.tenancy_id, amount }] : [];
+  });
   return { ready: true, bills, lateFees };
+}
+
+/**
+ * Bills due for one building (spec docs/specs/2026-12-13-rent-and-payments). Runs as the
+ * signed-in owner; the database refuses everyone else and ignores periods already billed.
+ */
+export async function findDueBills(
+  supabase: Supabase,
+  propertyId: string,
+  today: LocalDate,
+): Promise<DueBills> {
+  return dueBills(await loadRentFacts(supabase, propertyId), today);
 }
 
 /** Creates the bills and late fees found by `findDueBills`. Safe to repeat. */

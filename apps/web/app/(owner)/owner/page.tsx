@@ -6,7 +6,7 @@ import { countBeds, loadFloors } from '@/components/RoomList';
 import { allBeds, countBoard } from '@/lib/bed-board-model';
 import { businessToday, loadBoard } from '@/lib/bed-board';
 import { findDueBills } from '@/lib/rent';
-import { loadRentView } from '@/lib/rent-view';
+import { loadRentFacts } from '@/lib/rent-facts';
 import { requireOwner } from '@/lib/session';
 import { loadResidentsWeek } from '@/lib/residents-week';
 import { loadRateDecisions } from '@/lib/rate-decisions';
@@ -153,7 +153,7 @@ export default async function OwnerHome() {
       .eq('org_id', ctx.orgId)
       .eq('role', 'warden')
       .eq('status', 'active'),
-    loadRentView(supabase, ctx.current.id, today, ctx.orgId),
+    loadRentFacts(supabase, ctx.current.id),
     findDueBills(supabase, ctx.current.id, today),
     supabase
       .from('complaints')
@@ -252,20 +252,19 @@ export default async function OwnerHome() {
       pill: 'Decide',
     });
   }
-  if (rent.pending.length > 0) {
+  if (rent.waiting > 0) {
     todos.push({
-      title: `${rent.pending.length} ${rent.pending.length === 1 ? 'payment' : 'payments'} to check`,
+      title: `${rent.waiting} ${rent.waiting === 1 ? 'payment' : 'payments'} to check`,
       hint: 'Waiting for your OK',
       href: '/owner/rent',
       tone: 'attention',
       pill: 'Check',
     });
   }
-  const late = rent.tenants.filter((t) => t.due > 0 && t.oldestDue && t.oldestDue < today);
-  if (late.length > 0) {
+  if (rent.late_people > 0) {
     todos.push({
-      title: `${late.length} ${late.length === 1 ? 'resident is' : 'residents are'} late`,
-      hint: `${formatINR(rent.overdue)} overdue · remind them on WhatsApp`,
+      title: `${rent.late_people} ${rent.late_people === 1 ? 'resident is' : 'residents are'} late`,
+      hint: `${formatINR(rent.late)} overdue · remind them on WhatsApp`,
       href: '/owner/rent',
       tone: 'bad',
       pill: 'Late',
@@ -420,8 +419,8 @@ export default async function OwnerHome() {
       </section>
       {counts.occupied > 0 && (
         <CollectionRing
-          collected={rent.collectedThisMonth}
-          due={rent.totalDue}
+          collected={rent.collected}
+          due={rent.due}
           month={MONTHS[toParts(today).month - 1]!}
         />
       )}
