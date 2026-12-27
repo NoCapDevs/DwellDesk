@@ -1,6 +1,6 @@
 # Small repairs: Rent, complaints and old ID photos
 
-**Status: in progress, 27 December 2026.** Asked for by the owner ("Repair all three").
+**Status: built and tested, 27 December 2026.** Asked for by the owner ("Repair all three").
 Found during the [long lists](../2026-12-27-long-lists/spec.md#not-included-found-on-the-way). The fourth turned up while
 repairing the third.
 
@@ -13,7 +13,8 @@ repairing the third.
 | **3. Old ID photos:** more than 500 are due at once | The files are deleted, but the list stays and the button gives "Too many at once" | One press deletes them all and empties the list |
 | **4. Old ID photos:** the photo of someone you turned down in the residents' week | It is listed, but the button gives "Some files could not be deleted". **The photo stays for good** | It is deleted like the others |
 
-The fourth is the serious one: the Privacy page promises that such a photo is deleted straight away.
+The fourth is the serious one. The Privacy page lists such a photo as "Booking cancelled" and says that those are deleted
+straight away.
 
 ## Rules
 
@@ -34,7 +35,14 @@ Home and the button give the right number above 1,000 too.
 The rule that lets the owner delete a file didn't: it looked for the person's stay, and they never had one. Now both read
 the same definition, so they can't differ again. What is due doesn't change.
 
-It is also much quicker. The rule used to go through the PG's whole list for every single file: 8 seconds for 600 photos.
+It is also much quicker. The rule used to go through the PG's whole list for every single file. Deleting 600 photos took
+8 seconds on our computer, and now takes 0.7.
+
+## Not repaired
+
+When two people have booked the same bed, one after the other, the warden's Rent due still says "Moved out" for the second
+one. The owner's Rent says "Joining 10 Feb". The amounts are right. The list comes from `rent_owed` in the database, which
+WhatsApp reads too, so it needs a database change of its own.
 
 ## How (for developers)
 
@@ -47,8 +55,8 @@ It is also much quicker. The rule used to go through the PG's whole list for eve
 
 ## Tests
 
-- **Unit:** the place of who is in a bed, has booked, is changing rooms, or has left.
+- **Unit:** the place of someone who is in a bed, has booked one, or is changing rooms.
 - **Database:** the file of someone turned down can be deleted by the owner and nobody else, and never while they still
   wait. For every photo, the rule and the list say the same.
-- **Browser, 390px:** each of the four, failing on the code before. An open complaint behind 120 newer ones; 1,060 old ID
-  photos; a real photo of someone turned down.
+- **Browser, 390px:** each of the four, failing on the code before. Someone who joins in a week; an open complaint behind
+  120 newer ones; 1,060 old ID photos; a real photo of someone turned down. Who really left still shows "Moved out".

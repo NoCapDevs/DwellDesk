@@ -146,9 +146,10 @@ test('a PG with over 1,000 bills, payments and late fees: every figure, bill and
         .getByRole('region', { name: 'Waiting for your OK' })
         .getByRole('button', { name: 'Confirm' }),
     ).toHaveCount(2);
-    await expect(page.getByRole('region', { name: 'Who owes' }).getByRole('listitem')).toHaveCount(
-      9,
-    );
+    const owes = page.getByRole('region', { name: 'Who owes' }).getByRole('listitem');
+    await expect(owes).toHaveCount(9);
+    await expect(owes.filter({ hasText: 'Moved out' })).toHaveCount(3);
+    await expect(owes.filter({ hasText: 'Late One' })).toContainText('Room 111 · B');
     await noHorizontalScroll(page);
 
     const web = localSql(`select public.wa_web_figures('${pg}', '${owner}')`);
