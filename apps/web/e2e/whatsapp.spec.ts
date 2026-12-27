@@ -114,13 +114,14 @@ async function openWhatsApp(page: Page, home: string) {
   await expect(page.getByRole('heading', { name: 'WhatsApp' })).toBeVisible();
 }
 
-/** Clears a phone left connected by an earlier run. */
+/** Clears a phone left connected by an earlier run, as if it never was: the home page asks again. */
 async function startUnlinked(page: Page) {
   const mine = page.getByRole('group', { name: 'Your WhatsApp' });
   if (await mine.getByRole('button', { name: 'Unlink my number' }).isVisible()) {
     await mine.getByRole('button', { name: 'Unlink my number' }).click();
   }
   await expect(mine.getByText('Not connected')).toBeVisible();
+  localSql('update wa_identities set disconnected_at = null');
 }
 
 async function connect(page: Page): Promise<string> {
@@ -172,7 +173,6 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   await noHorizontalScroll(owner);
 
   // The home page asks people who never connected; "Not now" hides it, also after a reload.
-  localSql('update wa_identities set disconnected_at = null');
   const ask = (page: Page) => page.getByRole('region', { name: 'Connect your WhatsApp' });
   await owner.goto('/owner');
   await expect(ask(owner)).toBeVisible();
@@ -464,7 +464,9 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   expect(status(one)).toBe('confirmed');
   await sheet.getByLabel('Why?').fill('Typed the wrong amount');
   await sheet.getByRole('button', { name: 'Undo payment' }).click();
-  await expect(sheet.getByText('Typed the wrong amount')).toBeVisible();
+  // On this payment: an earlier run may have left the same words on another one.
+  const undone = sheet.getByRole('listitem').filter({ has: owner.locator(`a[href$="${one}"]`) });
+  await expect(undone.getByText('Typed the wrong amount')).toBeVisible();
   expect(status(one)).toBe('rejected');
   await owner.goto(`/owner/rent/receipt/${one}`);
   await expect(owner.getByText(/cancelled/i).first()).toBeVisible();
