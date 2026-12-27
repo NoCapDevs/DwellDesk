@@ -2,6 +2,7 @@
 
 - [ ] Owner approves decisions 15 and 16
 - [x] Rehearse the production update and going back, on our own computer
+- [ ] Rehearse it again with the 19th database change ([long lists](../2026-12-27-long-lists/spec.md))
 - [x] Production steps and the way back
 - [x] Daily figure check: pgTAP tests, migration, email, founder page
 - [x] Undo for a confirmed payment on the web: migration, pgTAP, button, browser test

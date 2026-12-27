@@ -19,6 +19,7 @@ Nothing is sent and no PG is switched on in this part. It needs no WhatsApp keys
 |---|---|
 | Owners | Everyone who joins through a link now waits for their approval. The resident can still move in |
 | Owners | **Undo** on a payment that was confirmed by mistake. The receipt then says Cancelled |
+| Owners | On Rent, a resident's bills and payments show a moment after opening that resident |
 | Wardens | A Rent page with what each resident owes, one by one, without a total |
 | Residents | A WhatsApp box on the joining form, not ticked, and a WhatsApp switch on their page. It says their PG doesn't send these yet |
 | Owners and wardens | **WhatsApp** under the person button at the top. It says "Not on for (their PG) yet" |
@@ -29,6 +30,7 @@ Nothing is sent and no PG is switched on in this part. It needs no WhatsApp keys
 
 - [ ] Staging was checked on a phone: sign in, a joining link, cash, rent, approve.
 - [ ] GitHub shows green for the commit that goes live.
+- [ ] The update was rehearsed again with all 19 changes. The rehearsal below had 18.
 - [ ] Production has a backup from today: Supabase › DwellDesk-prod › Database › Backups. The free plan has
       none, so the organisation is on **Pro** first.
 - [ ] It's a quiet hour, such as after 9 pm.
@@ -45,7 +47,7 @@ select (select count(*) from public.invoices) as bills,
 
 ### The update
 
-1. **List what will change.** It must be exactly 18 files, `20261220000006` to `20261226000017`:
+1. **List what will change.** It must be exactly 19 files, `20261220000006` to `20261227000001`:
 
    ```powershell
    pnpm exec supabase db push --dry-run --remote=oldrvrlospsdyuancizz
@@ -76,7 +78,9 @@ select (select count(*) from public.invoices) as bills,
 
 ### Rehearsed on 26 December 2026
 
-On our own computer, with production's exact code and database version, made-up data and all 18 changes:
+On our own computer, with production's exact code and database version, made-up data and the 18 changes there were that
+day. The 19th, `20261227000001` ([long lists](../specs/2026-12-27-long-lists/spec.md)), came a day later: rehearse again
+with it.
 
 | | Result |
 |---|---|
@@ -146,5 +150,6 @@ Amounts are in paise. `each:` is one resident's stay. Don't copy the result into
 - [x] Failed sends and slow replies reach a founder: on `/founders`. **The email needs the second mailbox**
 - [ ] Trial PGs have used it for 2 weeks with no wrong amounts
 
-Before any PG gets near 1,000 bills, the website's long lists must be repaired: they stop at 1,000 rows, so the Rent
-page would show too little. WhatsApp's figures don't have this fault. A PG of 100 beds gets there in about 10 months.
+The website's long lists had to be repaired before step 5: they stopped at 1,000 rows, so a PG with more bills than that
+saw wrong amounts. **Repaired on 27 December 2026** ([spec](../specs/2026-12-27-long-lists/spec.md)). The website now shows
+the same as WhatsApp, however long a PG's history. It goes live with Part A.

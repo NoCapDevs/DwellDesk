@@ -68,6 +68,7 @@ Bed status is a SQL view over `beds` + `bed_assignments` + `tenancies`.
 4. Every migration is forward-only SQL, reviewed in the PR. Destructive changes take two releases (expand, then contract).
 5. Every new table ships with pgTAP tests: a user from org A sees zero rows of org B; a warden can't read restricted tables.
 6. Use the transaction-mode pooler; never rely on session state.
+7. The API sends at most 1,000 rows of a list and doesn't say when there are more. A list that can grow is worked out in a database function or read to the end with `everyRow`. Ids go into the address, which has a limit too: `inParts` (both in `apps/web/lib/long-lists.ts`).
 
 ## API rules
 

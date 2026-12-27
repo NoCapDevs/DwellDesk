@@ -41,7 +41,8 @@ two weeks on trial PGs without a wrong amount. Where each stands:
 
 ## Rehearsal
 
-On our own computer, with production's exact code and database version, made-up data and all 18 changes (26 Dec):
+On our own computer, with production's exact code and database version, made-up data and the 18 changes there were that
+day (26 Dec). [Long lists](../2026-12-27-long-lists/spec.md) added a 19th, so it is rehearsed again before the update.
 
 | | Result |
 |---|---|
@@ -72,7 +73,8 @@ answer. Then it compares them.
 - A warden's figures aren't compared separately. What each resident owes comes from the same calculation.
 - It takes at most 90 seconds, and checks PGs on WhatsApp first. With 502 sample PGs it needed 38 seconds. If some don't
   fit, the page says how many were checked.
-- It compares figures in the database, not the page a person sees. The browser tests compare those.
+- It compares figures in the database, not the page a person sees. The browser tests compare those. For money, the pages
+  read the very same function since 27 Dec ([long lists](../2026-12-27-long-lists/spec.md)).
 
 **Tests:** a PG with part-paid, cancelled and overdue bills gives no difference; a fault put in on purpose, on
 either side, is found and named; app users can't read or run any of it; the website's own pages show the figures
@@ -106,8 +108,9 @@ back; deposit money is refused; the button isn't there for waiting, undone or de
 ## Found while preparing
 
 - **The website's long lists stop at 1,000 rows.** For a sample PG with 1,220 bills the Rent page showed too little
-  overdue; WhatsApp and the database were right. A PG of 100 beds gets there in about 10 months. Repaired separately,
-  before step 5.
+  overdue; WhatsApp and the database were right. A PG of 100 beds gets there in about 10 months. **Repaired on 27 Dec:**
+  [long lists](../2026-12-27-long-lists/spec.md). Late fees could also be charged twice, and Rent stopped opening for a PG
+  with several hundred past residents. Both are repaired too.
 - **Meta publishes an app only with the address of a public privacy page.** DwellDesk has none yet.
 
 ## What only you can do
