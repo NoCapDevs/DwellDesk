@@ -31,7 +31,7 @@ Nothing is sent and no PG is switched on in this part. It needs no WhatsApp keys
 
 - [ ] Staging was checked on a phone: sign in, a joining link, cash, rent, approve.
 - [ ] GitHub shows green for the commit that goes live.
-- [x] The update was rehearsed with all 20 changes: [see below](#rehearsed-on-27-december-2026). If another change is
+- [x] The update was rehearsed with all 21 changes: [see below](#rehearsed-on-27-december-2026). If another change is
       added, rehearse again.
 - [ ] Production has a backup from today: Supabase › DwellDesk-prod › Database › Backups. The free plan has
       none, so the organisation is on **Pro** first.
@@ -49,7 +49,7 @@ select (select count(*) from public.invoices) as bills,
 
 ### The update
 
-1. **List what will change.** It must be exactly 20 files, `20261220000006` to `20261227000002`:
+1. **List what will change.** It must be exactly 21 files, `20261220000006` to `20261227000003`:
 
    ```powershell
    pnpm exec supabase db push --dry-run --remote=oldrvrlospsdyuancizz
@@ -81,7 +81,7 @@ select (select count(*) from public.invoices) as bills,
 
 ### Rehearsed on 27 December 2026
 
-On our own computer, with production's exact code and database version, all 20 changes and made-up data. One of its PGs
+On our own computer, with production's exact code and database version, all 21 changes and made-up data. One of its PGs
 had 202 residents and 1,891 bills.
 
 | | Result |

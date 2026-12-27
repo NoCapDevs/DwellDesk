@@ -1,7 +1,7 @@
 # Small repairs: Rent, complaints and old ID photos
 
 **Status: built and tested, 27 December 2026.** Asked for by the owner ("Repair all three").
-Found during the [long lists](../2026-12-27-long-lists/spec.md#not-included-found-on-the-way). The fourth turned up while
+The owner then asked for the fifth too. Found during the [long lists](../2026-12-27-long-lists/spec.md#not-included-found-on-the-way). The fourth turned up while
 repairing the third.
 
 ## What went wrong, and what people see now
@@ -12,6 +12,7 @@ repairing the third.
 | **2. Complaints:** more than 100 newer ones came after an open one | It drops off the list. Home still counts it | Every complaint that isn't fixed is listed |
 | **3. Old ID photos:** more than 500 are due at once | The files are deleted, but the list stays and the button gives "Too many at once" | One press deletes them all and empties the list |
 | **4. Old ID photos:** the photo of someone you turned down in the residents' week | It is listed, but the button gives "Some files could not be deleted". **The photo stays for good** | It is deleted like the others |
+| **5. Two people booked the same bed**, one after the other | The second one: "Moved out" on the warden's Rent due and WhatsApp, "Former resident" on Complaints, and WhatsApp didn't find them by name | Both have their room and joining day everywhere |
 
 The fourth is the serious one. The Privacy page lists such a photo as "Booking cancelled" and says that those are deleted
 straight away.
@@ -38,25 +39,27 @@ the same definition, so they can't differ again. What is due doesn't change.
 It is also much quicker. The rule used to go through the PG's whole list for every single file. Deleting 600 photos took
 8 seconds on our computer, and now takes 0.7.
 
-## Not repaired
-
-When two people have booked the same bed, one after the other, the warden's Rent due still says "Moved out" for the second
-one. The owner's Rent says "Joining 10 Feb". The amounts are right. The list comes from `rent_owed` in the database, which
-WhatsApp reads too, so it needs a database change of its own.
+**5. Two bookings on one bed.** The database's list of beds names only the next person for each bed. A new list has
+everyone who is in a bed or has booked one, and all of these read it: the owner's Rent, Complaints, the warden's Rent
+due, and WhatsApp's rent due, complaints and finding a resident. The Rooms page still shows only the next one.
 
 ## How (for developers)
 
-- `placesOf(board)` in `lib/bed-board-model.ts`: name and place by stay, for Rent and Complaints.
+- `loadPlaces` in `lib/places.ts`: name and place by stay, for Rent and Complaints.
+- Migration `20261227000003_second_booking.sql`: view `bed_people`, one row for each person in or coming to a bed, with
+  the reader's own access like `bed_status`. `rent_owed`, `wa_people` and `wa_answer_for` read it and keep their
+  answer's shape. The new website needs it.
 - `loadStaffComplaints`: two queries, `everyRow` for what isn't fixed and the last 100 by `fixed_at`.
 - `deleteDueIds`: `begin_id_deletion` again until none are left, because the API gives 1,000 at a time.
 - Migration `20261227000002_id_photos_due.sql`: view `id_documents_due` (closed to app users), read by `id_deletion_due`
   and `id_delete_allowed`. Both keep their name, answer and rights, so the old website works on the new database.
-  Only repair 4 needs it. Production then gets 20 files.
+  Production then gets 21 files, with the one above.
 
 ## Tests
 
 - **Unit:** the place of someone who is in a bed, has booked one, or is changing rooms.
 - **Database:** the file of someone turned down can be deleted by the owner and nobody else, and never while they still
   wait. For every photo, the rule and the list say the same.
-- **Browser, 390px:** each of the four, failing on the code before. Someone who joins in a week; an open complaint behind
+- **Two bookings:** the warden's list, finding by name, the room's list and the complaint fail on the functions before.
+- **Browser, 390px:** each one, failing on the code before. Someone who joins in a week; an open complaint behind
   120 newer ones; 1,060 old ID photos; a real photo of someone turned down. Who really left still shows "Moved out".

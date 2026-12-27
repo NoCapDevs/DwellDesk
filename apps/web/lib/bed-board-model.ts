@@ -59,29 +59,6 @@ export function countBoard(floors: readonly BoardFloor[]) {
   return counts;
 }
 
-/**
- * Name and place of everyone who has a bed, by stay: the bed they are in today, else the one they
- * booked and the day they join.
- */
-export function placesOf(
-  floors: readonly BoardFloor[],
-): Map<string, { name: string; place: string }> {
-  const places = new Map<string, { name: string; place: string }>();
-  for (const f of floors)
-    for (const r of f.rooms)
-      for (const b of r.beds) {
-        const place = `Room ${r.name} · ${b.label}`;
-        if (b.tenancyId) places.set(b.tenancyId, { name: b.tenantName ?? '', place });
-        // Who is changing rooms is still in the old one.
-        if (b.nextTenancyId && b.joiningOn && !places.has(b.nextTenancyId))
-          places.set(b.nextTenancyId, {
-            name: b.nextTenantName ?? '',
-            place: `${place}, joining ${formatDate(b.joiningOn)}`,
-          });
-      }
-  return places;
-}
-
 function isNew(bed: BoardBed, today: LocalDate): boolean {
   return (
     (bed.status === 'occupied' || bed.status === 'on_notice') &&

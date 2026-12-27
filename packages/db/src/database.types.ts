@@ -3137,6 +3137,50 @@ export type Database = {
       };
     };
     Views: {
+      bed_people: {
+        Row: {
+          bed: string;
+          bed_id: string;
+          id: string;
+          joining_on: string | null;
+          name: string;
+          org_id: string;
+          property_id: string;
+          room: string;
+          tenancy_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: 'bed_assignments_org_id_property_id_bed_id_fkey';
+            columns: ['org_id', 'property_id', 'bed_id'];
+            isOneToOne: false;
+            referencedRelation: 'bed_status';
+            referencedColumns: ['org_id', 'property_id', 'bed_id'];
+          },
+          {
+            foreignKeyName: 'bed_assignments_org_id_property_id_bed_id_fkey';
+            columns: ['org_id', 'property_id', 'bed_id'];
+            isOneToOne: false;
+            referencedRelation: 'beds';
+            referencedColumns: ['org_id', 'property_id', 'id'];
+          },
+          {
+            foreignKeyName: 'bed_assignments_org_id_property_id_tenancy_id_fkey';
+            columns: ['org_id', 'property_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancies';
+            referencedColumns: ['org_id', 'property_id', 'id'];
+          },
+          {
+            foreignKeyName: 'bed_assignments_org_id_property_id_tenancy_id_fkey';
+            columns: ['org_id', 'property_id', 'tenancy_id'];
+            isOneToOne: false;
+            referencedRelation: 'tenancy_balances';
+            referencedColumns: ['org_id', 'property_id', 'tenancy_id'];
+          },
+        ];
+      };
       bed_status: {
         Row: {
           bed_id: string;

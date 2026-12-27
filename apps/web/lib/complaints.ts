@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { loadBoard } from '@/lib/bed-board';
-import { placesOf } from '@/lib/bed-board-model';
 import { everyRow } from '@/lib/long-lists';
+import { loadPlaces } from '@/lib/places';
 import { createAnonClient } from '@/lib/supabase/anon';
 import { firstNames, whenIn } from '@/lib/wa/via';
 import type { Supabase } from '@/lib/supabase/server';
@@ -38,14 +38,14 @@ export async function loadStaffComplaints(supabase: Supabase, propertyId: string
         'id, tenancy_id, category, note, status, created_at, reopened, complaint_updates(note, created_at, channel, actor_id, actor_role)',
       )
       .eq('property_id', propertyId);
-  const [floors, open, { data: fixed, error }] = await Promise.all([
+  const [floors, who, open, { data: fixed, error }] = await Promise.all([
     loadBoard(supabase, propertyId),
+    loadPlaces(supabase, propertyId),
     everyRow(() => ofThisPg().neq('status', 'fixed')),
     ofThisPg().eq('status', 'fixed').order('fixed_at', { ascending: false }).limit(FIXED_SHOWN),
   ]);
   if (error) throw error;
   const data = [...open, ...fixed];
-  const who = placesOf(floors);
   const tenants: { tenancyId: string; label: string }[] = [];
   for (const f of floors)
     for (const r of f.rooms)

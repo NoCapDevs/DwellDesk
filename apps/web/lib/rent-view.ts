@@ -1,8 +1,7 @@
-import { compare, formatDate, localDate, type LocalDate, type Paise } from '@dwelldesk/core';
-import { businessToday, loadBoard } from '@/lib/bed-board';
-import { placesOf } from '@/lib/bed-board-model';
+import { localDate, type LocalDate, type Paise } from '@dwelldesk/core';
 import { everyRow } from '@/lib/long-lists';
 import type { PaymentMethod } from '@/lib/payment-label';
+import { loadPlaces } from '@/lib/places';
 import { receiptNumber } from '@/lib/receipt';
 import { loadRentFacts } from '@/lib/rent-facts';
 import type { Supabase } from '@/lib/supabase/server';
@@ -104,22 +103,14 @@ async function loadPayments(
 }
 
 export async function loadRentView(supabase: Supabase, propertyId: string): Promise<RentView> {
-  const [facts, floors, waiting] = await Promise.all([
+  const [facts, places, waiting] = await Promise.all([
     loadRentFacts(supabase, propertyId),
-    loadBoard(supabase, propertyId),
+    loadPlaces(supabase, propertyId),
     loadPayments(supabase, { property_id: propertyId, status: 'pending' }),
   ]);
 
-  const today = businessToday();
-  const places = placesOf(floors);
-  const people = new Map(facts.people.map((p) => [p.id, p]));
-  const placeOf = (tenancyId: string) => {
-    const place = places.get(tenancyId)?.place;
-    if (place) return place;
-    // The board names only the first of several people who booked the same bed.
-    const joins = people.get(tenancyId)?.join_date;
-    return joins && compare(joins, today) > 0 ? `Joining ${formatDate(joins)}` : 'Moved out';
-  };
+  const placeOf = (tenancyId: string) => places.get(tenancyId)?.place ?? 'Moved out';
+  const names = new Map(facts.people.map((p) => [p.id, p.name]));
 
   return {
     collectedThisMonth: facts.collected,
@@ -127,7 +118,7 @@ export async function loadRentView(supabase: Supabase, propertyId: string): Prom
     overdue: facts.late,
     pending: waiting.map((p) => ({
       ...p,
-      tenantName: people.get(p.tenancyId)?.name ?? '',
+      tenantName: names.get(p.tenancyId) ?? '',
       place: placeOf(p.tenancyId),
     })),
     tenants: facts.people

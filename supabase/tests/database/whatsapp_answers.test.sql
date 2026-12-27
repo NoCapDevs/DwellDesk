@@ -4,7 +4,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(28);
+select plan(38);
 
 -- Local leftovers would be claimed too.
 update public.wa_messages set work_status = 'done' where work_status is not null;
@@ -161,6 +161,35 @@ select public.add_rooms_bulk(pg_temp.tn('p1'), 'Floor 2',
 select pg_temp.as_admin();
 select is(jsonb_array_length(pg_temp.ask('owner', 'empty_beds') -> 'rows'), 10, 'ten rows');
 select is(pg_temp.ask('owner', 'empty_beds') ->> 'rooms', '13', 'and how many there are');
+
+-- ---------- two people booked the same bed, one after the other ----------
+update public.bed_assignments set to_date = pg_temp.d(30) where tenancy_id = pg_temp.tn('join');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
+select set_config('t.second', public.add_tenant(pg_temp.bed('102-B'), 'Second Iyer', '+919800000607', null, pg_temp.d(40), 900000)::text, true);
+select pg_temp.bill('second', pg_temp.d(40), 60000);
+select results_eq(
+  $$ select name, room, bed, joining_on from public.bed_people where bed_id = pg_temp.bed('102-B') order by joining_on $$,
+  $$ values ('Join Nair', '102', 'B', pg_temp.d(3)), ('Second Iyer', '102', 'B', pg_temp.d(40)) $$, 'both are listed, with their day');
+select is((select count(*)::int from public.bed_people where tenancy_id = pg_temp.tn('gone')), 0, 'not someone who left');
+select is((select joining_on from public.bed_people where tenancy_id = pg_temp.tn('late')), null, 'no joining day for who lives there');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
+select is((select room || '-' || bed from public.staff_rent_owed(pg_temp.tn('p1')) where tenancy_id = pg_temp.tn('second')), '102-B',
+  'a warden sees the room of the second one, not "Moved out"');
+select is((select count(*)::int from public.bed_people where property_id = pg_temp.tn('p2')), 0, 'and nobody of another PG');
+set local role anon;
+select throws_ok($$ select * from public.bed_people $$, '42501', null, 'who is in which bed needs sign-in');
+select pg_temp.as_admin();
+select public.staff_raise_complaint(pg_temp.tn('second'), 'furniture', 'No mattress')
+  from (select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2')) x;
+select pg_temp.as_admin();
+select ok(public.wa_people(pg_temp.k(), pg_temp.tn('m_owner')) -> 'people' @> jsonb_build_array(jsonb_build_object(
+  'id', pg_temp.tn('second'), 'name', 'Second Iyer', 'room', '102')), 'WhatsApp knows their name');
+select is(pg_temp.ask('owner', 'find_resident', pg_temp.tn('second')) -> 'rows', jsonb_build_array(jsonb_build_object(
+  'name', 'Second Iyer', 'room', '102', 'bed', 'B', 'status', 'joining', 'since', null, 'joining_on', pg_temp.d(40), 'leaving_on', null,
+  'due', 60000, 'oldest_due', pg_temp.d(40), 'complaints', 1)), 'and finds them');
+select is((select jsonb_agg(r ->> 'name') from jsonb_array_elements(pg_temp.ask('owner', 'find_resident', null, '102') -> 'rows') r),
+  '[null, "Join Nair", "Second Iyer", null]'::jsonb, 'the room lists both, in order');
+select is(pg_temp.ask('owner', 'complaints') -> 'rows' -> 2 ->> 'room', '102', 'their complaint has a room');
 
 -- ---------- access ----------
 delete from public.wa_pg_access where user_id = '00000000-0000-0000-0000-0000000000f2';
