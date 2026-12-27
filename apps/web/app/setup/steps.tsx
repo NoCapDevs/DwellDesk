@@ -84,7 +84,6 @@ export function DetailsStep({
     name: string;
     place: string;
     pgType: string | null;
-    upiId: string;
   };
 }) {
   const [state, action, pending] = useActionState<State, FormData>(saveDetails, null);
@@ -107,17 +106,6 @@ export function DetailsStep({
         options={PG_TYPES}
         defaultValue={initial.pgType}
         error={e?.pgType}
-      />
-      <TextField
-        name="upiId"
-        label="UPI ID for rent"
-        hint="Rent goes straight to you. DwellDesk never holds money."
-        placeholder="name@okaxis"
-        autoCapitalize="none"
-        autoComplete="off"
-        defaultValue={initial.upiId}
-        error={e?.upiId}
-        required
       />
       <FormError message={messageOf(state)} />
       <Nav step={1} pending={pending} />

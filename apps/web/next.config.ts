@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // ID uploads (1.8) are at most 5 MB; the form posts the file to a server action.
   experimental: { serverActions: { bodySizeLimit: '6mb' } },
+  // Read from disk when a resident's PDF is made.
+  outputFileTracingIncludes: {
+    '/owner/residents/[tenancyId]/pdf': ['./assets/fonts/*.ttf'],
+  },
   async headers() {
     return [
       {

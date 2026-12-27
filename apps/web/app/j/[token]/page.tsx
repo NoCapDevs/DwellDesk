@@ -133,7 +133,7 @@ export default async function JoinPage({
             ],
             [
               `Pay ${rupees(v.deposit)} deposit and your first rent`,
-              'By UPI from your DwellDesk page. Receipt comes straight away.',
+              'At the PG desk. Send the proof on your DwellDesk page and get your receipt.',
             ],
             ['Add DwellDesk to your home screen', 'Rent, receipts and repairs in one place.'],
           ].map(([t, d], i) => (

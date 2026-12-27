@@ -54,7 +54,7 @@ test('an owner signs up, sets up a 30-bed PG in five steps, and the warden is we
   const wardenEmail = `warden-${letters(8)}@example.test`;
   await expect(owner.getByText(`${pg} · step 1 of 5 · Your PG`)).toBeVisible();
   await owner.getByText('Boys’ PG').click();
-  await owner.getByLabel('UPI ID for rent').fill('oakwood@okaxis');
+  await expect(owner.getByText(/UPI/)).toHaveCount(0);
   await owner.getByRole('button', { name: 'Continue' }).click();
 
   await expect(owner.getByRole('heading', { name: 'How you charge rent' })).toBeVisible();

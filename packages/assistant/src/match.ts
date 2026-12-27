@@ -1,5 +1,5 @@
 import type { Paise } from '@dwelldesk/core';
-import type { BackReason, Decision, ItemKind } from './approvals';
+import type { Decision, ItemKind } from './approvals';
 import { oneLetterOff, readChunks, roomKey, tidy, type Chunk } from './read';
 import {
   CHANGE_PG_WORDS,
@@ -66,16 +66,14 @@ export type Understood =
   | { kind: 'fixed'; complaintId: string }
   /** "Mark fixed" on the message about a new complaint: no question first. */
   | { kind: 'mark'; complaintId: string }
-  /** Approvals: a page of the list, one item, "Send back", or a decision. */
+  /** Approvals: a page of the list, one item, or a decision. */
   | { kind: 'approvals'; page: number }
   | { kind: 'see'; what: ItemKind; id: string }
-  | { kind: 'why'; what: ItemKind; id: string }
   | {
       kind: 'decide';
       what: ItemKind;
       id: string;
       decision: Decision;
-      reason: BackReason | null;
     }
   /** Typed "yes" instead of tapping. */
   | { kind: 'yes' }
@@ -166,10 +164,7 @@ const UUID = '([0-9a-f-]{36})';
 const PICK = new RegExp(`^pick:${UUID}:${UUID}@[^@]+$`);
 const FIXED = new RegExp(`^fixed:${UUID}@[^@]+$`);
 const MARK = new RegExp(`^mark:${UUID}@[^@]+$`);
-const ITEM = new RegExp(`^(see|approve):(payment|handover|resident):${UUID}@[^@]+$`);
-const BACK = new RegExp(`^back(?:-(money|amount|tenant))?:(payment):${UUID}@[^@]+$`);
-const BACK_HANDOVER = new RegExp(`^back:handover:${UUID}@[^@]+$`);
-const FLAG = new RegExp(`^flag:(resident):${UUID}@[^@]+$`);
+const ITEM = new RegExp(`^(see|approve|flag):(resident):${UUID}@[^@]+$`);
 
 function actionButton(id: string): Understood | null {
   const pick = PICK.exec(id);
@@ -181,26 +176,11 @@ function actionButton(id: string): Understood | null {
   const page = /^approvals:([1-9]\d{0,2})@[^@]+$/.exec(id)?.[1];
   if (page) return { kind: 'approvals', page: Number(page) };
   const item = ITEM.exec(id);
-  if (item) {
-    const about = { what: item[2] as ItemKind, id: item[3]! };
-    return item[1] === 'see'
-      ? { kind: 'see', ...about }
-      : { kind: 'decide', ...about, decision: 'approve', reason: null };
-  }
-  const handover = BACK_HANDOVER.exec(id);
-  if (handover) return { kind: 'why', what: 'handover', id: handover[1]! };
-  const back = BACK.exec(id);
-  if (back) {
-    const about = { what: 'payment', id: back[3]! } as const;
-    const reason = back[1] as BackReason | undefined;
-    return reason
-      ? { kind: 'decide', ...about, decision: 'back', reason }
-      : { kind: 'why', ...about };
-  }
-  const flag = FLAG.exec(id);
-  return flag
-    ? { kind: 'decide', what: 'resident', id: flag[2]!, decision: 'flag', reason: null }
-    : null;
+  if (!item) return null;
+  const about = { what: item[2] as ItemKind, id: item[3]! };
+  return item[1] === 'see'
+    ? { kind: 'see', ...about }
+    : { kind: 'decide', ...about, decision: item[1] as Decision };
 }
 const allowed = (item: MenuItem, role: Role) => role === 'owner' || !OWNER_ONLY.has(item);
 

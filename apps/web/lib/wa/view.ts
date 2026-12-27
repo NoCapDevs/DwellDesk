@@ -7,23 +7,29 @@ export function viewPath(v: OpenView): string {
   if (v.state === 'resident') {
     const page = `/t/${v.token}`;
     switch (v.template) {
-      case 'rent_due':
-        return `${page}#b-${v.about}`;
       case 'payment_approved':
         return `${page}/receipt/${v.about}`;
-      case 'payment_sent_back':
-        return `${page}?pay=1#pay`;
+      case 'rent_due':
+      case 'bill_updated':
+      case 'cash_to_confirm':
+      case 'cash_rest_due':
+      case 'cash_approved':
+      case 'proof_again':
+        return `${page}#b-${v.about}`;
       default:
         return page;
     }
   }
   switch (v.template) {
-    case 'proof_approval':
-      return `/owner/rent#p-${v.about}`;
+    case 'payment_to_check':
+    case 'cash_wrong':
+    case 'flag_reply':
+      return `/owner/rent/${v.about}`;
+    case 'payment_flagged':
+    case 'cash_claimed':
+      return `/warden/cash#b-${v.about}`;
     case 'new_tenant':
       return `/owner/approvals/${v.about}`;
-    case 'cash_sent_back':
-      return `/warden/cash#p-${v.about}`;
     case 'complaint_new':
     case 'complaint_late':
       return `/${v.role}/complaints?open=${v.about}`;

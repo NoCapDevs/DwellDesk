@@ -1,7 +1,9 @@
 import { formatDate, formatINR, rupeesInWords } from '@dwelldesk/core';
 import { Card } from '@dwelldesk/ui';
 import { PrintButton } from '@/components/PrintButton';
+import { methodLabel } from '@/lib/payment-label';
 import type { Receipt } from '@/lib/receipt';
+import { whenIn } from '@/lib/when';
 
 /** One receipt, laid out to read well on a phone and to print on A4. */
 export function ReceiptView({ r }: { r: Receipt }) {
@@ -39,14 +41,24 @@ export function ReceiptView({ r }: { r: Receipt }) {
         </div>
 
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-line pt-4 text-base">
-          <dt className="text-ink-muted">Paid on</dt>
-          <dd>{formatDate(r.paidOn, true)}</dd>
-          <dt className="text-ink-muted">Paid by</dt>
-          <dd>{r.method === 'cash' ? 'Cash' : 'UPI'}</dd>
-          {r.upiRef && (
+          {r.bill && (
             <>
-              <dt className="text-ink-muted">UPI reference</dt>
-              <dd className="num break-all">{r.upiRef}</dd>
+              <dt className="text-ink-muted">For</dt>
+              <dd>{r.bill}</dd>
+            </>
+          )}
+          <dt className="text-ink-muted">Paid by</dt>
+          <dd>
+            {r.parts.length === 1
+              ? methodLabel(r.parts[0]!.method)
+              : r.parts.map((p) => `${methodLabel(p.method)} ${formatINR(p.amount)}`).join(' + ')}
+          </dd>
+          <dt className="text-ink-muted">Sent</dt>
+          <dd>{whenIn(r.sentAt)}</dd>
+          {r.approvedAt && (
+            <>
+              <dt className="text-ink-muted">Approved</dt>
+              <dd>{whenIn(r.approvedAt)}</dd>
             </>
           )}
         </dl>

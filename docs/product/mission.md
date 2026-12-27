@@ -12,13 +12,13 @@ DwellDesk is a simple, mobile-first web app that runs the monthly cycle of an In
 |---|---|---|
 | **Owner** (primary buyer) | Runs 30–200 beds across 1–3 buildings, often aged 35–60, uses WhatsApp and Excel today, phone-first | Know who hasn't paid, which beds are empty, what needs them today. Trust that staff can't leak tenant data. |
 | **Warden** (staff) | Lives on site, handles daily operations, low tech comfort, English is fine for v1 | Send joining links, record cash, fix complaints. Few screens, big buttons. |
-| **Tenant** | Student or young professional, 18–30, on a budget Android phone | Join without installing an app, see what they owe, pay by UPI, raise complaints. |
+| **Tenant** | Student or young professional, 18–30, on a budget Android phone | Join without installing an app, see what they owe, send proof of payment, raise complaints. |
 
 ## The problem
 
 - Rent, KYC and move-ins pile up between the 25th and the 5th of each month, tracked in registers, Excel and WhatsApp.
 - Tenant ID photos sit on staff phones and in WhatsApp chats with no control.
-- Money leaks quietly: partial UPI payments nobody chases, unbilled electricity, beds left empty after someone leaves.
+- Money leaks quietly: part payments nobody chases, unbilled electricity, beds left empty after someone leaves.
 - Existing apps (e.g. RentOk) do a lot, and owners find them complicated.
 
 ## Differentiators
@@ -36,7 +36,7 @@ DwellDesk is a simple, mobile-first web app that runs the monthly cycle of an In
 4. New residents join through a bed link with fixed terms, ID photo and consent; they move in, and the owner approves each one
 5. Desk QR enquiries, and "Fill this bed" when someone gives notice (opted-in enquiries and referrals only)
 6. Monthly bills, pro-rata first month, one-off charges
-7. Payments: UPI link to the owner's UPI ID, resident submits the UPI reference, warden records cash, owner confirms, receipts
+7. Rent proof: residents pay at the desk (the PG's own QR, or cash). The resident sends a screenshot, the warden records cash, the owner checks and approves or flags, one receipt. DwellDesk takes no payments and keeps no UPI ID
 8. Bed board (vacant / reserved / occupied / on notice / blocked) and overdue list
 9. Complaints with status
 10. Notice, lock-in check, deposit settlement, move-out
@@ -47,7 +47,7 @@ Later phases are in `roadmap.md`.
 
 ## Product principles (apply to every screen)
 
-- **Plain words.** Write "Rent due", "Waiting for your OK", "On notice". Never show "KYC", "ledger", "UTR", "DPDP", "RBAC" or "vault" to users. Use "UPI reference number" instead of "UTR".
+- **Plain words.** Write "Rent due", "Waiting for approval", "On notice". Never show "KYC", "ledger", "UTR", "DPDP", "RBAC" or "vault" to users.
 - **One main action per screen.** A full-width button at the bottom.
 - **Readable.** Body text ≥ 16px, tap targets ≥ 44px, colour always paired with a word.
 - **Fast on cheap phones.** Tenant page loads in under 3 seconds on 4G.
@@ -63,8 +63,8 @@ Later phases are in `roadmap.md`.
 4. **Bed status is derived** from bed assignments, never stored. A bed can't have overlapping assignments (DB constraint).
 5. **Money is integer paise.** No floats anywhere in money paths.
 6. **Financial records are append-only.** Charges, payments, allocations and deposit movements are never updated or deleted, only reversed by a new row.
-7. **Nothing counts as collected until the owner confirms it.**
-8. **A UPI reference can't be used twice** within an organization.
+7. **Nothing counts as collected until the owner approves it.** Every paid bill shows when the proof was sent and when it was approved; nobody can change either time.
+8. **The same cash is counted once**, whoever enters it. A resident never types an amount; whoever takes the cash does. Cash the resident disputes can't be approved before the warden replies.
 9. **Invoice generation is idempotent:** one invoice per tenancy per period.
 10. **History is never rewritten.** Rent changes and room transfers create new dated rows.
 11. **Every ID view, approval, payment confirmation and export writes an audit log entry.**

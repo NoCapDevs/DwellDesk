@@ -62,7 +62,7 @@ export default async function ResidentsLinkPage({
           <h2 className="text-lg font-bold">What happens next</h2>
           {[
             ['Your warden confirms your details', 'Come back to this link to see it.'],
-            ['Your rent shows up on your page', 'Pay by UPI, receipt straight away.'],
+            ['Your rent shows up on your page', 'Pay at the PG desk and send the proof there.'],
             ['Raise repairs from your phone', 'No more chasing on WhatsApp.'],
           ].map(([t, d], i) => (
             <div key={t} className="flex items-start gap-3">
@@ -139,7 +139,7 @@ export default async function ResidentsLinkPage({
     <AuthLayout
       eyebrow="Shared in your PG’s group"
       title={`${view.pg_name} is moving to DwellDesk`}
-      sub="Set up your stay in 2 minutes. Pay rent by UPI, get receipts, raise repairs, all in one place."
+      sub="Set up your stay in 2 minutes. See your rent, get receipts, raise repairs, all in one place."
     >
       <Card className="space-y-3">
         <b className="block text-base">How it works</b>

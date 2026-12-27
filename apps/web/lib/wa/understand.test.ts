@@ -155,31 +155,26 @@ describe('answerFor', () => {
   it('approvals: the list, one item, and a decision by tap only', async () => {
     const id = '01900000-0000-7000-8000-000000000001';
     const item = {
-      ...{
-        what: 'payment',
-        id,
-        state: 'waiting',
-        name: 'Rahul Verma',
-        room: '204',
-        amount: 600000,
-      },
-      ...{ method: 'cash', upi_ref: null, paid_on: '2026-12-26', by: 'Suresh Patil' },
+      ...{ what: 'resident', id, state: 'waiting', name: 'Aditi Rao', room: '204' },
+      ...{ tenancy_id: id, rent: 850000, standard: 850000, deposit: null },
+      ...{ joining_on: '2026-12-26', by: 'Suresh Patil' },
     };
-    const list = setup({ status: 'ok', count: 1, more: false, notices: 0, rows: [item] });
+    const rows = { status: 'ok', count: 1, more: false, payments: 2, notices: 0, rows: [item] };
+    const list = setup(rows);
     const r = await answerFor(msg('approve'), list.deps);
     expect(r).toMatchObject({ matched: 'approvals', reply: { list: { rows: [{}] } } });
+    expect(r.reply.text).toContain('2 payments to check on the web');
     const tap = (body: string) => msg(body, { kind: 'button' });
     const one = setup({ status: 'ok', item });
-    expect((await answerFor(tap(`see:payment:${id}@p`), one.deps)).reply.buttons).toHaveLength(2);
-    expect((await answerFor(tap(`back:payment:${id}@p`), one.deps)).reply.buttons).toHaveLength(3);
-    expect(one.asked()).toEqual(['wa_approval', 'wa_approval']);
-    const done = setup({ status: 'done', decision: 'back', reason: 'Wrong tenant', item });
-    expect(await answerFor(tap(`back-tenant:payment:${id}@p`), done.deps)).toMatchObject({
-      matched: 'send_back',
+    expect((await answerFor(tap(`see:resident:${id}@p`), one.deps)).reply.buttons).toHaveLength(2);
+    expect(one.asked()).toEqual(['wa_approval']);
+    const done = setup({ status: 'done', decision: 'flag', item });
+    expect(await answerFor(tap(`flag:resident:${id}@p`), done.deps)).toMatchObject({
+      matched: 'flag',
     });
     expect(done.rpc).toHaveBeenCalledExactlyOnceWith('wa_decide', {
-      ...{ p_key: 'k', p_message_id: 'm1', p_what: 'payment', p_id: id },
-      ...{ p_decision: 'back', p_reason: 'tenant' },
+      ...{ p_key: 'k', p_message_id: 'm1', p_what: 'resident', p_id: id },
+      ...{ p_decision: 'flag', p_reason: null },
     });
   });
   it('"yes" saves nothing, whether or not something waits', async () => {

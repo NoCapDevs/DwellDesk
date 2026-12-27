@@ -1,5 +1,6 @@
 import { localDate, type LocalDate } from '@dwelldesk/core';
-import { firstNames, whenIn } from '@/lib/wa/via';
+import { firstNames } from '@/lib/wa/via';
+import { whenIn } from '@/lib/when';
 import type { Supabase } from '@/lib/supabase/server';
 
 /**

@@ -13,8 +13,6 @@ export interface PropertyFormValues {
   area: string;
   city: string;
   address: string;
-  upiId: string;
-  payeeName: string;
   billingMode: 'calendar' | 'anniversary' | null;
   dueDay: number;
   depositMonths: number;
@@ -82,24 +80,7 @@ export function PropertyForm({ initial }: { initial: PropertyFormValues }) {
       </Card>
 
       <Card className="space-y-4">
-        <h2 className="text-lg font-bold">Rent collection</h2>
-        <TextField
-          name="upiId"
-          label="Your UPI ID"
-          hint="Residents pay rent straight to this UPI ID. DwellDesk never holds the money."
-          placeholder="yourname@okhdfc"
-          defaultValue={initial.upiId}
-          autoCapitalize="none"
-          spellCheck={false}
-          error={e?.upiId}
-        />
-        <TextField
-          name="payeeName"
-          label="Name shown in the UPI app"
-          hint="Optional"
-          defaultValue={initial.payeeName}
-          error={e?.payeeName}
-        />
+        <h2 className="text-lg font-bold">Rent</h2>
         <ChoiceGroup
           name="billingMode"
           legend="How do rent months work?"
@@ -185,10 +166,10 @@ export function PropertyForm({ initial }: { initial: PropertyFormValues }) {
       </Card>
 
       <Card className="space-y-4">
-        <h2 className="text-lg font-bold">ID photos</h2>
+        <h2 className="text-lg font-bold">ID photos and payment screenshots</h2>
         <TextField
           name="idRetentionDays"
-          label="Delete ID photos this many days after a resident leaves"
+          label="Delete them this many days after a resident leaves"
           hint="Between 30 and 3650. Your residents were told 180 days or less."
           type="number"
           inputMode="numeric"

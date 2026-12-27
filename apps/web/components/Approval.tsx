@@ -104,7 +104,7 @@ export function ApproveForm({
       <TextField
         name="deposit"
         label="Deposit"
-        hint="Becomes a bill they can pay by UPI. Leave empty for none."
+        hint="Becomes a bill on their page. Leave empty for none."
         inputMode="numeric"
         leading="₹"
         defaultValue={deposit ? String(deposit / 100) : ''}

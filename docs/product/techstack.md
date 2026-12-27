@@ -17,8 +17,8 @@
 | File storage | Supabase Storage, private buckets only | Signed URLs issued by the API |
 | Jobs | `pg_cron` → `pgmq` queue → `apps/worker` (Node) | Idempotent jobs with retries and backoff |
 | Messaging | Transactional outbox table, sent by the web app when Supabase's scheduler wakes it. WhatsApp through Meta's Cloud API; `wa.me` share links for messages a person sends | No direct provider calls inside request handlers |
-| Payments | Phase 1: UPI intent links (`upi://pay?pa=…&pn=…&am=…&tn=…`) to the owner's UPI ID. Phase 1.1: owner's own Razorpay/Cashfree account + signed webhooks | DwellDesk never holds tenant money |
-| PDFs | Generated in the worker (e.g. `@react-pdf/renderer`) | Receipts, settlement statements |
+| Payments | Proof only: residents pay the PG directly; DwellDesk keeps the screenshot or cash entry, the owner's approval and both times. No UPI ID, pay link or payment QR | DwellDesk never holds or moves tenant money |
+| PDFs | Tenant details: made in the web app on request with `pdf-lib`, `@pdf-lib/fontkit` and Noto Sans (approved Dec 2026), never stored. Receipts are a page to print; settlement statements later | An uploaded PDF must keep all its pages. [Why](../specs/2026-12-27-rent-proof/spec.md#new-libraries-approved-by-the-owner-27-dec-2026) |
 | Hosting | Vercel (functions in `bom1`), worker on a small container host | All personal data stays in India |
 | Errors / analytics | Sentry (PII scrubbed), PostHog (org/role only) | |
 | Testing | Vitest (unit), fast-check (property tests), pgTAP (RLS/DB), Playwright (critical flows) | |
@@ -55,7 +55,7 @@ docs/
 `organizations, users, memberships, membership_properties, support_grants` ·
 `properties, floors, rooms, beds` ·
 `tenants, tenancies, bed_assignments (EXCLUDE gist on bed_id + period), tenancy_terms, invites, tenant_links` ·
-`invoices (unique tenancy_id + period), invoice_lines, payments (unique org_id + upi_ref where not rejected), payment_allocations, deposit_ledger, settlements` ·
+`invoices (unique tenancy_id + period), invoice_lines, rent_requests (one open per bill), bill_events (insert-only), payments, payment_allocations, deposit_ledger, settlements` ·
 `id_documents (no number column), consents, complaints, audit_log (append-only, monthly partitions), outbox, entitlements`
 
 Bed status is a SQL view over `beds` + `bed_assignments` + `tenancies`.
@@ -64,7 +64,7 @@ Bed status is a SQL view over `beds` + `bed_assignments` + `tenancies`.
 
 1. **RLS enabled and forced** on every org-scoped table, default deny. Policies use `security definer` helpers `auth_org_ids()` and `auth_property_ids(org_id)` derived from `memberships`.
 2. App requests run as the signed-in user (anon key + user JWT). **The service role key is only used in `apps/worker` and webhook handlers**, and those code paths always filter by an explicit `org_id`.
-3. Financial tables (`invoice_lines, payments, payment_allocations, deposit_ledger, audit_log`): grant `INSERT` and `SELECT` only. Status changes go through `security definer` functions. Corrections are reversal rows.
+3. Financial tables (`invoice_lines, payments, bill_events, deposit_ledger, audit_log`): grant `INSERT` and `SELECT` only. Status changes go through `security definer` functions. Corrections are reversal rows.
 4. Every migration is forward-only SQL, reviewed in the PR. Destructive changes take two releases (expand, then contract).
 5. Every new table ships with pgTAP tests: a user from org A sees zero rows of org B; a warden can't read restricted tables.
 6. Use the transaction-mode pooler; never rely on session state.
@@ -92,7 +92,7 @@ Bed status is a SQL view over `beds` + `bed_assignments` + `tenancies`.
 
 - `packages/core` billing, pro-rata, allocation and settlement: ≥ 95% branch coverage, plus fast-check property tests for invariants (invoice total = Σ lines; Σ allocations ≤ payment amount; deposit ledger never negative).
 - RLS: pgTAP for every table.
-- Playwright for the four critical flows: onboarding → approval; invoice → UPI reference → confirm → receipt; warden cash → owner approve; notice → settlement.
+- Playwright for the four critical flows: onboarding → approval; bill → screenshot → approve → receipt; warden cash → resident confirms → owner approves; notice → settlement.
 - Fixed clock in tests (`Asia/Kolkata`), including month-end, leap-year and 31-day cases.
 
 ## Environments and CI

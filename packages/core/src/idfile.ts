@@ -1,7 +1,8 @@
 /**
  * ID file checks (roadmap 1.8). Pure: works on bytes, no Node or browser APIs.
  * Detects the type from the first bytes, enforces the size limit and removes metadata
- * (EXIF, GPS, XMP, comments, text chunks) without touching the image data.
+ * (EXIF, GPS, XMP, comments, text chunks) without touching the image data. Of a phone photo's EXIF
+ * only the mark that says which way up it is stays, so it can be shown and printed upright.
  */
 export const MAX_ID_FILE_BYTES = 5 * 1024 * 1024;
 
@@ -56,12 +57,61 @@ function concat(parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
+/** 1–8, as EXIF numbers them; 1 is upright. Read from the first APP1 segment that says it. */
+export type Orientation = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+
+/** The orientation in an APP1 payload ("Exif\0\0" and a TIFF block), or null. */
+function exifOrientation(p: Uint8Array): Orientation | null {
+  if (p.length < 14 || String.fromCharCode(...p.subarray(0, 6)) !== 'Exif\0\0') return null;
+  const t = p.subarray(6);
+  const little = t[0] === 0x49 && t[1] === 0x49;
+  if (!little && !(t[0] === 0x4d && t[1] === 0x4d)) return null;
+  const u16 = (i: number) => (little ? t[i]! | (t[i + 1]! << 8) : (t[i]! << 8) | t[i + 1]!);
+  const u32 = (i: number) =>
+    little ? u16(i) + u16(i + 2) * 0x10000 : u16(i) * 0x10000 + u16(i + 2);
+  const start = u32(4);
+  if (start + 2 > t.length) return null;
+  const count = u16(start);
+  for (let n = 0; n < count; n++) {
+    const at = start + 2 + n * 12;
+    if (at + 12 > t.length) return null;
+    if (u16(at) !== 0x0112) continue;
+    const v = u16(at + 8);
+    return v >= 1 && v <= 8 ? (v as Orientation) : null;
+  }
+  return null;
+}
+
+/** An APP1 segment with the orientation and nothing else. */
+const orientationSegment = (o: Orientation): Uint8Array =>
+  new Uint8Array([
+    ...[0xff, 0xe1, 0x00, 0x22, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00], // length 34, "Exif"
+    ...[0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08], // big-endian TIFF, first list at 8
+    ...[0x00, 0x01, 0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, o, 0x00, 0x00],
+    ...[0x00, 0x00, 0x00, 0x00],
+  ]);
+
+/** Which way up a JPEG is. 1 when it doesn't say. */
+export function jpegOrientation(b: Uint8Array): Orientation {
+  let i = 2;
+  while (i + 4 <= b.length && b[i] === 0xff && b[i + 1] !== 0xda) {
+    const end = i + 2 + ((b[i + 2]! << 8) | b[i + 3]!);
+    const o = b[i + 1] === 0xe1 ? exifOrientation(b.subarray(i + 4, end)) : null;
+    if (o) return o;
+    if (end <= i + 2) return 1;
+    i = end;
+  }
+  return 1;
+}
+
 /**
  * Keeps every segment needed to decode (SOF, DHT, DQT, DRI, SOS + scan data, APP0 JFIF,
- * APP14 Adobe colour info) and drops APP1–APP13, APP15 and COM, wherever they appear.
+ * APP14 Adobe colour info) and drops APP1–APP13, APP15 and COM, wherever they appear. A photo that
+ * isn't upright keeps its orientation, alone in a new APP1.
  */
 function stripJpeg(b: Uint8Array): Uint8Array | null {
   const parts: Uint8Array[] = [b.subarray(0, 2)];
+  let turned = false;
   let i = 2;
   while (i < b.length) {
     if (b[i] !== 0xff) return null;
@@ -86,6 +136,13 @@ function stripJpeg(b: Uint8Array): Uint8Array | null {
     const end = i + 2 + len;
     const drop = (marker >= 0xe1 && marker <= 0xed) || marker === 0xef || marker === 0xfe;
     if (!drop) parts.push(b.subarray(i, end));
+    else if (marker === 0xe1 && !turned) {
+      const o = exifOrientation(b.subarray(i + 4, end));
+      if (o && o !== 1) {
+        parts.push(orientationSegment(o));
+        turned = true;
+      }
+    }
     i = end;
     if (marker === 0xda) {
       // Entropy-coded data runs until a marker that is not stuffing (FF00) or a restart (FFD0-D7).

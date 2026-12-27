@@ -133,8 +133,8 @@ Tell Claude each answer; it gets recorded and built.
 - [ ] **Sign-in at launch**: keep email codes, or switch to phone (SMS) codes (needs K).
 - [ ] **Pricing**: per building or per PG; bed limits per plan (needed for Phase 1.1, not the
       pilot).
-- [ ] **Online payments** (Razorpay or Cashfree, with a lawyer): Phase 1.1. The pilot uses
-      a UPI reference that the owner confirms.
+- [ ] **Online payments** (Razorpay or Cashfree, with a lawyer): Phase 1.1. The pilot keeps
+      proof only: residents pay the PG directly, and the owner approves what was sent.
 
 ## H. Legal (start now, answers before the pilot)
 
@@ -188,7 +188,7 @@ For real PGs:
 
 - [ ] A new SIM for DwellDesk's number, the WhatsApp account **in INR** with a payment method, and business
       verification (company documents; it can take weeks).
-- [ ] The final web address, then the ten templates to Meta.
+- [ ] The final web address, then the sixteen templates to Meta.
 - [ ] Choose the trial PGs.
 
 ## L. Timing checks and launch (pilot target 25 Jan 2027)

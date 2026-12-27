@@ -3,7 +3,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(31);
+select no_plan();
 
 insert into auth.users (id, email, email_confirmed_at, aud, role) values
   ('00000000-0000-0000-0000-0000000000f1', 'own-a@example.com', now(), 'authenticated', 'authenticated'),
@@ -26,17 +26,15 @@ select is((select (live_at is null and setup_step = 1) from public.properties wh
   true, 'a new owner''s PG is not live and starts at step 1');
 
 -- ① details
-select throws_ok(format($$ select public.save_pg_details(%L, %L, 'Sunrise', 'Wakad, Pune', 'boys', '') $$,
-  current_setting('t.org'), current_setting('t.p')), '22023', 'Enter the UPI ID rent should go to', 'needs a UPI ID');
-select throws_ok(format($$ select public.save_pg_details(%L, %L, 'Sunrise', 'Wakad, Pune', null, 'a@okaxis') $$,
+select throws_ok(format($$ select public.save_pg_details(%L, %L, 'Sunrise', 'Wakad, Pune', null) $$,
   current_setting('t.org'), current_setting('t.p')), '22023', 'Pick the kind of PG', 'needs a type');
 select is(public.save_pg_details(current_setting('t.org')::uuid, current_setting('t.p')::uuid,
-  'Sunrise Residency', 'Wakad, Pune', 'boys', 'sunrise.wakad@okaxis'), current_setting('t.p')::uuid, 'step 1 saves');
+  'Sunrise Residency', 'Wakad, Pune', 'boys'), current_setting('t.p')::uuid, 'step 1 saves');
 set local role postgres;
 select is((select (name, area, city, pg_type, setup_step)::text from public.properties where id = current_setting('t.p')::uuid),
   '("Sunrise Residency",Wakad,Pune,boys,2)', 'details saved, setup moves to step 2');
 select is((select upi_id from public.property_settings where property_id = current_setting('t.p')::uuid),
-  'sunrise.wakad@okaxis', 'UPI ID saved');
+  null, 'and no UPI ID');
 
 -- ② rules: direct update under owner RLS
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');

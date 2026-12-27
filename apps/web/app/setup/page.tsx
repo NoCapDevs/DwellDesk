@@ -69,7 +69,6 @@ export default async function SetupPage({
           name: pg?.name ?? '',
           place: pg ? [pg.area, pg.city].filter(Boolean).join(', ') : '',
           pgType: extra?.pg_type ?? null,
-          upiId: settings?.upi_id ?? '',
         }}
       />
     );

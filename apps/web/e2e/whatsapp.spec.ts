@@ -5,10 +5,15 @@ import path from 'node:path';
 import { parseEnv, promisify } from 'node:util';
 import { expect, test, type Page } from '@playwright/test';
 import {
+  addStay,
+  asOwner,
   digits,
+  KORAMANGALA,
   localSql,
   newPhone,
   noHorizontalScroll,
+  ownerCall,
+  removeStay,
   sendAndEnterCode,
   WARDEN,
 } from './helpers';
@@ -20,8 +25,7 @@ const VERIFY_TOKEN = process.env.WA_VERIFY_TOKEN ?? 'local-dev-wa-verify-token';
 const WEBHOOK_KEY = 'local-dev-wa-webhook-key-0123456789abcdef';
 const WORK_KEY = 'local-dev-wa-work-key-0123456789abcdef';
 
-/** The seed owner's two PGs. */
-const KORAMANGALA = '44444444-4444-7444-8444-444444444441';
+/** The seed owner's other PG. */
 const HSR = '44444444-4444-7444-8444-444444444442';
 
 /** Like `localSql`, without waiting for it: for two things at the same moment. */
@@ -105,6 +109,24 @@ const rupees = (text: string) => text.match(/₹[\d,]+/g) ?? [];
 /** The figure shown above `label` in a card. */
 const figure = (page: Page, label: string) =>
   page.getByText(label, { exact: true }).locator('xpath=preceding-sibling::p').innerText();
+/** A figure of the month on the Rent page. */
+const monthFigure = (page: Page, label: string) =>
+  page.locator('dt', { hasText: label }).locator('xpath=following-sibling::dd').innerText();
+/** Who still has to pay, one amount each, as the Rent page lists them. */
+async function owedOnWeb(page: Page): Promise<string[]> {
+  await page.goto('/owner/rent');
+  const people = page.getByRole('region', { name: 'Residents' });
+  await people.getByRole('button', { name: /^Not paid/ }).click();
+  return rupees((await people.getByRole('listitem').allInnerTexts()).join('\n'));
+}
+const sum = (amounts: string[]) =>
+  `₹${amounts.reduce((n, a) => n + Number(a.replace(/\D/g, '')), 0).toLocaleString('en-IN')}`;
+const TESTER = { name: 'Zoya Watest', phone: '+917199999972' };
+/** A bill of its own for them. */
+const charge = (tenancy: string, rupee: number, daysAgo: number) =>
+  ownerCall(
+    `public.add_charge('${tenancy}', 'Laundry', ${rupee * 100}, public.today_ist() - ${daysAgo})`,
+  );
 
 /** Opens the WhatsApp page from the Account menu. */
 async function openWhatsApp(page: Page, home: string) {
@@ -135,6 +157,8 @@ async function connect(page: Page): Promise<string> {
   );
   return message;
 }
+
+test.afterEach(() => removeStay(TESTER.phone));
 
 test('owner connects, chooses a warden who connects, then stops both', async ({ browser }) => {
   test.setTimeout(180_000);
@@ -249,25 +273,32 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   expect((await waMessage(owner, ownerNumber, 'START')).status()).toBe(200);
 
   // Something for the owner to check: recording it still works with alerts going out.
+  const tenancy = addStay(TESTER.name, TESTER.phone);
+  const link = `/t/${ownerCall(`public.tenant_link_token('${tenancy}')`)}`;
+  charge(tenancy, 1111, 90);
+  charge(tenancy, 700, 80);
   await warden.goto('/warden/cash');
-  await warden.getByRole('combobox', { name: /^Resident/ }).selectOption({ index: 1 });
-  await warden.getByLabel('Amount received').fill('1111');
-  await warden.getByRole('button', { name: 'Send to owner' }).click();
-  await expect(warden.getByText('Sent to the owner for OK')).toBeVisible();
+  await warden.getByRole('button', { name: 'Record cash' }).click();
+  const desk = warden.getByRole('dialog');
+  const mineOpt = desk.getByRole('option', { name: new RegExp(TESTER.name) }).first();
+  await desk.getByRole('combobox').selectOption({ value: (await mineOpt.getAttribute('value'))! });
+  await desk.getByRole('button', { name: 'Send to owner' }).click();
+  await expect(warden.getByText('Sent to the owner')).toBeVisible();
+  const resident = await newPhone(browser);
+  await resident.goto(link);
+  await resident.getByRole('button', { name: 'Yes, send for approval' }).click();
+  await expect(resident.getByText('Sent. The owner will check it.')).toBeVisible();
+  await resident.context().close();
 
   // The figures on WhatsApp are the figures on the web, at this moment.
-  await owner.goto('/owner/rent');
+  const webAmounts = await owedOnWeb(owner);
   const rentDue = await askWa(owner, ownerNumber, 'rent due');
-  expect(rupees(rentDue)[0]).toBe(await figure(owner, 'Still due'));
-  const owes = owner.getByRole('region', { name: 'Who owes' }).getByRole('listitem');
-  await expect(owes.first()).toBeVisible();
-  const webAmounts = rupees((await owes.allInnerTexts()).join('\n'));
+  expect(rupees(rentDue)[0]).toBe(sum(webAmounts));
   expect(rupees(rentDue).slice(1)).toEqual(webAmounts.slice(0, 10));
   const today = await askWa(owner, ownerNumber, 'hi');
-  expect(today).toContain(`Collected this month: ${await figure(owner, 'Collected this month')}`);
-  const overdue = await figure(owner, 'Late');
-  if (overdue === '₹0') expect(today).not.toContain('Late:');
-  else expect(today).toMatch(new RegExp(`Late: .*, ${overdue}`));
+  expect(today).toContain(`Collected this month: ${await monthFigure(owner, 'Collected')}`);
+  const lateLine = await owner.getByText(/ is late, from /).innerText();
+  expect(today).toMatch(new RegExp(`Late: .*, ${rupees(lateLine)[0]}`));
   const held = owner.getByRole('region', { name: 'Cash with warden' });
   await expect(held).toBeVisible();
   await noHorizontalScroll(owner);
@@ -283,12 +314,12 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
     string,
     number
   >;
-  for (const [key, label] of [
-    ['owed', 'Still due'],
-    ['collected', 'Collected this month'],
-    ['overdue', 'Late'],
+  for (const [key, shown] of [
+    ['owed', sum(webAmounts)],
+    ['collected', await monthFigure(owner, 'Collected')],
+    ['overdue', rupees(lateLine)[0]!],
   ] as const)
-    expect(Number((await figure(owner, label)).replace(/\D/g, '')) * 100).toBe(figures[key]);
+    expect(Number(shown.replace(/\D/g, '')) * 100).toBe(figures[key]);
   await owner.goto('/owner/beds');
   const empty = await figure(owner, 'Empty');
   expect(empty).toBe(String(figures.empty));
@@ -301,23 +332,26 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   expect(await askWa(owner, ownerNumber, 'complaints')).toContain(
     openComplaints === '0' ? 'No open complaints' : `· ${openComplaints} open complaint`,
   );
-  expect(await askWa(owner, ownerNumber, 'approvals')).toMatch(/\d+ waiting\. Tap one to see it/);
+  expect(await askWa(owner, ownerNumber, 'approvals')).toMatch(
+    /\d+ payments? to check .*on the web: http/,
+  );
 
   // Meta refuses the owner's number: the alert shows on their home page instead.
   const alert = localSql(
     `update wa_messages set send_status = 'queued', stuck = true, error = '131026', next_try_at = now() + interval '1 day'
-     where kind = 'alert' and wa_id = '${ownerNumber}' and template = 'cash_approval' returning about_id`,
+     where kind = 'alert' and wa_id = '${ownerNumber}' and template = 'payment_to_check'
+       and about_id in (select id from bill_events where tenancy_id = '${tenancy}') returning about_id`,
   ).split('\n')[0]!;
   expect(alert).toMatch(/^[0-9a-f-]{36}$/);
   await owner.goto('/owner');
   const missed = owner.getByRole('region', { name: '1 alert didn’t reach your WhatsApp' });
   await expect(missed.getByText('This number can’t get WhatsApp messages')).toBeVisible();
-  await expect(missed.getByRole('link', { name: /Payment from .* to check/ })).toBeVisible();
   await noHorizontalScroll(owner);
   // Dealt with: it goes.
-  localSql(`update payments set status = 'rejected', reject_reason = 'e2e', decided_at = now(),
-     decided_by = '11111111-1111-7111-8111-111111111111' where id = '${alert}'`);
-  await owner.reload();
+  await missed.getByRole('link', { name: `Payment from ${TESTER.name} to check` }).click();
+  await owner.getByRole('button', { name: 'Approve ₹1,111' }).click();
+  await expect(owner.getByRole('heading', { name: 'Approved' })).toBeVisible();
+  await owner.goto('/owner');
   await expect(owner.getByRole('heading', { name: 'Today' })).toBeVisible();
   await expect(missed).toHaveCount(0);
   await openWhatsApp(owner, '/owner');
@@ -350,9 +384,8 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   }).toPass({ timeout: 15_000 });
 
   // The warden sees what each resident owes, on the web and on WhatsApp, and never a total.
-  await owner.goto('/owner/rent');
-  const ownerAmounts = rupees((await owes.allInnerTexts()).join('\n'));
-  const total = await figure(owner, 'Still due');
+  const ownerAmounts = await owedOnWeb(owner);
+  const total = sum(ownerAmounts);
   await warden.getByRole('link', { name: /residents? owes? rent/ }).click();
   await expect(warden.getByRole('heading', { name: 'Rent due' })).toBeVisible();
   await noHorizontalScroll(warden);
@@ -367,24 +400,31 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
   expect(await askWa(warden, wardenNumber, 'approvals')).toContain('Only the owner can do this');
 
   // Cash typed on WhatsApp is asked about first, and saved once, whatever is tapped.
-  const [tenancy, resident] = localSql(`select b.tenancy_id, b.tenant_name from bed_status b
-    where b.property_id = '${KORAMANGALA}' and b.tenancy_id is not null and 1 = (select count(*)
-      from bed_status o where o.property_id = b.property_id and o.tenant_name = b.tenant_name)
-    order by b.tenant_name limit 1`).split('|') as [string, string];
   const amount = 2000 + Number(digits(3));
+  // Two bills of that amount, older than the ₹700: cash typed goes to the oldest unpaid one.
+  charge(tenancy, amount, 100);
+  charge(tenancy, amount, 95);
   const saved = () =>
-    localSql(`select count(*) from payments where tenancy_id = '${tenancy}'
-      and amount = ${amount * 100} and method = 'cash' and status = 'pending'`);
+    localSql(`select count(*) from bill_status where tenancy_id = '${tenancy}'
+      and cash = ${amount * 100} and state = 'waiting'`);
   const before = Number(saved());
   /** Types it, and returns the buttons that came with the question. */
   const askCash = async () => {
-    const question = await askWa(warden, wardenNumber, `cash ${amount} ${resident}`);
+    const question = await askWa(warden, wardenNumber, `cash ${amount} zoya`);
     expect(question).toContain(`₹${amount.toLocaleString('en-IN')} cash from`);
     const id =
       localSql(`select a.id from wa_pending_actions a join wa_messages m on m.id = a.asked_by
       where m.wa_id = '${wardenNumber}' order by a.created_at desc limit 1`);
     return { id, confirm: `do:${id}@${KORAMANGALA}`, cancel: `no:${id}@${KORAMANGALA}` };
   };
+  const second = await askCash();
+  expect(await askWa(warden, wardenNumber, second.cancel, true)).toContain('Cancelled');
+  expect(await askWa(warden, wardenNumber, second.confirm, true)).toContain('was cancelled');
+  const third = await askCash();
+  localSql(`update wa_pending_actions set expires_at = now() where id = '${third.id}'`);
+  expect(await askWa(warden, wardenNumber, third.confirm, true)).toContain('has expired');
+  expect(Number(saved())).toBe(before);
+
   const cash = await askCash();
   expect(await askWa(warden, wardenNumber, 'haan')).toContain('Tap Confirm to save it');
   expect(Number(saved())).toBe(before);
@@ -397,13 +437,16 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
     warden.getByText(`₹${amount.toLocaleString('en-IN')}`, { exact: false }).first(),
   ).toBeVisible();
 
-  const second = await askCash();
-  expect(await askWa(warden, wardenNumber, second.cancel, true)).toContain('Cancelled');
-  expect(await askWa(warden, wardenNumber, second.confirm, true)).toContain('was cancelled');
-  const third = await askCash();
-  localSql(`update wa_pending_actions set expires_at = now() where id = '${third.id}'`);
-  expect(await askWa(warden, wardenNumber, third.confirm, true)).toContain('has expired');
-  expect(Number(saved())).toBe(before + 1);
+  // The same cash typed again isn't counted twice, whichever bill it could be for.
+  expect(await askWa(warden, wardenNumber, `cash ${amount} zoya`)).toContain(
+    'Cash is already recorded on their oldest bill',
+  );
+  /** The owner approves what waits. */
+  const approveWaiting = () =>
+    ownerCall(`(select public.approve_rent(b.request_id, b.version, b.left_to_pay, false)
+      from public.bill_status b where b.tenancy_id = '${tenancy}' and b.state = 'waiting')`);
+  approveWaiting();
+  expect(Number(saved())).toBe(before);
 
   // Two taps handled at the same moment by two connections.
   const fourth = await askCash();
@@ -418,84 +461,43 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
     ),
   );
   expect(race.sort()).toEqual(['already_saved', 'saved']);
-  expect(Number(saved())).toBe(before + 2);
+  expect(Number(saved())).toBe(before + 1);
 
-  // The owner approves one on WhatsApp; the web has the receipt and says where it was done.
-  const [one, two] = localSql(`select id from payments where tenancy_id = '${tenancy}'
-    and amount = ${amount * 100} and status = 'pending' order by created_at desc limit 2`).split(
-    '\n',
-  ) as [string, string];
-  const status = (id: string) => localSql(`select status from payments where id = '${id}'`);
-  const button = (kind: string, id: string) => `${kind}:payment:${id}@${KORAMANGALA}`;
-  expect(await askWa(warden, wardenNumber, button('approve', one), true)).toContain(
-    'Only the owner',
-  );
-  expect(await askWa(owner, ownerNumber, button('see', one), true)).toContain('Entered by');
-  expect(await askWa(owner, ownerNumber, button('back', one), true)).toContain('Why?');
-  expect(status(one)).toBe('pending');
-  expect(await askWa(owner, ownerNumber, button('approve', one), true)).toContain('Approved: ₹');
-  expect(status(one)).toBe('confirmed');
-  expect(await askWa(owner, ownerNumber, button('approve', one), true)).toMatch(
-    /Approved by you on WhatsApp, .* Nothing changed/,
-  );
-  await owner.goto(`/owner/rent/receipt/${one}`);
-  await expect(owner.getByText(/R-\d{4}/).first()).toBeVisible();
-  await owner.goto('/owner/rent');
-  const person = owner.getByRole('button', { name: new RegExp(resident) }).first();
-  if (!(await person.isVisible())) await owner.getByText(/^Paid up/).click();
-  await person.click();
-  await expect(
-    owner
-      .getByRole('dialog')
-      .getByText(/^Approved by \S+ via WhatsApp, /)
-      .first(),
-  ).toBeVisible();
+  // Only the owner decides, and payments only on the web.
+  const button = (kind: string) => `${kind}:resident:${tenancy}@${KORAMANGALA}`;
+  expect(await askWa(warden, wardenNumber, button('approve'), true)).toContain('Only the owner');
+  for (const old of ['approve:payment', 'back:payment'])
+    await askWa(owner, ownerNumber, `${old}:${tenancy}@${KORAMANGALA}`, true);
+  expect(Number(saved())).toBe(before + 1);
+
+  approveWaiting();
+
+  // The owner took cash and types it: it counts at once, and the web says where it was done.
+  const typedCash = await askWa(owner, ownerNumber, 'cash 700 zoya');
+  expect(typedCash).toContain('₹700 cash from');
+  const ask700 =
+    localSql(`select a.id from wa_pending_actions a join wa_messages m on m.id = a.asked_by
+    where m.wa_id = '${ownerNumber}' order by a.created_at desc limit 1`);
+  expect(await askWa(owner, ownerNumber, `do:${ask700}@${KORAMANGALA}`, true)).toContain('₹700');
+  const paid700 = localSql(`select id || ' ' || status from payments
+    where tenancy_id = '${tenancy}' and amount = 70000`).split(' ');
+  expect(paid700[1]).toBe('confirmed');
+  await owner.goto(`/owner/residents/${tenancy}`);
+  const payments = owner.getByRole('region', { name: 'Payments' });
+  await expect(payments.getByText(/ via WhatsApp, /)).toBeVisible();
   await noHorizontalScroll(owner);
 
-  // Approved by mistake: undone on the web. The receipt, WhatsApp and the warden all know.
+  // By mistake: undone on the web, with a reason. The receipt says so.
+  await payments.getByRole('button', { name: /^Undo ₹700, / }).click();
   const sheet = owner.getByRole('dialog');
-  await sheet
-    .getByRole('button', { name: `Undo ₹${amount.toLocaleString('en-IN')}, ` })
-    .first()
-    .click();
   await sheet.getByRole('button', { name: 'Undo payment' }).click();
   await expect(sheet.getByText('Say why it isn’t accepted')).toBeVisible();
   await noHorizontalScroll(owner);
-  expect(status(one)).toBe('confirmed');
   await sheet.getByLabel('Why?').fill('Typed the wrong amount');
   await sheet.getByRole('button', { name: 'Undo payment' }).click();
-  // On this payment: an earlier run may have left the same words on another one.
-  const undone = sheet.getByRole('listitem').filter({ has: owner.locator(`a[href$="${one}"]`) });
-  await expect(undone.getByText('Typed the wrong amount')).toBeVisible();
-  expect(status(one)).toBe('rejected');
-  await owner.goto(`/owner/rent/receipt/${one}`);
+  await expect(payments.getByText('Typed the wrong amount')).toBeVisible();
+  await owner.goto(`/owner/rent/receipt/${paid700[0]}`);
   await expect(owner.getByText(/cancelled/i).first()).toBeVisible();
-  expect(await askWa(owner, ownerNumber, button('see', one), true)).toContain(
-    'Sent back by you on the web',
-  );
-  expect(
-    localSql(`select count(*) from wa_messages where template = 'cash_sent_back'
-      and about_id = '${one}'`),
-  ).toBe('1');
-
-  // Approved on the web and on WhatsApp at the same moment: one of them does it.
-  const ownerMsg = localSql(`select id from wa_messages where wa_id = '${ownerNumber}'
-    and direction = 'in' and property_id = '${KORAMANGALA}' order by seq desc limit 1`);
-  const asOwner = `select set_config('request.jwt.claims',
-    '{"sub":"11111111-1111-7111-8111-111111111111","role":"authenticated"}', true);`;
-  const [web, wa] = await Promise.all([
-    localSqlSoon(`begin; ${asOwner} select decide_payment('${two}', true);
-      select pg_sleep(1); commit; select 'done';`).then(
-      () => 'done',
-      (e: Error) => (e.message.includes('already decided') ? 'handled' : e.message),
-    ),
-    localSqlSoon(`begin; update wa_messages set work_status = 'working' where id = '${ownerMsg}';
-      select 'was ' || (wa_decide('${WEBHOOK_KEY}', '${ownerMsg}', 'payment', '${two}', 'approve', null) ->> 'status');
-      select pg_sleep(1); update wa_messages set work_status = 'done' where id = '${ownerMsg}'; commit;`),
-  ]);
-  expect([web, /was (\w+)/.exec(wa)?.[1]].sort()).toEqual(['done', 'handled']);
-  expect(status(two)).toBe('confirmed');
-  expect(localSql(`select count(*) from receipts where payment_id = '${two}'`)).toBe('1');
 
   // A complaint marked fixed on WhatsApp.
   const note = `Geyser ${digits(6)}`;
@@ -609,11 +611,14 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
     await visitor.context().clearCookies();
 
     // The resident's opens their receipt without signing in.
-    const paid = localSql(
-      `begin; ${asOwner} select record_payment('${tenancy}', 12300, 'cash', null, today_ist()); commit;`,
-    )
-      .match(/[0-9a-f]{8}-[0-9a-f-]{27}/g)!
-      .at(-1)!;
+    const pay = (daysAgo: number) => {
+      const bill = charge(tenancy, 123, daysAgo);
+      ownerCall(`public.owner_received_cash('${bill}', 12300, 12300)`);
+      return localSql(
+        `select id from bill_events where invoice_id = '${bill}' and kind = 'owner_cash'`,
+      );
+    };
+    const paid = pay(0);
     expect(queued('payment_approved', paid)).toBe('1');
     await visitor.goto(`/w/${code('payment_approved', paid)}`);
     await expect(visitor.getByText(/R-\d{4}/).first()).toBeVisible();
@@ -627,11 +632,7 @@ test('owner connects, chooses a warden who connects, then stops both', async ({ 
       .toBe('t');
     await visitor.goto(home);
     await expect(messages).not.toBeChecked();
-    const later = localSql(
-      `begin; ${asOwner} select record_payment('${tenancy}', 12300, 'cash', null, today_ist()); commit;`,
-    )
-      .match(/[0-9a-f]{8}-[0-9a-f-]{27}/g)!
-      .at(-1)!;
+    const later = pay(0);
     expect(queued('payment_approved', later)).toBe('0');
     await visitor.goto(`/w/${'A'.repeat(32)}`);
     await expect(
@@ -725,11 +726,9 @@ test('an owner with two PGs always sees the right one', async ({ browser }) => {
       await showOnWeb(pg.name);
       const [today, rentDue] = [await type('today'), await tap(`menu:rent_due@${pg.id}`)];
       expect(today).toMatch(new RegExp(`^\\*${pg.name}\\* · Today`));
-      expect(today).toContain(
-        `Collected this month: ${await figure(owner, 'Collected this month')}`,
-      );
+      expect(today).toContain(`Collected this month: ${await monthFigure(owner, 'Collected')}`);
       expect(rentDue).toMatch(new RegExp(`^\\*${pg.name}\\* · Rent due`));
-      const due = await figure(owner, 'Still due');
+      const due = sum(await owedOnWeb(owner));
       if (due === '₹0') expect(rentDue).toContain('No rent is due');
       else expect(rupees(rentDue)[0]).toBe(due);
       await owner.goto('/owner/beds');

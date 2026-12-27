@@ -105,8 +105,12 @@ end $$;
 update public.tenancies set status = 'cancelled' where id = pg_temp.tn('left');
 
 -- ---------- nothing differs ----------
+-- By the month of the bill, so it depends on today's date; rent_requests.test.sql works it out by hand.
+select pg_temp.as_user('f1');
+select pg_temp.put('collected', (select collected::text from public.rent_month(pg_temp.tn('p1'), public.today_ist())));
+select pg_temp.as_admin();
 select is(pg_temp.web('p1'), jsonb_build_object(
-  'beds', 10, 'filled', 5, 'empty', 4, 'leaving', 1, 'collected', 850000, 'payments', 3, 'cash', 330000, 'cash_count', 2,
+  'beds', 10, 'filled', 5, 'empty', 4, 'leaving', 1, 'collected', current_setting('t.collected')::bigint, 'payments', 3, 'cash', 330000, 'cash_count', 2,
   'owed', 1900000 + 350000 + 70000 + 120000, 'owing', 4, 'late', 2, 'overdue', 950000 + 70000,
   'rates', 1, 'notices', 1, 'residents', 0, 'complaints', 2, 'old_complaints', 1), 'the website''s figures, worked out by hand');
 select is(pg_temp.differs('p1'), '[]', 'WhatsApp gives the same');
@@ -124,8 +128,8 @@ select is((select schedule from cron.job where jobname = 'wa-figures'), '30 0 * 
 
 -- ---------- a fault on WhatsApp's side: one rupee, one resident ----------
 do $$ begin
-  execute replace(replace(pg_get_functiondef('public.rent_owed(uuid)'::regprocedure), 'o.due::bigint',
-    format('(o.due + case when o.id = %L then 100 else 0 end)::bigint', pg_temp.tn('part'))), 'CREATE OR REPLACE', 'create or replace');
+  execute replace(replace(pg_get_functiondef('public.rent_owed(uuid)'::regprocedure), 'b.bed, o.due,',
+    format('b.bed, (o.due + case when o.tenancy_id = %L then 100 else 0 end)::bigint,', pg_temp.tn('part'))), 'CREATE OR REPLACE', 'create or replace');
 end $$;
 select is(pg_temp.differs('p1'), jsonb_build_array(
   jsonb_build_object('figure', 'each:' || pg_temp.tn('part'), 'web', jsonb_build_array(350000, pg_temp.d(5)), 'whatsapp', jsonb_build_array(350100, pg_temp.d(5))),
@@ -145,7 +149,7 @@ select throws_ok('select public.founder_overview()', '42501', null, 'owners don'
 select pg_temp.as_admin();
 
 -- ---------- a fault on the website's side ----------
-do $$ begin execute replace(pg_get_functiondef('public.rent_owed(uuid)'::regprocedure), '+ case when o.id = ', '+ 0 * case when o.id = '); end $$;
+do $$ begin execute replace(pg_get_functiondef('public.rent_owed(uuid)'::regprocedure), '+ case when o.tenancy_id = ', '+ 0 * case when o.tenancy_id = '); end $$;
 select is(pg_temp.differs('p1'), '[]', 'repaired');
 create policy test_hide on public.payments as restrictive for select to authenticated using (method <> 'upi');
 select is((select string_agg(f ->> 'figure', ' ') from jsonb_array_elements(pg_temp.differs('p1')) f), 'each:' || pg_temp.tn('late') || ' overdue owed payments',

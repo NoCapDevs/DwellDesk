@@ -482,6 +482,12 @@ function TenantPanel({
             {bed.leavingOn ? 'Change leaving date' : 'Set leaving date'}
           </SecondaryButton>
           <Link
+            href={`/owner/residents/${bed.tenancyId}`}
+            className="flex min-h-12 items-center justify-center text-base font-semibold text-primary"
+          >
+            Payments and details →
+          </Link>
+          <Link
             href={`/owner/beds/move-out/${bed.tenancyId}`}
             className="flex min-h-12 items-center justify-center text-base font-semibold text-primary"
           >

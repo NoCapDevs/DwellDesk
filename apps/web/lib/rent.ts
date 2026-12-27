@@ -3,6 +3,7 @@ import {
   dueBillPeriods,
   dueDateFor,
   maxDate,
+  minDate,
   lateFeeFor,
   sub,
   type AddOn,
@@ -35,6 +36,8 @@ export interface LateFeeDraft {
   invoiceId: string;
   tenancyId: string;
   amount: Paise;
+  /** Counted up to this day: today, or the day their payment was sent. */
+  asOf: LocalDate;
 }
 export type DueBills =
   | { ready: false; reason: 'no_billing_mode' }
@@ -121,8 +124,9 @@ export function dueBills({ people, late_bills, rules }: BillingFacts, today: Loc
 
   const rule = lateFeeRule(rules);
   const lateFees = late_bills.flatMap((b) => {
-    const amount = sub(lateFeeFor(rule, b.due_date, today, b.outstanding), b.fees);
-    return amount > 0 ? [{ invoiceId: b.id, tenancyId: b.tenancy_id, amount }] : [];
+    const asOf = b.sent_on ? minDate(b.sent_on, today) : today;
+    const amount = sub(lateFeeFor(rule, b.due_date, asOf, b.outstanding), b.fees);
+    return amount > 0 ? [{ invoiceId: b.id, tenancyId: b.tenancy_id, amount, asOf }] : [];
   });
   return { ready: true, bills, lateFees };
 }
@@ -140,11 +144,7 @@ export async function findDueBills(
 }
 
 /** Creates the bills and late fees found by `findDueBills`. Safe to repeat. */
-export async function createDueBills(
-  supabase: Supabase,
-  due: DueBills,
-  today: LocalDate,
-): Promise<number> {
+export async function createDueBills(supabase: Supabase, due: DueBills): Promise<number> {
   if (!due.ready) return 0;
   let created = 0;
   for (const b of due.bills) {
@@ -162,7 +162,7 @@ export async function createDueBills(
     const { error } = await supabase.rpc('add_late_fee', {
       p_invoice_id: f.invoiceId,
       p_amount: f.amount,
-      p_as_of: today,
+      p_as_of: f.asOf,
     });
     if (error) throw error;
   }

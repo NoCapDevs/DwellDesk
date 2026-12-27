@@ -37,7 +37,8 @@ watch and help. Give them the [one-page guide](whatsapp-owner-warden.pdf), with 
 2. **Warden:** types `cash 100` and a resident's first name, reads the question aloud, and taps **Cancel**. Nothing is
    saved. That is the lesson: nothing typed counts before **Confirm**.
 3. **Warden:** records the next real cash payment and taps **Confirm**.
-4. **Owner:** types `approvals`, opens it, and taps **Approve** only if they have the money.
+4. **Owner:** opens **Rent** on the web and taps **Approve** only if they have the money. Payments are decided there, where
+   the screenshot is.
 5. **Both:** find it on the web.
 6. **Warden:** after a real repair, types the room and `fixed`, such as `204 fixed`.
 
@@ -59,7 +60,7 @@ their page.
 | Can my warden see what I earn? | No. Wardens never see totals, on WhatsApp or the web. They see what each resident owes, one by one |
 | Who reads my messages? | A program answers them. Our team can read the ones it didn't understand, with phone numbers hidden |
 | I approved or saved a wrong amount | On the web: Rent › the resident › **Undo**. Then record the right one |
-| My warden's entry is wrong | Before approving: **Send back**. The warden is told why |
+| My warden's entry is wrong | Before approving: **Flag**. The warden is told why, and corrects it or replies |
 | My phone is lost | Sign in to DwellDesk on any phone or computer. Person button › WhatsApp › **Unlink my number**. It stops at once |
 | My warden left | Staff › **Remove warden**. WhatsApp stops for them too |
 | I have two PGs | One phone works for both. Each answer starts with the PG's name, and `change pg` switches |

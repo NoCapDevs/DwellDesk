@@ -33,7 +33,7 @@ async function codeFor(email: string, since: number): Promise<string> {
   throw new Error('no code');
 }
 
-test('a resident joins, signs in later, sends a UPI reference and gives notice with a code', async ({
+test('a resident joins, signs in later, sends a payment screenshot and gives notice with a code', async ({
   browser,
 }) => {
   test.setTimeout(150_000);
@@ -96,11 +96,11 @@ test('a resident joins, signs in later, sends a UPI reference and gives notice w
   await expect(later.getByText('Security deposit').first()).toBeVisible();
   await noHorizontalScroll(later);
 
-  // They send a UPI reference for the deposit.
-  await later.getByText(/paid – send the UPI reference/).click();
-  await later.getByLabel(/UPI reference/).fill(digits(12));
-  await later.getByRole('button', { name: 'Send to my PG' }).click();
-  await expect(later.getByText('Sent. Your PG will confirm it soon.')).toBeVisible();
+  // They send a screenshot for the deposit.
+  const deposit = later.getByRole('group', { name: 'Security deposit' });
+  await deposit.locator('input[type=file]').setInputFiles(await idPhoto(later));
+  await deposit.getByRole('button', { name: 'Send for approval' }).click();
+  await expect(later.getByText('Sent. The owner will check it.')).toBeVisible();
 
   // Notice needs a code from their email. Just after sign-in, the one-a-minute limit says so.
   await later.getByText('Give notice').click();

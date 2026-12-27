@@ -1,15 +1,7 @@
 import { inParts } from '@/lib/long-lists';
 import type { Supabase } from '@/lib/supabase/server';
+import { whenIn } from '@/lib/when';
 
-const AT = new Intl.DateTimeFormat('en-IN', {
-  timeZone: 'Asia/Kolkata',
-  day: 'numeric',
-  month: 'short',
-  hour: 'numeric',
-  minute: '2-digit',
-  hour12: true,
-});
-export const whenIn = (at: string): string => AT.format(new Date(at));
 const first = (name: string | null | undefined) => name?.trim().split(/\s+/)[0];
 
 const DID = {

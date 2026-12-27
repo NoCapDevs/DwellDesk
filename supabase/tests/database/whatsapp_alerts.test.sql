@@ -3,7 +3,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(16);
+select no_plan();
 
 update public.wa_settings set assistant_on = true, messages_on = true, email_on = false;
 delete from vault.secrets where name = 'wa_webhook_key';
@@ -48,12 +48,23 @@ insert into public.membership_properties (org_id, membership_id, property_id)
   select m.org_id, m.id, current_setting('t.p1')::uuid from public.memberships m
   where m.user_id = '00000000-0000-0000-0000-0000000000f2';
 
+-- A bill of their own, due next month: cash is always for one bill.
+create function pg_temp.owe(p_tenancy uuid, p_amount bigint) returns uuid language plpgsql security definer as $$
+declare v uuid;
+begin
+  insert into public.invoices (org_id, property_id, tenancy_id, kind, due_date, created_by)
+    select t.org_id, t.property_id, t.id, 'one_off', public.today_ist() + 20, '00000000-0000-0000-0000-0000000000f1' from public.tenancies t where t.id = p_tenancy returning id into v;
+  insert into public.invoice_lines (org_id, invoice_id, tenancy_id, kind, description, amount, created_by)
+    select i.org_id, v, p_tenancy, 'one_off', 'Rent', p_amount, i.created_by from public.invoices i where i.id = v;
+  return v;
+end $$;
+
 -- Nobody linked yet: nothing queued, nothing breaks.
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
-select lives_ok(format($$ select public.record_payment(%L, 100000, 'cash', '', public.today_ist(), '') $$, current_setting('t.t1')),
+select lives_ok(format($$ select public.warden_record_cash(%L, 100000) $$, pg_temp.owe(current_setting('t.t1')::uuid, 100000)),
   'recording cash works with no number linked');
 select pg_temp.as_admin();
-select is(pg_temp.alerts('cash_approval'), 0::bigint, 'no linked number, no alert');
+select is(pg_temp.alerts('payment_to_check'), 0::bigint, 'no linked number, no alert');
 
 insert into public.wa_identities (user_id, wa_id, linked_at, consent_at) values
   ('00000000-0000-0000-0000-0000000000f1', '919700000401', now(), now()),
@@ -64,25 +75,22 @@ insert into public.wa_pg_access (org_id, property_id, role, user_id) values
 
 -- ---------- what queues what ----------
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
-select public.record_payment(current_setting('t.t1')::uuid, 250000, 'cash', '', public.today_ist(), '');
-select set_config('t.h', public.record_cash_handover(current_setting('t.p1')::uuid, public.today_ist(), jsonb_build_array(
-  jsonb_build_object('tenancy_id', current_setting('t.t1'), 'amount', 500000),
-  jsonb_build_object('tenancy_id', current_setting('t.t2'), 'amount', 300000)), '')::text, true);
+select public.warden_record_cash(pg_temp.owe(current_setting('t.t1')::uuid, 250000), 250000);
+select public.warden_record_cash(pg_temp.owe(current_setting('t.t2')::uuid, 500000), 300000);
 select pg_temp.as_admin();
 set constraints all immediate;
-select is(pg_temp.alerts('cash_approval'), 2::bigint, 'one for the payment, one for the handover');
-create function pg_temp.par(p_handover boolean) returns jsonb language sql as $$
-  select params from public.wa_messages where template = 'cash_approval' and org_id = current_setting('t.org')::uuid and (params ? 'handover') = p_handover $$;
-select is(pg_temp.par(false) ->> 'name', 'Asha Rao', 'who paid');
-select is((pg_temp.par(false) ->> 'amount')::bigint, 250000::bigint, 'amount in paise');
-select is(pg_temp.par(true) - 'pg' - 'by',
-  '{"count": 2, "amount": 800000, "method": "cash", "handover": true}'::jsonb, 'one handover alert with the count and total');
+select is(pg_temp.alerts('payment_to_check'), 1::bigint, 'one message for it, none for part cash');
+create function pg_temp.par() returns jsonb language sql as $$
+  select params from public.wa_messages where template = 'payment_to_check' and org_id = current_setting('t.org')::uuid $$;
+select is(pg_temp.par() ->> 'name', 'Asha Rao', 'who paid');
+select is((pg_temp.par() ->> 'amount')::bigint, 250000::bigint, 'amount in paise');
+select is((pg_temp.par() ->> 'rest')::bigint, 0::bigint, 'and what a screenshot should show: nothing, all of it was cash');
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
-select public.record_payment(current_setting('t.t2')::uuid, 100000, 'cash', '', public.today_ist(), '');
+select public.owner_received_cash(pg_temp.owe(current_setting('t.t2')::uuid, 100000), 100000, 100000);
 select public.staff_raise_complaint(current_setting('t.t1')::uuid, 'plumbing', 'Tap leaks');
 select pg_temp.as_admin();
-select is(pg_temp.alerts('cash_approval'), 2::bigint, 'the owner is not alerted about their own entry');
+select is(pg_temp.alerts('payment_to_check'), 1::bigint, 'the owner is not alerted about their own entry');
 select is((select a.role::text from public.wa_messages m join public.wa_identities i on i.id = m.identity_id join public.wa_pg_access a on a.user_id = i.user_id and a.property_id = m.property_id
   where m.template = 'complaint_new' and m.org_id = current_setting('t.org')::uuid), 'warden', 'complaints go to the warden');
 select is((select params ->> 'note' from public.wa_messages where template = 'complaint_new' and org_id = current_setting('t.org')::uuid),
@@ -90,7 +98,7 @@ select is((select params ->> 'note' from public.wa_messages where template = 'co
 
 update public.tenancies set notice_request_on = public.today_ist() + 30, notice_requested_at = now() where id = current_setting('t.t1')::uuid;
 update public.tenancies set updated_at = now() where id = current_setting('t.t1')::uuid;
-select is((select count(*) from public.wa_messages where kind = 'alert' and org_id = current_setting('t.org')::uuid), 3::bigint, 'a notice sends nothing: it isn''t one of the nine');
+select is((select count(*) from public.wa_messages where kind = 'alert' and org_id = current_setting('t.org')::uuid), 2::bigint, 'a notice sends nothing: it isn''t one of the nine');
 select is((select count(*) from public.wa_messages m join public.wa_identities i on i.id = m.identity_id join public.wa_pg_access a on a.user_id = i.user_id and a.property_id = m.property_id
   where m.kind = 'alert' and a.role = 'warden' and m.org_id = current_setting('t.org')::uuid and m.params ? 'amount'), 0::bigint,
   'no amounts to wardens');

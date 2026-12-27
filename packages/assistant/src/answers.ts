@@ -1,6 +1,6 @@
 import { diffDays, formatDate, formatINR, type LocalDate, type Paise } from '@dwelldesk/core';
 import type { Match, Role, Understood } from './match';
-import type { BackReason, Decision, ItemKind } from './approvals';
+import type { Decision, ItemKind } from './approvals';
 import { choiceReply, withMenu, type MenuContext, type Reply } from './menu';
 
 /** All WhatsApp wording for answers. Spec: docs/specs/2026-12-26-wa-task-6-answers/spec.md */
@@ -211,21 +211,23 @@ export function answerText(a: Answer, site: string): string {
       const { wardens, count = 0, rows = [] } = a.data;
       if (wardens) {
         if (wardens.length === 0)
-          return lines('Cash with warden', ['No cash is waiting for your OK.']);
+          return lines('Cash with warden', ['No cash is waiting for your approval.']);
         const names = shortNames(wardens.map((w) => w.name));
         const line = (w: (typeof wardens)[number]) =>
           `${formatINR(w.amount)} in ${many(w.count, 'entry', 'entries')}`;
         if (wardens.length === 1)
-          return lines(`Cash with ${names[0]}`, [`${line(wardens[0]!)}, waiting for your OK`]);
+          return lines(`Cash with ${names[0]}`, [
+            `${line(wardens[0]!)}, waiting for your approval`,
+          ]);
         return lines('Cash with wardens', [
           ...wardens.map((w, i) => `${names[i]}: ${line(w)}`),
-          'Waiting for your OK',
+          'Waiting for your approval',
         ]);
       }
       if (count === 0) return lines('Your cash', ['Nothing is waiting for the owner.']);
       const names = shortNames(rows.map((r) => r.name));
       return lines('Your cash', [
-        'Waiting for the owner’s OK:',
+        'Waiting for the owner’s approval:',
         ...rows.map(
           (r, i) => `${i + 1}. ${names[i]} · ${formatINR(r.amount)} · ${formatDate(r.paid_on)}`,
         ),
@@ -255,16 +257,14 @@ export type Plan =
   | { kind: 'mark'; complaintId: string }
   /** `wa_approvals`, then `waitingReply`. */
   | { kind: 'approvals'; page: number }
-  /** `wa_approval`, then `itemReply` or `whyReply`. */
+  /** `wa_approval`, then `itemReply`. */
   | { kind: 'see'; what: ItemKind; id: string }
-  | { kind: 'why'; what: ItemKind; id: string }
   /** `wa_decide`, then `decidedReply`. */
   | {
       kind: 'decide';
       what: ItemKind;
       id: string;
       decision: Decision;
-      reason: BackReason | null;
     }
   /** Confirm or Cancel (`wa_run_action`), then `ranReply`. */
   | { kind: 'run'; id: string; yes: boolean }
@@ -313,7 +313,6 @@ export function planReply(u: Understood, c: MenuContext): Plan {
       return u;
     case 'approvals':
     case 'see':
-    case 'why':
     case 'decide':
       return c.role === 'owner' ? u : notYours();
     case 'choice': {

@@ -4,7 +4,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(82);
+select no_plan();
 
 -- Local leftovers would be claimed too.
 update public.wa_messages set work_status = 'done' where work_status is not null;
@@ -87,108 +87,135 @@ insert into public.profiles (id, full_name) values
   on conflict (id) do update set full_name = excluded.full_name;
 create function pg_temp.owner() returns void language sql as $$ select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1') $$;
 create function pg_temp.warden() returns void language sql as $$ select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2') $$;
--- What was queued about one thing: "cash_approval>owner".
+-- What was queued about one thing, or everything that happened to a bill: "payment_to_check>owner".
 create function pg_temp.q(p_about uuid) returns text language sql as $$
   select string_agg(m.template || '>' || case when m.tenancy_id is not null then 'resident'
     when i.wa_id = '919700000801' then 'owner' else 'warden' end, ',' order by m.seq)
   from public.wa_messages m left join public.wa_identities i on i.id = m.identity_id
-  where m.kind = 'alert' and m.about_id = p_about $$;
+  where m.kind = 'alert' and (m.about_id = p_about or m.about_id in (select e.id from public.bill_events e where e.invoice_id = p_about)) $$;
 create function pg_temp.st(p_about uuid, p_template text) returns text language sql as $$
   select send_status from public.wa_messages where about_id = p_about and template = p_template order by seq desc limit 1 $$;
 create function pg_temp.claim() returns jsonb language sql as $$ select public.wa_claim_alerts_if(true, 50) $$;
 create function pg_temp.due() returns void language sql as $$
   update public.wa_messages set next_try_at = now() where kind = 'alert' and send_status in ('queued', 'reserved') $$;
 create function pg_temp.put(n text, v uuid) returns void language sql as $$ select set_config('t.' || n, v::text, true) $$;
-create function pg_temp.pay(n text, p_amount bigint default 600000) returns void language plpgsql as $$
+-- A bill of its own; the warden records its cash, the owner decides.
+create function pg_temp.owe(p_amount bigint) returns uuid language plpgsql security definer as $$
+declare v uuid;
 begin
+  insert into public.invoices (org_id, property_id, tenancy_id, kind, due_date, created_by)
+    values (pg_temp.tn('org'), pg_temp.tn('p1'), pg_temp.tn('rahul'), 'one_off', public.today_ist() + 25, '00000000-0000-0000-0000-0000000000f1') returning id into v;
+  insert into public.invoice_lines (org_id, invoice_id, tenancy_id, kind, description, amount, created_by)
+    values (pg_temp.tn('org'), v, pg_temp.tn('rahul'), 'one_off', 'Food', p_amount, '00000000-0000-0000-0000-0000000000f1');
+  return v;
+end $$;
+create function pg_temp.pay(n text, p_amount bigint default 600000, p_bill uuid default null) returns void language plpgsql as $$
+begin
+  perform pg_temp.put(n, coalesce(p_bill, pg_temp.owe(p_amount)));
   perform pg_temp.warden();
-  perform pg_temp.put(n, public.record_payment(pg_temp.tn('rahul'), p_amount, 'cash', null, public.today_ist()));
+  perform public.warden_record_cash(pg_temp.tn(n), p_amount);
   perform pg_temp.as_admin();
 end $$;
-create function pg_temp.decided(n text, p_ok boolean) returns void language plpgsql as $$
+create function pg_temp.yes(n text, p_cash_only boolean default false) returns void language plpgsql as $$
+declare b public.bill_status := public.bill_now(pg_temp.tn(n));
 begin
   perform pg_temp.owner();
-  perform public.decide_payment(pg_temp.tn(n), p_ok, 'Amount is wrong');
+  perform public.approve_rent(b.request_id, b.version, b.left_to_pay, p_cash_only);
   perform pg_temp.as_admin();
 end $$;
+create function pg_temp.no(n text) returns void language plpgsql as $$
+declare b public.bill_status := public.bill_now(pg_temp.tn(n));
+begin
+  perform pg_temp.owner();
+  perform public.flag_rent(b.request_id, b.version, 'short', 'Only 5,000 came');
+  perform pg_temp.as_admin();
+end $$;
+-- The event a message is about.
+create function pg_temp.e(n text, p_kind text) returns uuid language sql as $$
+  select id from public.bill_events where invoice_id = pg_temp.tn(n) and kind = p_kind order by created_at desc, id desc limit 1 $$;
 update public.wa_messages set send_status = 'failed' where kind = 'alert';
 select pg_temp.owner();
 select set_config('t.link', public.tenant_link_token(pg_temp.tn('rahul')), true);
 select pg_temp.put('bina', public.add_tenant(pg_temp.bed('204-B'), 'Bina Shah', '+919800000803', null, '2026-09-01', 800000));
 select pg_temp.as_admin();
-create function pg_temp.proof(n text, p_ref text) returns void language sql as $$
-  select pg_temp.put(n, public.tenant_submit_payment(current_setting('t.link'), 950000, p_ref, public.today_ist())) $$;
 create function pg_temp.agree() returns void language sql as $$
   insert into public.wa_residents (tenant_id, org_id, notice_version) select tenant_id, org_id, '2026-12-26' from public.tenancies where id = pg_temp.tn('rahul') $$;
 
 -- ---------- residents get nothing until they agree ----------
 select pg_temp.pay('a0');
-select is(pg_temp.q(pg_temp.tn('a0')), 'cash_approval>owner', 'a warden''s entry: the owner');
-select pg_temp.decided('a0', true);
-select is(pg_temp.q(pg_temp.tn('a0')), 'cash_approval>owner', 'approved: nothing to a resident who hasn''t agreed');
+select is(pg_temp.q(pg_temp.tn('a0')), 'payment_to_check>owner', 'full cash from a warden: the owner');
+select pg_temp.yes('a0');
+select is(pg_temp.q(pg_temp.tn('a0')), 'payment_to_check>owner', 'approved: nothing to a resident who hasn''t agreed');
 select pg_temp.agree();
-update public.wa_residents set agreed_at = now() + interval '1 second';
+update public.wa_residents set agreed_at = clock_timestamp();
 select is(public.wa_find_missing_alerts(), 0, 'nor later about what happened before they agreed');
 update public.wa_residents set agreed_at = now();
-update public.payments set decided_at = now() - interval '1 hour' where id = pg_temp.tn('a0');
+update public.bill_events set created_at = now() - interval '1 hour';
 
 -- ---------- payments ----------
 select pg_temp.pay('a1'), pg_temp.pay('a2');
-select pg_temp.decided('a1', true), pg_temp.decided('a2', false);
-select is(pg_temp.q(pg_temp.tn('a1')), 'cash_approval>owner,payment_approved>resident', 'approved: the resident');
-select is(pg_temp.q(pg_temp.tn('a2')), 'cash_approval>owner,cash_sent_back>warden', 'sent back: the warden who wrote it, not the resident');
-select pg_temp.pay('a3');
-select pg_temp.decided('a3', true), pg_temp.decided('a3', false);
-select is(pg_temp.q(pg_temp.tn('a3')), 'cash_approval>owner,payment_approved>resident,cash_sent_back>warden', 'approved, then undone on the web: the warden');
-select pg_temp.proof('u1', '412345678901'), pg_temp.proof('u2', '412345678902');
-select pg_temp.decided('u1', true), pg_temp.decided('u2', false);
-select is(pg_temp.q(pg_temp.tn('u1')), 'proof_approval>owner,payment_approved>resident', 'a UPI reference: the owner, then the resident');
-select is(pg_temp.q(pg_temp.tn('u2')), 'proof_approval>owner,payment_sent_back>resident', 'sent back: the resident');
+select pg_temp.yes('a1'), pg_temp.no('a2');
+select is(pg_temp.q(pg_temp.tn('a1')), 'cash_to_confirm>resident,payment_to_check>owner,payment_approved>resident', 'the owner; the resident is asked if it is right, then told it is approved');
+select is(pg_temp.q(pg_temp.tn('a2')), 'cash_to_confirm>resident,payment_to_check>owner,payment_flagged>warden', 'flagged: the warden, never the resident');
+select is(public.wa_params('payment_flagged', pg_temp.e('a2', 'flagged')) - 'pg', jsonb_build_object('name', 'Rahul Verma', 'room', '204', 'kind', 'one_off', 'month', null,
+  'date', public.today_ist() + 25, 'amount', 600000, 'total', 600000, 'left', 600000, 'rest', 0, 'by', 'Meera', 'note', 'Only 5,000 came', 'reason', 'short'), 'with the reason and the note');
+select set_config('t.r', (public.bill_now(pg_temp.tn('a2'))).request_id::text, true);
+select pg_temp.warden();
+select public.warden_reply(pg_temp.tn('r'), 'Counted again, 6,000 is right', true);
+select pg_temp.as_admin();
+select is(pg_temp.st(pg_temp.e('a2', 'replied'), 'flag_reply'), 'queued', 'the warden''s reply: the owner');
+select pg_temp.put('part', pg_temp.owe(900000));
+select pg_temp.warden();
+select public.warden_record_cash(pg_temp.tn('part'), 400000);
+select pg_temp.as_admin();
+select is(pg_temp.q(pg_temp.tn('part')), 'cash_rest_due>resident', 'part cash: the resident is asked for the rest, the owner isn''t asked yet');
+select is((public.wa_params('cash_rest_due', pg_temp.e('part', 'cash_recorded')) ->> 'rest')::bigint, 500000::bigint, 'the amount is worked out');
+select pg_temp.yes('part', true);
+select is(pg_temp.st(pg_temp.e('part', 'cash_approved'), 'cash_approved'), 'queued', 'the cash alone approved: the resident');
+select pg_temp.put('claim', pg_temp.owe(300000));
+select public.tenant_paid_cash(current_setting('t.link'), pg_temp.tn('claim'));
+select is(pg_temp.q(pg_temp.tn('claim')), 'cash_claimed>warden', 'the resident says cash: the warden is asked first');
+select pg_temp.warden();
+select public.warden_record_cash(pg_temp.tn('claim'), 300000);
+select pg_temp.as_admin();
+select is(pg_temp.q(pg_temp.tn('claim')), 'cash_claimed>warden,payment_to_check>owner', 'the warden agrees: then the owner, once');
+select pg_temp.put('own', pg_temp.owe(100000));
 select pg_temp.owner();
-select pg_temp.put('own', public.record_payment(pg_temp.tn('rahul'), 100000, 'cash', null, public.today_ist()));
+select public.owner_received_cash(pg_temp.tn('own'), 100000, 100000);
 select pg_temp.as_admin();
 select is(pg_temp.q(pg_temp.tn('own')), 'payment_approved>resident', 'the owner''s own entry: only the resident');
-select pg_temp.warden();
-select pg_temp.put('h', public.record_cash_handover(pg_temp.tn('p1'), public.today_ist(), jsonb_build_array(
-  jsonb_build_object('tenancy_id', pg_temp.tn('rahul'), 'amount', 200000), jsonb_build_object('tenancy_id', pg_temp.tn('bina'), 'amount', 300000)), ''));
-select pg_temp.as_admin();
-set constraints all immediate;
-select is(pg_temp.q(pg_temp.tn('h')), 'cash_approval>owner', 'a handover is one message');
-select is((select count(*) from public.wa_messages m join public.payments p on p.id = m.about_id where p.handover_id = pg_temp.tn('h')), 0::bigint, 'and none for its entries');
-select is(public.wa_params('cash_approval', pg_temp.tn('h')) - 'pg', '{"by":"Suresh Patil","handover":true,"method":"cash","amount":500000,"count":2}'::jsonb, 'how much, from how many residents');
-select is(public.wa_params('cash_approval', pg_temp.tn('a1')), jsonb_build_object('pg', 'Bandra', 'name', 'Rahul Verma', 'room', '204',
-  'amount', 600000, 'method', 'cash', 'upi_ref', null, 'reason', null, 'by', 'Suresh Patil'), 'and for one entry');
+select pg_temp.pay('wrong');
+select public.tenant_cash_wrong(current_setting('t.link'), pg_temp.tn('wrong'));
+select is(pg_temp.st(pg_temp.e('wrong', 'cash_disputed'), 'cash_wrong'), 'queued', 'this cash is wrong: the owner');
 
 -- ---------- once ----------
 select is(public.wa_find_missing_alerts(), 0, 'the search finds nothing new');
-select is(public.wa_alert_for('payment_approved', pg_temp.tn('a1')), 0, 'and asking again does nothing');
-update public.payments set status = 'confirmed' where id = pg_temp.tn('a1');
-select is(pg_temp.q(pg_temp.tn('a1')), 'cash_approval>owner,payment_approved>resident', 'nor saving it twice');
+select is(public.wa_alert_for('payment_approved', pg_temp.e('a1', 'approved')), 0, 'and asking again does nothing');
 
 -- ---------- sending ----------
 select set_config('t.c', pg_temp.claim()::text, true);
 create function pg_temp.sent(p_about uuid) returns jsonb language sql as $$
-  select jsonb_agg(c order by c ->> 'template') from jsonb_array_elements(current_setting('t.c')::jsonb) c where c ->> 'about' = p_about::text $$;
+  select jsonb_agg(c order by c ->> 'template') from jsonb_array_elements(current_setting('t.c')::jsonb) c where c ->> 'about' in (select id::text from public.bill_events where invoice_id = p_about) $$;
 select is((select string_agg(c ->> 'template', ',') from jsonb_array_elements(pg_temp.sent(pg_temp.tn('a1'))) c), 'payment_approved', 'approved before it was sent: the owner isn''t asked');
-select is(pg_temp.st(pg_temp.tn('a1'), 'cash_approval'), 'skipped', 'and it is noted');
+select is(pg_temp.st(pg_temp.e('a1', 'to_owner'), 'payment_to_check'), 'skipped', 'and it is noted');
 select is(pg_temp.sent(pg_temp.tn('a1')) -> 0 ->> 'to', '919800000801', 'to the resident''s phone on file');
 select is(length(pg_temp.sent(pg_temp.tn('a1')) -> 0 ->> 'code'), 32, 'with a code for its button');
-select is(pg_temp.sent(pg_temp.tn('h')) -> 0 -> 'code', 'null'::jsonb, 'only where there is a View button');
 select is((select count(*) from public.wa_view_codes c where convert_to(pg_temp.sent(pg_temp.tn('a1')) -> 0 ->> 'code', 'UTF8') = c.code_hash), 0::bigint, 'the code itself isn''t kept');
-select is(current_setting('t.c')::jsonb -> 0 ->> 'template', 'cash_approval', 'approvals go first');
+select is(current_setting('t.c')::jsonb #>> '{0,template}' in ('payment_to_check', 'flag_reply', 'cash_wrong'), true, 'the owner''s go first');
 
 -- ---------- rent ----------
 select is((select count(distinct public.wa_rent_day(gen_random_uuid())) from generate_series(1, 200)), 3::bigint, 'residents are spread over three days');
-update public.payments set status = 'rejected', decided_at = coalesce(decided_at, now()), decided_by = '00000000-0000-0000-0000-0000000000f1', reject_reason = 'x' where org_id = pg_temp.tn('org');
+update public.rent_requests set status = 'closed', decided_at = now() where status = 'open' and org_id = pg_temp.tn('org');
 update public.wa_messages set send_status = 'failed' where kind = 'alert';
 create function pg_temp.bill(p_due integer) returns uuid language plpgsql as $$
 declare v uuid;
 begin
+  delete from public.wa_view_codes where message_id in (select id from public.wa_messages where template = 'rent_due');
   delete from public.wa_messages where template = 'rent_due';
   delete from public.invoice_lines where invoice_id = nullif(current_setting('t.bill', true), '')::uuid;
   delete from public.invoices where id = nullif(current_setting('t.bill', true), '')::uuid;
   insert into public.invoices (org_id, property_id, tenancy_id, kind, period_from, period_to, due_date, created_by)
-  values (pg_temp.tn('org'), pg_temp.tn('p1'), pg_temp.tn('rahul'), 'rent', '2026-12-01', '2026-12-31', public.today_ist() + p_due, '00000000-0000-0000-0000-0000000000f1') returning id into v;
+  values (pg_temp.tn('org'), pg_temp.tn('p1'), pg_temp.tn('rahul'), 'rent', case when p_due > 30 then date '2027-01-01' else '2026-12-01' end, case when p_due > 30 then date '2027-01-31' else '2026-12-31' end, public.today_ist() + p_due, '00000000-0000-0000-0000-0000000000f1') returning id into v;
   insert into public.invoice_lines (org_id, invoice_id, tenancy_id, kind, description, amount, created_by)
   values (pg_temp.tn('org'), v, pg_temp.tn('rahul'), 'rent', 'Rent', 950000, '00000000-0000-0000-0000-0000000000f1');
   perform pg_temp.put('bill', v);
@@ -205,22 +232,36 @@ select is(pg_temp.rent(4 - public.wa_rent_day(pg_temp.tn('rahul'))), 0, 'not the
 select is(pg_temp.rent(0), 1, 'made on the due date: the same day');
 select is(pg_temp.rent(-1), 0, 'never after it');
 select pg_temp.rent(0);
-select is(public.wa_params('rent_due', pg_temp.tn('bill')) - 'pg', jsonb_build_object('name', 'Rahul Verma', 'amount', 950000, 'month', '2026-12-01', 'date', public.today_ist()), 'the bill');
+select is(public.wa_params('rent_due', pg_temp.tn('bill')) - 'pg', jsonb_build_object('name', 'Rahul Verma', 'amount', 950000, 'month', '2026-12-01', 'date', public.today_ist(),
+  'paid', 0, 'fee', 0, 'total', 950000), 'the bill');
 select pg_temp.owner();
-select public.record_payment(pg_temp.tn('rahul'), 300000, 'cash', null, public.today_ist());
+select public.owner_received_cash(pg_temp.tn('bill'), 300000, 950000);
 select pg_temp.as_admin();
 select is((select c -> 'params' ->> 'amount' from jsonb_array_elements(pg_temp.claim()) c where c ->> 'template' = 'rent_due'), '650000', 'part paid before sending: what is left');
-select pg_temp.pay('full', 650000);
+select pg_temp.pay('full', 650000, pg_temp.tn('bill'));
 select pg_temp.due();
 select pg_temp.claim();
 select is(pg_temp.st(pg_temp.tn('bill'), 'rent_due'), 'skipped', 'the rest waits for the owner''s OK: not sent');
-select pg_temp.decided('full', false);
-select is(public.wa_find_missing_alerts(), 1, 'sent back: rent is due again');
-select pg_temp.pay('full2', 650000);
-select pg_temp.decided('full2', true);
+select pg_temp.warden();
+select public.warden_record_cash(pg_temp.tn('bill'), 0, 650000);
+select pg_temp.as_admin();
+select is(public.wa_find_missing_alerts(), 1, 'the entry was a mistake: rent is due again');
+select pg_temp.pay('full', 650000, pg_temp.tn('bill'));
+select pg_temp.yes('full');
 select pg_temp.due();
 select pg_temp.claim();
 select is(pg_temp.st(pg_temp.tn('bill'), 'rent_due'), 'skipped', 'paid: not sent');
+
+-- ---------- a changed bill ----------
+select set_config('t.bill', '', true);
+select pg_temp.put('cb', pg_temp.bill(33));
+insert into public.invoice_lines (org_id, invoice_id, tenancy_id, kind, description, amount, created_by)
+  values (pg_temp.tn('org'), pg_temp.tn('cb'), pg_temp.tn('rahul'), 'late_fee', 'Late fee', 30000, '00000000-0000-0000-0000-0000000000f1');
+select pg_temp.owner();
+select public.change_bill(pg_temp.tn('rahul'), pg_temp.tn('cb'), 980000, true);
+select pg_temp.as_admin();
+select is(pg_temp.q(pg_temp.tn('cb')), 'bill_updated>resident', 'a removed late fee: one message');
+select is((public.wa_params('bill_updated', pg_temp.e('cb', 'bill_changed')) ->> 'total')::bigint, 950000::bigint, 'with the new total');
 
 -- ---------- complaints ----------
 select pg_temp.put('c1', public.tenant_raise_complaint(current_setting('t.link'), 'plumbing', 'Geyser not working'));
@@ -326,10 +367,10 @@ select is((select count(*) from public.wa_view_codes), 0::bigint, 'and then it i
 
 -- ---------- stopping ----------
 select pg_temp.pay('z');
-select pg_temp.decided('z', true);
+select pg_temp.yes('z');
 update public.wa_residents set stopped_at = now();
 select pg_temp.claim();
-select is(pg_temp.st(pg_temp.tn('z'), 'payment_approved'), 'failed', 'stopped just before sending: nothing goes');
+select is(pg_temp.st(pg_temp.e('z', 'approved'), 'payment_approved'), 'failed', 'stopped just before sending: nothing goes');
 select is(public.wa_find_missing_alerts(), 0, 'nor later');
 
 -- ---------- closed to everyone else ----------

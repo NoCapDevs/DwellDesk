@@ -68,11 +68,11 @@ export async function approve(_prev: State, form: FormData): Promise<State> {
     const today = businessToday();
     const due = await findDueBills(supabase, ctx.current.id, today);
     if (due.ready) {
-      await createDueBills(
-        supabase,
-        { ...due, bills: due.bills.filter((b) => b.tenancyId === v.tenancyId), lateFees: [] },
-        today,
-      );
+      await createDueBills(supabase, {
+        ...due,
+        bills: due.bills.filter((b) => b.tenancyId === v.tenancyId),
+        lateFees: [],
+      });
     }
   }
   refresh(v.tenancyId);

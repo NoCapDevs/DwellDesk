@@ -29,6 +29,7 @@ const person = (id: string, more: Partial<Person> = {}): Person => ({
   bill_from: null,
   move_out_date: null,
   due: rupees(0),
+  waiting: rupees(0),
   advance: rupees(0),
   oldest_due: null,
   terms: [{ id: `t-${id}`, from: day('2027-01-01'), rent: rupees(9000), add_ons: [] }],
@@ -42,6 +43,7 @@ const lateBill = (id: string, more: Partial<LateBill> = {}): LateBill => ({
   due_date: day('2027-03-01'),
   outstanding: rupees(9000),
   fees: rupees(0),
+  sent_on: null,
   ...more,
 });
 function due(facts: Partial<BillingFacts>, on = today) {

@@ -10,7 +10,7 @@ import {
 } from './helpers';
 
 // The four critical flows (techstack.md), told as one tenant's stay: joins by link, pays
-// cash to the warden and the rest by UPI, then gives notice and is settled.
+// one bill in cash and one online, then gives notice and is settled. More: rent-proof.spec.ts.
 // Each run makes its own tenant, so runs don't depend on each other.
 
 const first = `Esha${letters(1).toUpperCase()}${letters(4)}`;
@@ -22,12 +22,17 @@ function line(page: Page, label: RegExp) {
   return page.locator('p', { has: page.locator('span', { hasText: label }) }).locator('span.num');
 }
 
-/** A payment card under "Waiting for your OK" on the owner's Rent tab. */
-function waitingCard(owner: Page, by: string) {
-  return owner
-    .getByRole('region', { name: 'Waiting for your OK' })
-    .locator(':scope > *', { hasText: fullName })
-    .filter({ hasText: by });
+/** The owner opens what this resident sent and approves it. */
+async function approveNext(owner: Page, amount: RegExp) {
+  await owner.goto('/owner');
+  await owner
+    .getByRole('region', { name: /^Rent to approve/ })
+    .getByRole('listitem')
+    .filter({ hasText: fullName })
+    .getByRole('link')
+    .click();
+  await owner.getByRole('button', { name: amount }).click();
+  await expect(owner.getByRole('heading', { name: 'Approved' })).toBeVisible();
 }
 
 test.describe.serial('one tenant, joining to leaving', () => {
@@ -124,51 +129,50 @@ test.describe.serial('one tenant, joining to leaving', () => {
     // Tenant: their page has the first rent and the deposit bill.
     await tenant.goto(tenantLink);
     await expect(tenant.getByRole('heading', { name: `Hi ${first}` })).toBeVisible();
-    await expect(tenant.getByText('Rent due')).toBeVisible();
-    await expect(tenant.getByText('Security deposit').first()).toBeVisible();
+    await expect(tenant.getByRole('group', { name: /rent$/ }).first()).toBeVisible();
+    await expect(tenant.getByRole('group', { name: 'Security deposit' })).toBeVisible();
   });
 
-  test('warden cash → owner approve', async () => {
+  test('warden cash → confirmed by the resident → owner approves', async () => {
     await warden.goto('/warden/cash');
-    await warden.getByRole('combobox', { name: /^Resident/ }).selectOption(tenancyId);
-    await warden.getByLabel('Amount received').fill('2000');
-    await warden.getByRole('button', { name: 'Send to owner' }).click();
-    await expect(warden.getByText('Sent to the owner for OK')).toBeVisible();
+    await warden.getByRole('button', { name: 'Record cash' }).click();
+    const sheet = warden.getByRole('dialog');
+    const option = sheet.getByRole('option', { name: new RegExp(`${fullName}.*Security deposit`) });
+    await sheet.getByRole('combobox').selectOption({ label: (await option.textContent())!.trim() });
+    await expect(sheet.getByText('₹5,000').first()).toBeVisible();
+    await sheet.getByRole('button', { name: 'Send to owner' }).click();
+    await expect(warden.getByText('Sent to the owner')).toBeVisible();
 
-    await owner.goto('/owner/rent');
-    const card = waitingCard(owner, 'Entered by your warden');
-    await expect(card).toContainText('₹2,000');
-    await card.getByRole('button', { name: 'Confirm' }).click();
-    await expect(card).toHaveCount(0);
+    await tenant.goto(tenantLink);
+    const deposit = tenant.getByRole('group', { name: 'Security deposit' });
+    await deposit.getByRole('button', { name: 'Yes, send for approval' }).click();
+    await expect(deposit.getByRole('heading', { name: 'Waiting for approval' })).toBeVisible();
+    await approveNext(owner, /^Approve ₹5,000$/);
   });
 
-  test('invoice → UPI reference → confirm', async () => {
+  test('screenshot → owner approves → receipt', async () => {
     await tenant.goto(tenantLink);
-    await tenant.getByText(/send the UPI reference/).click();
-    // The amount starts at what they owe; they pay all of it.
-    await expect(tenant.getByLabel('Amount you paid')).not.toHaveValue('');
-    const ref = digits(12);
-    await tenant.getByLabel('UPI reference number').fill(ref);
-    await tenant.getByRole('button', { name: 'Send to my PG' }).click();
-    await expect(tenant.getByText(/A payment is waiting for your PG/)).toBeVisible();
-
-    await owner.goto('/owner/rent');
-    const card = waitingCard(owner, 'Sent by the resident');
-    await expect(card).toContainText(ref);
-    await card.getByRole('button', { name: 'Confirm' }).click();
-    await expect(card).toHaveCount(0);
-
-    await tenant.reload();
+    // Near the end of a month next month's bill is there too: each has its own screenshot.
+    const rent = tenant.getByRole('group', { name: /rent$/ });
+    const count = await rent.count();
+    for (let i = 0; i < count; i++) {
+      const bill = rent.first();
+      await bill.locator('input[type=file]').setInputFiles(await idPhoto(tenant));
+      await bill.getByRole('button', { name: 'Send for approval' }).click();
+      await expect(bill.getByRole('heading', { name: 'Waiting for approval' })).toBeVisible();
+      await approveNext(owner, /^Approve ₹/);
+      await tenant.reload();
+      await expect(rent).toHaveCount(count - i - 1);
+    }
     await expect(tenant.getByText('All paid')).toBeVisible();
-
-    // Both payments have receipts; the newest is the UPI one.
-    const receipts = tenant.getByRole('region', { name: 'Receipts' }).getByRole('link');
-    await expect(receipts).toHaveCount(2);
+    const receipts = tenant
+      .getByRole('region', { name: 'Paid bills' })
+      .getByRole('link', { name: 'Receipt' });
+    await expect(receipts).toHaveCount(count + 1);
     await receipts.first().click();
     await expect(tenant).toHaveURL(/\/receipt\/[0-9a-f-]{36}$/);
     await expect(tenant.getByText(/^R-\d{4}$/)).toBeVisible();
     await expect(tenant.getByText(fullName)).toBeVisible();
-    await expect(tenant.getByText(ref)).toBeVisible();
     await expect(tenant.getByText(/^Rupees .+ only$/)).toBeVisible();
     await expect(tenant.getByRole('button', { name: 'Print or save as PDF' })).toBeVisible();
     await noHorizontalScroll(tenant);

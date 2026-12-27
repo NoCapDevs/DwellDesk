@@ -5,8 +5,6 @@ const base = {
   name: 'Sunrise Koramangala',
   city: 'Bengaluru',
   address: '',
-  upiId: 'sunrisepg@okhdfc',
-  payeeName: 'Sunrise PG',
   billingMode: 'calendar',
   dueDay: '5',
   noticeDays: '30',
@@ -54,9 +52,9 @@ describe('propertySchema', () => {
     expect(toSettingsRow(v).late_fee_cap).toBeNull();
   });
 
-  it('rejects bad UPI IDs and a missing billing mode', () => {
-    const r = propertySchema.safeParse({ ...base, upiId: 'nope', billingMode: undefined });
-    expect(r.error?.issues.map((i) => i.path.join('.'))).toEqual(['upiId', 'billingMode']);
+  it('rejects a missing billing mode', () => {
+    const r = propertySchema.safeParse({ ...base, billingMode: undefined });
+    expect(r.error?.issues.map((i) => i.path.join('.'))).toEqual(['billingMode']);
   });
 
   it('needs an amount when a late fee is chosen', () => {

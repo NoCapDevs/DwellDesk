@@ -38,7 +38,7 @@
   *Done when:* a warden sees only their PG; a removed warden is signed out within a minute; wardens never see money totals or ID photos.
 
 ### Registering a PG (short)
-- [ ] **1.3 Setup in five steps.** ① PG name, area, type, UPI ID → ② rent rules (due day, deposit, notice, lock-in, late fee) → ③ floors, rooms per floor, beds per room, **standard rent per sharing type** → ④ wardens by email **or** tick "I manage the PG myself" → ⑤ summary + "what happens next" → Go live. App stays hidden until live. Room amenities are **not** asked here.
+- [ ] **1.3 Setup in five steps.** ① PG name, area, type → ② rent rules (due day, deposit, notice, lock-in, late fee) → ③ floors, rooms per floor, beds per room, **standard rent per sharing type** → ④ wardens by email **or** tick "I manage the PG myself" → ⑤ summary + "what happens next" → Go live. App stays hidden until live. Room amenities are **not** asked here.
   *Done when:* a 30-bed PG goes live in under 10 minutes on a phone.
 - [ ] **1.4 Bed board.** Bed status from assignments; owner room map by floor with filters (empty, leaving, rent due, maintenance); room amenities shown once saved.
   *Done when:* status is correct for every combination of assignment and tenancy state.
@@ -70,13 +70,13 @@
   *Done when:* property tests pass; 95% branch coverage.
 - [ ] **1.12 Invoice generation job.** Daily idempotent job; one-off charges (e.g. electricity added by hand); dry-run preview for owners.
   *Done when:* running the job twice creates no duplicates; a sample month reconciles to the rupee.
-- [ ] **1.13 Payments.** Tenant UPI intent link + reference; warden cash entry one at a time or as a **cash handover report**; owner confirm/reject; allocation oldest-first; duplicate UPI reference blocked.
-  *Done when:* e2e "invoice → reference → confirm" and "warden cash → owner approve" pass.
+- [ ] **1.13 Rent proof.** Residents pay at the desk; DwellDesk keeps the proof. Resident sends a screenshot; warden records cash, full or part; owner approves or flags; two times on every payment; one receipt. [Spec](../specs/2026-12-27-rent-proof/spec.md).
+  *Done when:* e2e "bill → screenshot → approve", "warden cash → owner approve" and "part cash + screenshot → one request" pass.
 - [ ] **1.14 Receipts.** PDF on confirmation; on the resident page.
 
 ### Notifications and daily use
 - [ ] **1.15 WhatsApp alerts with quick buttons.** Owner: approve rate, confirm cash, who's overdue, complaint escalations. Resident: rent due, receipt, link confirmed. Every button updates the same record as the website. No ID photos over WhatsApp.
-- [ ] **1.16 Resident page.** Rent due, Pay by UPI, reference, receipts, raise complaint, give notice (code step-up).
+- [ ] **1.16 Resident page.** Rent due, send payment proof, receipts, raise complaint, give notice (code step-up).
 - [ ] **1.17 Complaints.** Resident raises; warden updates (open → fixing → fixed); resident can reopen within 3 days; owner sees ones over 48 hours.
 - [ ] **1.18 Notice and move-out.** Notice with lock-in check → triggers 1.10; deposit ledger; settlement; refund record; bed freed.
 - [ ] **1.19 Owner home.** Residents-week card while joining; then "Needs your decision", month collection, opening beds with Fill this bed, wardens.
@@ -115,6 +115,9 @@ Newest first.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-27 | DwellDesk keeps proof of rent and takes no payments: no UPI ID, pay link, payment QR or reference number. Payments are decided on the web, not by a WhatsApp button. The cash handover report is retired | Owner decision; the owner must see the screenshot before approving |
+| 2026-12-27 | Payment screenshots are deleted with the ID photo, on the same date and with the same button. The payment and its times stay | Owner decision; one date to explain and to keep |
+| 2026-12-27 | `pdf-lib`, `@pdf-lib/fontkit` and Noto Sans added for the tenant details PDF | Owner decision; an uploaded PDF must keep all its pages |
 | 2026-12-26 | Everyone who joins through a bed link waits for the owner (Approve / Flag); they still move in and bills run. Replaces "standard rent needs no approval" of 2026-12-18 | The WhatsApp plan asks for it: the owner knows every new resident |
 | 2026-12-26 | Wardens see how much rent each resident owes, on the web and on WhatsApp, but no total | Owner decision; they are the ones who ask residents for it. Bills, balances and past payments stay closed to them |
 | 2026-12-26 | No alert may be missed: WhatsApp alerts are tried until delivered or dealt with, and undelivered ones show on the home page. A rare repeated alert is accepted | Owner decision |

@@ -38,9 +38,9 @@ describe('graph sender', () => {
   it('sends a template with its values and buttons', async () => {
     const f = reply(200, { messages: [{ id: 'wamid.1' }] });
     const message = {
-      template: 'proof_approval' as const,
+      template: 'new_tenant' as const,
       values: ['A', 'B', 'C', 'D'],
-      buttons: ['approve:x', 'back:x', 'c0de'],
+      buttons: ['approve:x', 'flag:x', 'c0de'],
     };
     expect(await graph.sendTemplate('919800000001', message, 'ref-1')).toEqual({
       ok: true,
@@ -54,7 +54,7 @@ describe('graph sender', () => {
       biz_opaque_callback_data: 'ref-1',
       type: 'template',
       template: {
-        name: 'proof_approval',
+        name: 'new_tenant',
         language: { code: 'en' },
         components: [
           {
@@ -62,7 +62,7 @@ describe('graph sender', () => {
             parameters: ['A', 'B', 'C', 'D'].map((text) => ({ type: 'text', text })),
           },
           tap('0', 'approve:x'),
-          tap('1', 'back:x'),
+          tap('1', 'flag:x'),
           {
             ...{ type: 'button', sub_type: 'url', index: '2' },
             parameters: [{ type: 'text', text: 'c0de' }],

@@ -146,10 +146,10 @@ Without these, WhatsApp tries every hour instead, and founders get no emails. At
 dashboard: the status should contain `biz_opaque_callback_data`. Without it alerts still work, but one that Meta didn't
 confirm may arrive twice.
 
-## 5. The ten message templates
+## 5. The sixteen message templates
 
 > **Settle the final web address first.** Meta fixes the address in every View button. After moving to another domain,
-> all ten need Meta's approval again.
+> all sixteen need Meta's approval again.
 
 Meta approves each one before DwellDesk can send it, usually within a day. They are in
 [templates.ts](../../apps/web/lib/wa/templates.ts). In PowerShell, in `apps/web`, look at them first. Each View button
@@ -204,7 +204,7 @@ All on `/founders`. Every PG starts with everything off, and a change counts fro
 | Where | Switch | What it does |
 |---|---|---|
 | **PGs** | Answers | Replies to questions |
-| **PGs** | Actions | Record cash, approve, mark fixed. Needs Answers |
+| **PGs** | Actions | Record cash, approve new residents, mark fixed. Needs Answers |
 | **PGs** | Automatic messages | The nine messages we send first |
 | **Switches** | All automatic messages | Stops them for every PG |
 | **Switches** | The whole assistant | Stops everything, for every PG |

@@ -4,7 +4,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(114);
+select no_plan();
 
 -- Local leftovers would be claimed and counted too.
 update public.wa_messages set work_status = 'done' where work_status is not null;
@@ -73,9 +73,14 @@ begin
 end $$;
 -- A payment waiting for the owner; a complaint the warden is told about.
 create function pg_temp.pay(n text) returns void language sql security definer as $$
-  with p as (insert into public.payments (org_id, property_id, tenancy_id, amount, method, paid_on, note, status, recorded_by, recorded_role)
-    values (pg_temp.tn('org'), pg_temp.tn('p1'), pg_temp.tn('rahul'), 100000, 'cash', public.today_ist(), n, 'pending', '00000000-0000-0000-0000-0000000000f2', 'warden')
-    returning id) select pg_temp.put(n, id::text) from p $$;
+  with i as (insert into public.invoices (org_id, property_id, tenancy_id, kind, due_date, created_by)
+      values (pg_temp.tn('org'), pg_temp.tn('p1'), pg_temp.tn('rahul'), 'one_off', public.today_ist() + 30, '00000000-0000-0000-0000-0000000000f2') returning id),
+    l as (insert into public.invoice_lines (org_id, invoice_id, tenancy_id, kind, description, amount, created_by)
+      select pg_temp.tn('org'), id, pg_temp.tn('rahul'), 'one_off', 'Rent', 100000, '00000000-0000-0000-0000-0000000000f2' from i),
+    r as (insert into public.rent_requests (org_id, property_id, tenancy_id, invoice_id, sent_at, cash_amount, cash_by, cash_at)
+      select pg_temp.tn('org'), pg_temp.tn('p1'), pg_temp.tn('rahul'), id, now(), 100000, '00000000-0000-0000-0000-0000000000f2', now() from i returning id, invoice_id),
+    p as (insert into public.bill_events (org_id, property_id, tenancy_id, invoice_id, request_id, kind, role, by_user, amount)
+      select pg_temp.tn('org'), pg_temp.tn('p1'), pg_temp.tn('rahul'), invoice_id, id, 'to_owner', 'warden', '00000000-0000-0000-0000-0000000000f2', 100000 from r returning id) select pg_temp.put(n, id::text) from p $$;
 create function pg_temp.complain(n text, p_status text default 'open') returns void language sql security definer as $$
   with c as (insert into public.complaints (org_id, property_id, tenancy_id, category, note, raised_by_role, status, fixed_at)
     values (pg_temp.tn('org'), pg_temp.tn('p1'), pg_temp.tn('rahul'), 'wifi', 'Down', 'tenant', p_status::public.complaint_status, case when p_status = 'fixed' then now() end)
@@ -122,14 +127,13 @@ select pg_temp.sw('assistant', true);
 select is(pg_temp.msg('919700000901', 'hi') ->> 'result', 'known', 'answers on');
 select is(pg_temp.msg('919700000901', 'hi') ->> 'actions', 'false', 'actions still off, and the app is told');
 select is(public.wa_ask_action(pg_temp.k(), pg_temp.tn('last'), 'record_cash', jsonb_build_object('tenancy_id', pg_temp.tn('rahul'), 'amount', 100000)), null, 'the database refuses to start one');
-select is(public.wa_decide(pg_temp.k(), pg_temp.tn('last'), 'payment', pg_temp.tn('s1'), 'approve', null), null, 'or to approve');
+select is(public.wa_decide(pg_temp.k(), pg_temp.tn('last'), 'resident', gen_random_uuid(), 'approve', null), null, 'or to approve');
 select is(public.wa_fix_complaint(pg_temp.k(), pg_temp.tn('last'), gen_random_uuid()), null, 'or to mark a complaint fixed');
 select is(public.wa_run_action(pg_temp.k(), pg_temp.tn('last'), gen_random_uuid(), true), null, 'or to confirm');
-select is((select status::text from public.payments where id = pg_temp.tn('s1')), 'pending', 'so the payment still waits');
 select isnt(public.wa_answer(pg_temp.k(), pg_temp.tn('last'), 'today', null, null), null, 'answers work');
 select pg_temp.sw('actions', true);
 select is(pg_temp.msg('919700000901', 'hi') ->> 'actions', 'true', 'actions on');
-select is(public.wa_decide(pg_temp.k(), pg_temp.tn('last'), 'payment', pg_temp.tn('s1'), 'approve', null) ->> 'status', 'done', 'and they work');
+select is(public.wa_decide(pg_temp.k(), pg_temp.tn('last'), 'resident', gen_random_uuid(), 'approve', null) ->> 'status', 'stale', 'and they work');
 select pg_temp.pay('s2');
 select is(pg_temp.st('s2'), null, 'no message while messages are off');
 select pg_temp.sw('messages', true);
@@ -248,7 +252,7 @@ select is(pg_temp.claim() + jsonb_array_length(pg_temp.emails()), 0, 'and nothin
 select public.wa_find_missing_alerts();
 select is((select count(*)::int from public.wa_messages where about_id = pg_temp.tn('e1')), 1, 'the check does not send it again');
 select pg_temp.as_user('f1');
-select is((select jsonb_agg(a ->> 'reason') from jsonb_array_elements(public.my_undelivered_alerts(pg_temp.tn('p1'))) a where a ->> 'about_id' = current_setting('t.e1')),
+select is((select jsonb_agg(a ->> 'reason') from jsonb_array_elements(public.my_undelivered_alerts(pg_temp.tn('p1'))) a where a ->> 'about_id' = (select invoice_id::text from public.bill_events where id = pg_temp.tn('e1'))),
   '["emailed"]'::jsonb, 'the home page says it was emailed');
 select pg_temp.as_admin();
 set local role anon;

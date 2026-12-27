@@ -1,16 +1,23 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { addDays, formatDate, formatINR, toParts, type Paise } from '@dwelldesk/core';
+import { addDays, formatDate, formatINR } from '@dwelldesk/core';
 import { Card, StatusPill } from '@dwelldesk/ui';
 import { countBeds, loadFloors } from '@/components/RoomList';
 import { allBeds, countBoard } from '@/lib/bed-board-model';
+import { loadDueScreenshots } from '@/lib/export';
+import { filesWord } from '@/lib/files-word';
 import { businessToday, loadBoard } from '@/lib/bed-board';
 import { findDueBills } from '@/lib/rent';
 import { loadRentFacts } from '@/lib/rent-facts';
 import { requireOwner } from '@/lib/session';
 import { loadResidentsWeek } from '@/lib/residents-week';
 import { loadRateDecisions } from '@/lib/rate-decisions';
-import { loadWaitingHandovers } from '@/lib/handovers';
+import { loadPlaces } from '@/lib/places';
+import { loadRentDesk } from '@/lib/rent-desk';
+import { monthName } from '@/lib/month';
+import { firstName, inr } from '@/lib/rent-words';
+import { MonthFigures, RentRequests } from '@/components/RentRequests';
+import { MoneyBar } from '@/components/RentBits';
 import { loadPgWardens, OwnerWardens } from '@/components/OwnerWardens';
 import { ResidentsWeekCard } from '@/components/ResidentsWeekCard';
 import { askToConnect } from '@/lib/wa/links';
@@ -20,21 +27,6 @@ import { UndeliveredAlerts } from '@/components/UndeliveredAlerts';
 import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = { title: 'Home' };
-
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
 
 interface Step {
   done: boolean;
@@ -50,61 +42,6 @@ interface Todo {
   pill: string;
 }
 
-/** Collected this month as a share of collected + still owed. Colour is paired with words. */
-function CollectionRing({
-  collected,
-  due,
-  month,
-}: {
-  collected: Paise;
-  due: Paise;
-  month: string;
-}) {
-  const total = collected + due;
-  const share = total === 0 ? 1 : collected / total;
-  const r = 42;
-  const c = 2 * Math.PI * r;
-  return (
-    <Card className="flex items-center gap-4">
-      <svg viewBox="0 0 100 100" className="h-24 w-24 shrink-0 -rotate-90" aria-hidden>
-        <circle
-          cx="50"
-          cy="50"
-          r={r}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="12"
-          className="text-line"
-        />
-        <circle
-          cx="50"
-          cy="50"
-          r={r}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="12"
-          strokeLinecap="round"
-          strokeDasharray={`${c * share} ${c}`}
-          className="text-primary"
-        />
-      </svg>
-      <div>
-        <p className="text-base text-ink-muted">Collected in {month}</p>
-        <p className="num text-2xl font-bold text-ink">{formatINR(collected)}</p>
-        <p className="text-base">
-          {due > 0 ? (
-            <>
-              <span className="num font-semibold">{formatINR(due)}</span> still to collect
-            </>
-          ) : (
-            'Nothing left to collect'
-          )}
-        </p>
-      </div>
-    </Card>
-  );
-}
-
 /** Owner home (roadmap 1.18): what needs them today, and the month's collection. */
 export default async function OwnerHome() {
   const ctx = await requireOwner();
@@ -118,7 +55,7 @@ export default async function OwnerHome() {
           <Card className="flex items-center justify-between gap-3">
             <div>
               <p className="font-heading text-base font-bold">Add your PG</p>
-              <p className="text-base text-ink-muted">Name, city and your UPI ID</p>
+              <p className="text-base text-ink-muted">Name, city and address</p>
             </div>
             <StatusPill tone="warn">To do</StatusPill>
           </Card>
@@ -139,10 +76,11 @@ export default async function OwnerHome() {
     { data: notices },
     { data: applications },
     { count: dueIds },
+    dueShots,
   ] = await Promise.all([
     supabase
       .from('property_settings')
-      .select('upi_id, billing_mode')
+      .select('billing_mode')
       .eq('property_id', ctx.current.id)
       .single(),
     loadFloors(supabase, ctx.current.id),
@@ -176,21 +114,39 @@ export default async function OwnerHome() {
       { p_property_id: ctx.current.id },
       { count: 'exact', head: true },
     ),
+    loadDueScreenshots(supabase, ctx.current.id),
   ]);
-  const [week, rates, { count: newEnquiries }, handovers, wardens, undelivered, askWhatsApp] =
-    await Promise.all([
-      loadResidentsWeek(supabase, ctx.current.id),
-      loadRateDecisions(supabase, ctx.current.id, ctx.userId),
-      supabase
-        .from('enquiries')
-        .select('id', { count: 'exact', head: true })
-        .eq('property_id', ctx.current.id)
-        .eq('status', 'new'),
-      loadWaitingHandovers(supabase, ctx.current.id),
-      loadPgWardens(supabase, ctx.orgId, ctx.current.id),
-      loadUndeliveredAlerts(supabase, ctx.current.id, 'owner'),
-      askToConnect(supabase, ctx.current.id),
-    ]);
+  const [
+    week,
+    rates,
+    { count: newEnquiries },
+    desk,
+    places,
+    earlier,
+    wardens,
+    undelivered,
+    askWhatsApp,
+  ] = await Promise.all([
+    loadResidentsWeek(supabase, ctx.current.id),
+    loadRateDecisions(supabase, ctx.current.id, ctx.userId),
+    supabase
+      .from('enquiries')
+      .select('id', { count: 'exact', head: true })
+      .eq('property_id', ctx.current.id)
+      .eq('status', 'new'),
+    loadRentDesk(supabase, ctx.current.id),
+    loadPlaces(supabase, ctx.current.id),
+    supabase
+      .from('payments')
+      .select('id', { count: 'exact', head: true })
+      .eq('property_id', ctx.current.id)
+      .eq('status', 'pending')
+      .throwOnError(),
+    loadPgWardens(supabase, ctx.orgId, ctx.current.id),
+    loadUndeliveredAlerts(supabase, ctx.current.id, 'owner'),
+    askToConnect(supabase, ctx.current.id),
+  ]);
+  const signedIn = wardens.filter((w) => w.signedIn);
   const { rooms, beds } = countBeds(floors);
   const counts = countBoard(board);
   // Opening beds (1.10): a last day is set and nobody is booked after.
@@ -204,9 +160,9 @@ export default async function OwnerHome() {
 
   const steps: Step[] = [
     {
-      done: Boolean(settings?.upi_id && settings.billing_mode),
+      done: Boolean(settings?.billing_mode),
       title: 'Set up rent collection',
-      hint: 'Your UPI ID and how rent months work',
+      hint: 'When rent is due and how months work',
       href: '/owner/setup',
     },
     {
@@ -256,11 +212,12 @@ export default async function OwnerHome() {
       pill: 'Decide',
     });
   }
-  if (rent.waiting > 0) {
+  const before = earlier.count ?? 0;
+  if (before > 0) {
     todos.push({
-      title: `${rent.waiting} ${rent.waiting === 1 ? 'payment' : 'payments'} to check`,
-      hint: 'Waiting for your OK',
-      href: '/owner/rent',
+      title: `${before} earlier ${before === 1 ? 'entry' : 'entries'} to check`,
+      hint: 'From before screenshots',
+      href: '/owner/rent#earlier',
       tone: 'attention',
       pill: 'Check',
     });
@@ -305,16 +262,6 @@ export default async function OwnerHome() {
       pill: 'Bills',
     });
   }
-  for (const h of handovers) {
-    const waiting = h.rows.filter((r) => r.status === 'pending');
-    todos.push({
-      title: `Cash from ${h.by}: ${formatINR(waiting.reduce((sum, r) => sum + r.amount, 0) as Paise)}`,
-      hint: `${waiting.length} ${waiting.length === 1 ? 'payment' : 'payments'} to confirm`,
-      href: '/owner/rent#handovers',
-      tone: 'warn',
-      pill: 'Cash',
-    });
-  }
   if (newEnquiries) {
     todos.push({
       title: `${newEnquiries} new ${newEnquiries === 1 ? 'enquiry' : 'enquiries'}`,
@@ -343,10 +290,10 @@ export default async function OwnerHome() {
     });
   }
 
-  const oldIds = dueIds ?? 0;
-  if (oldIds > 0) {
+  const old = filesWord(dueIds ?? 0, dueShots);
+  if (old) {
     todos.push({
-      title: `${oldIds} old ID ${oldIds === 1 ? 'photo' : 'photos'} to delete`,
+      title: `${old} to delete`,
       hint: 'Residents who left or never joined',
       href: '/owner/privacy',
       tone: 'neutral',
@@ -395,9 +342,33 @@ export default async function OwnerHome() {
         </section>
       )}
 
+      {desk.month.billed > 0 && (
+        <Link href="/owner/rent" className="block">
+          <Card className="space-y-3">
+            <div>
+              <p className="text-base text-ink-muted">
+                {monthName(desk.month.from)} rent, {desk.month.people}{' '}
+                {desk.month.people === 1 ? 'resident' : 'residents'}
+              </p>
+              <p className="num text-3xl font-bold text-ink">{inr(desk.month.billed)}</p>
+            </div>
+            <MoneyBar {...desk.month} />
+            <MonthFigures month={desk.month} />
+          </Card>
+        </Link>
+      )}
+
+      {(desk.requests.length > 0 || desk.month.billed > 0) && (
+        <RentRequests
+          desk={desk}
+          places={places}
+          warden={signedIn.length === 1 ? firstName(signedIn[0]!.name) : null}
+        />
+      )}
+
       <section aria-labelledby="todo-h" className="space-y-2">
         <h2 id="todo-h" className="text-lg font-bold text-ink">
-          Needs your decision
+          Also to do
         </h2>
         {todos.length === 0 ? (
           <Card>
@@ -421,14 +392,6 @@ export default async function OwnerHome() {
           </ul>
         )}
       </section>
-      {counts.occupied > 0 && (
-        <CollectionRing
-          collected={rent.collected}
-          due={rent.due}
-          month={MONTHS[toParts(today).month - 1]!}
-        />
-      )}
-
       {opening.length > 0 && (
         <section aria-labelledby="opening-h" className="space-y-2">
           <h2 id="opening-h" className="text-lg font-bold text-ink">

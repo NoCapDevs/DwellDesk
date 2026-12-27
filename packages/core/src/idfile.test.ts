@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectIdFileType, MAX_ID_FILE_BYTES, sanitizeIdFile } from './idfile';
+import { detectIdFileType, jpegOrientation, MAX_ID_FILE_BYTES, sanitizeIdFile } from './idfile';
 
 const seg = (marker: number, payload: number[]) => [
   0xff,
@@ -143,5 +143,56 @@ describe('sanitizeIdFile', () => {
   it('refuses a JPEG segment that claims to run past the end', () => {
     const bad = new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff, 1, 2]);
     expect(sanitizeIdFile(bad)).toEqual({ ok: false, reason: 'damaged' });
+  });
+});
+
+describe('phone photos', () => {
+  /** EXIF as a phone writes it: maker name, orientation, and a GPS pointer. */
+  const exif = (orientation: number, little: boolean) => {
+    const n = (v: number, size: number) => {
+      const b = Array.from({ length: size }, (_, i) => (v >>> (8 * (size - 1 - i))) & 0xff);
+      return little ? b.reverse() : b;
+    };
+    const entry = (tag: number, type: number, value: number[]) => [
+      ...n(tag, 2),
+      ...n(type, 2),
+      ...n(1, 4),
+      ...value,
+    ];
+    return seg(0xe1, [
+      ...ascii('Exif\0\0'),
+      ...ascii(little ? 'II' : 'MM'),
+      ...n(42, 2),
+      ...n(8, 4),
+      ...n(3, 2),
+      ...entry(0x010f, 2, ascii('GPS!')),
+      ...entry(0x0112, 3, [...n(orientation, 2), 0, 0]),
+      ...entry(0x8825, 4, n(50, 4)),
+      ...n(0, 4),
+    ]);
+  };
+
+  it.each([true, false])('keep which way up they are and nothing else (little: %s)', (little) => {
+    const r = sanitizeIdFile(jpeg([exif(6, little)]));
+    if (!r.ok) throw new Error(r.reason);
+    expect(jpegOrientation(r.bytes)).toBe(6);
+    expect(String.fromCharCode(...r.bytes)).not.toContain('GPS!');
+    // Cleaning it again changes nothing.
+    const again = sanitizeIdFile(r.bytes);
+    expect(again.ok && [...again.bytes]).toEqual([...r.bytes]);
+  });
+
+  it('that are upright, or say something else, keep nothing', () => {
+    for (const o of [1, 0, 9]) {
+      const r = sanitizeIdFile(jpeg([exif(o, true)]));
+      expect(r.ok && [...r.bytes]).toEqual([...jpeg()]);
+      expect(r.ok && jpegOrientation(r.bytes)).toBe(1);
+    }
+  });
+
+  it('with broken EXIF are still cleaned', () => {
+    const cutShort = seg(0xe1, [...ascii('Exif\0\0MM'), 0, 42, 0, 0, 0, 200]);
+    const r = sanitizeIdFile(jpeg([cutShort, seg(0xe1, ascii('http://ns.adobe.com/xap/1.0/'))]));
+    expect(r.ok && [...r.bytes]).toEqual([...jpeg()]);
   });
 });

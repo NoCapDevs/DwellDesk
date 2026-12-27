@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { localDate, type LocalDate, type Paise } from '@dwelldesk/core';
 import type { PaymentMethod } from '@/lib/payment-label';
+import { asDate, billName } from '@/lib/rent-words';
 import { createAnonClient } from '@/lib/supabase/anon';
 import type { Supabase } from '@/lib/supabase/server';
 
@@ -15,8 +16,18 @@ const schema = z.object({
   cancelled: z.boolean(),
   amount: z.number().int(),
   paid_on: z.string(),
-  method: z.enum(['upi', 'cash', 'deposit']),
-  upi_ref: z.string().nullable(),
+  parts: z.array(
+    z.object({ method: z.enum(['upi', 'cash', 'deposit']), amount: z.number().int() }),
+  ),
+  sent_at: z.string(),
+  approved_at: z.string().nullable(),
+  bill: z
+    .object({
+      kind: z.enum(['rent', 'one_off', 'opening', 'deposit']),
+      period_from: z.string().nullable(),
+      due_date: z.string(),
+    })
+    .nullable(),
   org_name: z.string(),
   building: z.string(),
   address: z.string().nullable(),
@@ -32,8 +43,12 @@ export interface Receipt {
   cancelled: boolean;
   amount: Paise;
   paidOn: LocalDate;
-  method: PaymentMethod;
-  upiRef: string | null;
+  /** Cash, online, or both. */
+  parts: { method: PaymentMethod; amount: Paise }[];
+  sentAt: string;
+  approvedAt: string | null;
+  /** "December rent"; null for payments from before, which name no bill. */
+  bill: string | null;
   pgName: string;
   building: string;
   address: string;
@@ -50,8 +65,16 @@ function toReceipt(raw: unknown): Receipt | null {
     cancelled: r.cancelled,
     amount: r.amount as Paise,
     paidOn: localDate(r.paid_on),
-    method: r.method,
-    upiRef: r.upi_ref,
+    parts: r.parts.map((p) => ({ method: p.method, amount: p.amount as Paise })),
+    sentAt: r.sent_at,
+    approvedAt: r.approved_at,
+    bill: r.bill
+      ? billName({
+          kind: r.bill.kind,
+          periodFrom: asDate(r.bill.period_from),
+          dueDate: localDate(r.bill.due_date),
+        })
+      : null,
     pgName: r.org_name,
     building: r.building,
     address: [r.address, r.city].filter(Boolean).join(', '),

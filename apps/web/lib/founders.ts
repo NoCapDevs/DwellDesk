@@ -113,15 +113,21 @@ export const loadPgs = async (db: Supabase, search: string, n: number) =>
 
 export const MESSAGE_TYPES: Record<string, string> = {
   answer: 'Answer to a message',
-  cash_approval: 'Cash to approve',
-  proof_approval: 'UPI payment to approve',
+  payment_to_check: 'Payment to check',
+  cash_wrong: 'Resident says the cash is wrong',
+  flag_reply: 'Warden replied to a flag',
   new_tenant: 'New resident to approve',
   complaint_late: 'Complaint open 48 hours',
   complaint_new: 'New complaint',
-  cash_sent_back: 'Entry sent back',
-  rent_due: 'Rent due',
+  payment_flagged: 'Payment flagged',
+  cash_claimed: 'Resident says they paid cash',
+  rent_due: 'Rent is ready',
+  bill_updated: 'Bill updated',
+  cash_to_confirm: 'Cash to confirm',
+  cash_rest_due: 'Cash recorded, rest due',
   payment_approved: 'Payment approved',
-  payment_sent_back: 'Payment sent back',
+  cash_approved: 'Cash approved, rest due',
+  proof_again: 'Screenshot asked again',
   complaint_fixed: 'Complaint fixed',
 };
 

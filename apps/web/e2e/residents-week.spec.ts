@@ -21,7 +21,6 @@ async function newLivePg(browser: Browser, wardenEmail: string) {
   await owner.getByLabel('Area and city').fill('Wakad, Pune');
   await owner.getByRole('button', { name: 'Set up my PG' }).click();
   await owner.getByText('Boys’ PG').click();
-  await owner.getByLabel('UPI ID for rent').fill('lotus@okaxis');
   await owner.getByRole('button', { name: 'Continue' }).click();
   await owner.getByRole('heading', { name: 'How you charge rent' }).waitFor();
   await owner.getByRole('button', { name: 'Continue' }).click(); // 2 months' deposit

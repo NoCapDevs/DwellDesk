@@ -4,11 +4,11 @@ import type { Supabase } from '@/lib/supabase/server';
 const row = z.object({
   id: z.string(),
   template: z.string(),
+  /** The bill, the resident's approval or the complaint. */
   about_id: z.string(),
   params: z.object({
     name: z.string().nullish(),
     room: z.string().nullish(),
-    count: z.number().optional(),
   }),
   reason: z.enum(['number', 'phone', 'trying', 'emailed']),
 });
@@ -32,27 +32,25 @@ const REASON = {
 export function undeliveredAlert(a: UndeliveredRow, role: 'owner' | 'warden'): UndeliveredAlert {
   const who = a.params.name ?? 'a resident';
   const complaint = `/${role}/complaints?open=${a.about_id}`;
+  const bill = role === 'owner' ? `/owner/rent/${a.about_id}` : `/warden/cash#b-${a.about_id}`;
   const [title, href] = ((): [string, string] => {
     switch (a.template) {
-      case 'cash_approval': {
-        const n = a.params.count;
-        return n
-          ? [
-              `Cash handover to check: ${n} ${n === 1 ? 'resident' : 'residents'}`,
-              '/owner/rent#handovers',
-            ]
-          : [`Payment from ${who} to check`, `/owner/rent#p-${a.about_id}`];
-      }
-      case 'proof_approval':
-        return [`Payment from ${who} to check`, `/owner/rent#p-${a.about_id}`];
+      case 'payment_to_check':
+        return [`Payment from ${who} to check`, bill];
+      case 'cash_wrong':
+        return [`${who} says the cash amount is wrong`, bill];
+      case 'flag_reply':
+        return [`Reply about the payment from ${who}`, bill];
+      case 'payment_flagged':
+        return [`The owner flagged the payment from ${who}`, bill];
+      case 'cash_claimed':
+        return [`${who} says they paid you cash`, bill];
       case 'new_tenant':
         return [`New resident to approve: ${who}`, '/owner/approvals'];
       case 'complaint_new':
         return [`New complaint from ${who}`, complaint];
       case 'complaint_late':
         return [`Complaint from ${who} open for 48 hours`, complaint];
-      case 'cash_sent_back':
-        return [`Payment from ${who} was sent back`, `/warden/cash#p-${a.about_id}`];
       default:
         return ['Something needs you', `/${role}`];
     }

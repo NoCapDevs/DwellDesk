@@ -207,11 +207,11 @@ describe('cash with warden', () => {
   it('owner: the sum, for each warden', () => {
     const suresh = { name: 'Suresh Patil', count: 3, amount: rs(18500) };
     expect(say('cash_with_warden', { wardens: [suresh] })).toBe(
-      '*Sunrise* · Cash with Suresh\n₹18,500 in 3 entries, waiting for your OK',
+      '*Sunrise* · Cash with Suresh\n₹18,500 in 3 entries, waiting for your approval',
     );
     const ravi = { name: 'Ravi', count: 1, amount: rs(500) };
     expect(say('cash_with_warden', { wardens: [suresh, ravi] })).toBe(
-      '*Sunrise* · Cash with wardens\nSuresh: ₹18,500 in 3 entries\nRavi: ₹500 in 1 entry\nWaiting for your OK',
+      '*Sunrise* · Cash with wardens\nSuresh: ₹18,500 in 3 entries\nRavi: ₹500 in 1 entry\nWaiting for your approval',
     );
     expect(say('cash_with_warden', { wardens: [] })).toContain('No cash is waiting');
   });
@@ -222,7 +222,7 @@ describe('cash with warden', () => {
     ];
     const text = say('cash_with_warden', { count: 2, rows }, 'warden');
     expect(text).toBe(`*Sunrise* · Your cash
-Waiting for the owner’s OK:
+Waiting for the owner’s approval:
 1. Rahul · ₹6,000 · 20 Dec
 2. Karan · ₹1,500 · 21 Dec`);
     expect(text).not.toContain('7,500');

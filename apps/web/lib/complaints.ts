@@ -3,7 +3,8 @@ import { loadBoard } from '@/lib/bed-board';
 import { everyRow } from '@/lib/long-lists';
 import { loadPlaces } from '@/lib/places';
 import { createAnonClient } from '@/lib/supabase/anon';
-import { firstNames, whenIn } from '@/lib/wa/via';
+import { firstNames } from '@/lib/wa/via';
+import { whenIn } from '@/lib/when';
 import type { Supabase } from '@/lib/supabase/server';
 
 export * from '@/lib/complaint-categories';

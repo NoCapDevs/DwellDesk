@@ -5,34 +5,15 @@ import { Card, PrimaryButton } from '@dwelldesk/ui';
 import { FormError } from '@/components/fields';
 import type { ActionResult } from '@/lib/action';
 import { ID_TYPES } from '@/lib/joining';
+import { shrinkPhoto } from '@/lib/shrink-photo';
 
 type State = ActionResult | null;
 type Action = (prev: State, form: FormData) => Promise<State>;
 
-/**
- * Shrinks a photo on the phone (max 1600 px, JPEG) so it sends fast on slow networks. Drawing to a
- * canvas also drops the photo's metadata; the server strips it again either way.
- */
-async function shrink(file: File): Promise<Blob> {
-  if (!file.type.startsWith('image/')) return file;
-  try {
-    const img = await createImageBitmap(file);
-    const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(img.width * scale);
-    canvas.height = Math.round(img.height * scale);
-    canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.82));
-    return blob ?? file;
-  } catch {
-    return file;
-  }
-}
-
 export async function send(form: HTMLFormElement, dispatch: (f: FormData) => void) {
   const data = new FormData(form);
   const file = data.get('idFile');
-  if (file instanceof File && file.size > 0) data.set('idFile', await shrink(file), 'id.jpg');
+  if (file instanceof File && file.size > 0) data.set('idFile', await shrinkPhoto(file), 'id.jpg');
   startTransition(() => dispatch(data));
 }
 

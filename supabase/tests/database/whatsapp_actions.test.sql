@@ -4,7 +4,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(63);
+select no_plan();
 
 -- Local leftovers would be claimed too.
 update public.wa_messages set work_status = 'done' where work_status is not null;
@@ -96,6 +96,16 @@ create function pg_temp.decide(p_msg uuid, p_what text, n text, p_do text, p_why
 create function pg_temp.pay(n text) returns text language sql as $$ select status::text || coalesce(' ' || reject_reason, '') from public.payments where id = pg_temp.tn(n) $$;
 
 -- ---------- which Rahul: the amount is kept, each question is its own ----------
+create function pg_temp.owe(p_tenancy uuid) returns uuid language plpgsql security definer as $$
+declare v uuid;
+begin
+  insert into public.invoices (org_id, property_id, tenancy_id, kind, due_date, created_by)
+    select t.org_id, t.property_id, t.id, 'one_off', public.today_ist() + 20, '00000000-0000-0000-0000-0000000000f1' from public.tenancies t where t.id = p_tenancy returning id into v;
+  insert into public.invoice_lines (org_id, invoice_id, tenancy_id, kind, description, amount, created_by)
+    select i.org_id, v, p_tenancy, 'one_off', 'Rent', 600000, i.created_by from public.invoices i where i.id = v;
+  return v;
+end $$;
+select set_config('t.bill', pg_temp.owe(pg_temp.tn('rahul'))::text, true);
 select set_config('t.m', pg_temp.msg('w')::text, true);
 select set_config('t.draft', public.wa_ask_action(pg_temp.k(), pg_temp.tn('m'), 'cash_draft', '{"amount":600000}') ->> 'id', true);
 select is(pg_temp.tap('w', 'draft'), 'stale', 'a choice between two people can''t be confirmed');
@@ -105,10 +115,11 @@ create function pg_temp.pick(p_tenancy uuid) returns jsonb language sql as $$
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 select set_config('t.rahul2', public.add_tenant(pg_temp.bed('204-B'), 'Rahul Mehta', '+919800000803', null, '2026-09-01', 900000)::text, true);
 select pg_temp.as_admin();
+select pg_temp.owe(pg_temp.tn('rahul2'));
 select set_config('t.q1', pg_temp.pick(pg_temp.tn('rahul')) ->> 'id', true);
 select set_config('t.q2', pg_temp.pick(pg_temp.tn('rahul2')) ->> 'id', true);
 select is(pg_temp.tap('w', 'q1'), 'saved', 'the first question, after picking the other Rahul as well');
-select results_eq($$ select tenancy_id, amount from public.payments where org_id = pg_temp.tn('org') $$,
+select results_eq($$ select tenancy_id, cash_amount from public.rent_requests where org_id = pg_temp.tn('org') $$,
   $$ select pg_temp.tn('rahul'), 600000::bigint $$, 'still saves the first Rahul');
 select is(pg_temp.pick(pg_temp.tn('other')) ->> 'status', 'gone', 'nobody from another PG');
 update public.wa_pending_actions set expires_at = now() where id = pg_temp.tn('draft');
@@ -117,69 +128,23 @@ select is(pg_temp.pick(pg_temp.tn('rahul')) ->> 'status', 'expired', 'the choice
 -- ---------- the same record as on the web ----------
 create function pg_temp.fields(p_row jsonb, p_kind text) returns jsonb language sql as $$
   select p_row - array['id', 'created_at', 'updated_at', 'decided_at', 'fixed_at', 'complaint_id', 'channel'] $$;
-select set_config('t.wa', (select id::text from public.payments where org_id = pg_temp.tn('org')), true);
 select pg_temp.warden();
-select set_config('t.web', public.record_payment(pg_temp.tn('rahul'), 600000, 'cash', null, public.today_ist())::text, true);
+select set_config('t.bill2', pg_temp.owe(pg_temp.tn('rahul'))::text, true);
+select public.warden_record_cash(pg_temp.tn('bill2'), 600000);
 select pg_temp.as_admin();
-select is(pg_temp.fields((select to_jsonb(p) from public.payments p where id = pg_temp.tn('wa')), 'p'),
-          pg_temp.fields((select to_jsonb(p) from public.payments p where id = pg_temp.tn('web')), 'p'), 'recorded cash: every field is the same');
+create function pg_temp.r(n text) returns jsonb language sql as $$
+  select pg_temp.fields(to_jsonb(r), 'r') - array['invoice_id', 'sent_at', 'cash_at'] from public.rent_requests r where invoice_id = pg_temp.tn(n) $$;
+select is(pg_temp.r('bill'), pg_temp.r('bill2'), 'recorded cash: every field is the same');
+select results_eq($$ select channel, actor_id from public.audit_log where action = 'payment.cash_recorded' and org_id = pg_temp.tn('org') order by created_at, id $$,
+  $$ values ('whatsapp', '00000000-0000-0000-0000-0000000000f2'::uuid), ('web', '00000000-0000-0000-0000-0000000000f2') $$, 'the audit log says where');
 
--- ---------- approvals: the list ----------
+-- ---------- payments are decided on the web, where the screenshot is ----------
 select is(pg_temp.list(pg_temp.msg('w')), '{"status":"not_owner"}'::jsonb, 'a warden sees no list');
-select set_config('t.l', pg_temp.list(pg_temp.msg('o'))::text, true);
-select is((current_setting('t.l')::jsonb ->> 'count')::integer, 2, 'the owner sees both');
-select is(current_setting('t.l')::jsonb #- '{rows,1}' #- '{rows,0,id}', jsonb_build_object('status', 'ok', 'count', 2, 'more', false, 'notices', 0, 'rows',
-  jsonb_build_array(jsonb_build_object('what', 'payment', 'state', 'waiting', 'name', 'Rahul Verma', 'room', '204', 'amount', 600000,
-    'method', 'cash', 'upi_ref', null, 'paid_on', public.today_ist(), 'by', 'Suresh Patil'))), 'with what is needed to decide');
-
--- ---------- approve, once ----------
-select set_config('t.m', pg_temp.msg('o', 'p1')::text, true);
-select is(pg_temp.decide(pg_temp.tn('m'), 'payment', 'wa', 'approve') ->> 'status', 'done', 'approve');
-select is(pg_temp.pay('wa'), 'confirmed', 'is a confirmed payment');
-select is(pg_temp.decide(pg_temp.tn('m'), 'payment', 'wa', 'approve') ->> 'status', 'done', 'a retry of the same tap says done');
-select set_config('t.r', pg_temp.decide(pg_temp.msg('o', 'p1'), 'payment', 'wa', 'approve')::text, true);
-select is(current_setting('t.r')::jsonb ->> 'status', 'handled', 'a second tap changes nothing');
-select is((current_setting('t.r')::jsonb #> '{item,handled}') - 'at', '{"by":"Meera Shah","me":true,"channel":"whatsapp"}'::jsonb, 'and says who did it, and where');
-select is(pg_temp.decide(pg_temp.msg('o', 'p1'), 'payment', 'wa', 'back', 'amount') #>> '{item,state}', 'approved', 'an approved one can''t be sent back here');
-select is((select count(*) from public.receipts where payment_id = pg_temp.tn('wa')), 1::bigint, 'one receipt');
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
-select public.decide_payment(pg_temp.tn('web'), true);
-select pg_temp.as_admin();
-select is(pg_temp.fields((select to_jsonb(p) from public.payments p where id = pg_temp.tn('wa')), 'p'),
-          pg_temp.fields((select to_jsonb(p) from public.payments p where id = pg_temp.tn('web')), 'p'), 'approved: every field is the same as on the web');
-select is(pg_temp.see(pg_temp.msg('o', 'p1'), 'payment', 'web') #>> '{item,handled,channel}', 'web', 'the other one was handled on the web');
-select results_eq($$ select action, channel, actor_id from public.audit_log where entity_id = pg_temp.tn('wa') order by action $$,
-  $$ values ('payment.confirmed', 'whatsapp', '00000000-0000-0000-0000-0000000000f1'::uuid), ('payment.recorded', 'whatsapp', '00000000-0000-0000-0000-0000000000f2'::uuid) $$, 'both steps are in the audit log');
-
--- ---------- send back ----------
-select pg_temp.warden();
-select set_config('t.b1', public.record_payment(pg_temp.tn('rahul'), 100000, 'cash', null, public.today_ist())::text, true);
-select set_config('t.b2', public.record_payment(pg_temp.tn('rahul'), 100000, 'upi', '412345678901', public.today_ist())::text, true);
-select pg_temp.as_admin();
-select is(pg_temp.decide(pg_temp.msg('w', 'p1'), 'payment', 'b1', 'approve'), '{"status":"not_owner"}'::jsonb, 'a warden can''t approve with a made-up button');
-select is(pg_temp.see(pg_temp.msg('w', 'p1'), 'payment', 'b1'), '{"status":"not_owner"}'::jsonb, 'or look');
-select throws_ok($$ select pg_temp.decide(pg_temp.msg('o', 'p1'), 'payment', 'b1', 'back', 'because') $$, '22023', 'Unknown decision', 'only the three reasons');
-select throws_ok($$ select pg_temp.decide(pg_temp.msg('o', 'p1'), 'payment', 'b1', 'back') $$, '22023', 'Unknown decision', 'and never without one');
-select is(pg_temp.pay('b1'), 'pending', 'still waiting');
-select is(pg_temp.decide(pg_temp.msg('o', 'p1'), 'payment', 'b1', 'back', 'tenant') ->> 'reason', 'Wrong tenant', 'send back');
-select is(pg_temp.pay('b1'), 'rejected Wrong tenant', 'is a payment not received, with the reason');
-select is(pg_temp.decide(pg_temp.msg('o', 'p2'), 'payment', 'b2', 'approve'), '{"status":"stale"}'::jsonb, 'not under another PG');
-select is(pg_temp.decide(pg_temp.msg('o', 'p1'), 'payment', 'org', 'approve'), '{"status":"stale"}'::jsonb, 'a made-up id');
-
--- ---------- a handover is one item ----------
-select pg_temp.warden();
-select set_config('t.h', public.record_cash_handover(pg_temp.tn('p1'), public.today_ist(), jsonb_build_array(
-  jsonb_build_object('tenancy_id', pg_temp.tn('rahul'), 'amount', 200000), jsonb_build_object('tenancy_id', pg_temp.tn('rahul2'), 'amount', 300000)), '')::text, true);
-select pg_temp.as_admin();
-select is((pg_temp.list(pg_temp.msg('o')) ->> 'count')::integer, 2, 'the UPI entry and the handover, not its two payments');
-select is(pg_temp.see(pg_temp.msg('o', 'p1'), 'handover', 'h') -> 'item' #- '{id}', jsonb_build_object('what', 'handover', 'state', 'waiting', 'by', 'Suresh Patil',
-  'handed_on', public.today_ist(), 'count', 2, 'amount', 500000, 'rows', '[{"name":"Rahul Mehta","amount":300000},{"name":"Rahul Verma","amount":200000}]'::jsonb), 'who, how many and how much');
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
-select public.decide_payment((select id from public.payments where handover_id = pg_temp.tn('h') and amount = 200000), false, 'Short');
-select pg_temp.as_admin();
-select is((pg_temp.decide(pg_temp.msg('o', 'p1'), 'handover', 'h', 'approve') #>> '{item,amount}')::bigint, 300000::bigint, 'approves only what still waits');
-select is((select string_agg(status::text, ',' order by amount) from public.payments where handover_id = pg_temp.tn('h')), 'rejected,confirmed', 'what was sent back stays so');
-select is(pg_temp.decide(pg_temp.msg('o', 'p1'), 'handover', 'h', 'approve') #>> '{item,handled,channel}', 'whatsapp', 'then it is handled');
+select is(pg_temp.list(pg_temp.msg('o')), '{"status":"ok","count":0,"more":false,"rows":[],"payments":2,"notices":0}'::jsonb, 'the owner sees how many wait');
+select is(pg_temp.decide(pg_temp.msg('o', 'p1'), 'payment', 'bill', 'approve'), '{"status":"stale"}'::jsonb, 'an old Approve button');
+select is(pg_temp.decide(pg_temp.msg('o', 'p1'), 'handover', 'bill', 'back', 'amount'), '{"status":"stale"}'::jsonb, 'or Send back does nothing');
+select is(pg_temp.see(pg_temp.msg('o', 'p1'), 'payment', 'bill'), '{"status":"stale"}'::jsonb, 'nor does a look');
+select is((select count(*)::int from public.payments where org_id = pg_temp.tn('org')), 0, 'nothing was decided');
 
 -- ---------- new residents ----------
 create function pg_temp.joiner(n text, p_rent bigint, p_offered bigint) returns void language plpgsql as $$
@@ -210,13 +175,15 @@ select is(pg_temp.decide(pg_temp.msg('o', 'p1'), 'resident', 'j302', 'flag') ->>
 select is(pg_temp.decide(pg_temp.msg('o', 'p1'), 'resident', 'j302', 'approve') ->> 'status', 'done', 'and approved later');
 select is((select monthly_rent from public.tenancy_terms where tenancy_id = pg_temp.tn('t302')), 850000::bigint, 'now the agreed rent');
 update public.tenancies set status = 'cancelled' where id = pg_temp.tn('t303');
-select is((pg_temp.list(pg_temp.msg('o')) ->> 'count')::integer, 1, 'a cancelled booking isn''t waiting');
+select is((pg_temp.list(pg_temp.msg('o')) ->> 'count')::integer, 0, 'a cancelled booking isn''t waiting');
 select is(pg_temp.decide(pg_temp.msg('o', 'p1'), 'resident', 'j303', 'approve') ->> 'status', 'stale', 'or decidable');
-select throws_ok($$ select pg_temp.decide(pg_temp.msg('o', 'p1'), 'resident', 'j303', 'back', 'money') $$, '22023', 'Unknown decision', 'a person isn''t sent back');
+select is(pg_temp.decide(pg_temp.msg('o', 'p1'), 'resident', 'j302', 'back', 'money') ->> 'status', 'stale', 'a person isn''t sent back');
+select is(pg_temp.decide(pg_temp.msg('w', 'p1'), 'resident', 'j302', 'approve'), '{"status":"not_owner"}'::jsonb, 'a warden can''t approve with a made-up button');
 
 -- ---------- pages ----------
-insert into public.payments (org_id, property_id, tenancy_id, amount, method, paid_on, recorded_by, recorded_role)
-  select pg_temp.tn('org'), pg_temp.tn('p1'), pg_temp.tn('rahul'), 100 * n, 'cash', public.today_ist(), '00000000-0000-0000-0000-0000000000f2', 'warden' from generate_series(1, 9) n;
+select pg_temp.owner();
+select pg_temp.joiner(n::text, 900000, 900000) from generate_series(410, 419) n;
+select pg_temp.as_admin();
 select set_config('t.m', pg_temp.msg('o')::text, true);
 select results_eq($$ select jsonb_array_length(l -> 'rows'), l -> 'more', (l ->> 'count')::integer from generate_series(1, 3) p, pg_temp.list(pg_temp.tn('m'), p) l order by p $$,
   $$ values (9, 'true'::jsonb, 10), (1, 'false'::jsonb, 10), (0, 'false'::jsonb, 10) $$, 'nine to a page');
@@ -259,9 +226,9 @@ select is(public.wa_room_of(pg_temp.tn('rahul')), '501', 'and in the new one fro
 -- ---------- closed to everyone else ----------
 select is((select count(*) from (values ('wa_act_as(uuid)'), ('wa_act_done(text)'), ('wa_room_of(uuid)'), ('wa_item(uuid,uuid,text,uuid)')) f(n), (values ('anon'), ('authenticated')) r(role)
            where has_function_privilege(r.role, 'public.' || f.n, 'execute')), 0::bigint, 'the helpers are internal');
-select throws_ok($$ select public.wa_decide('no', pg_temp.tn('m'), 'payment', pg_temp.tn('b2'), 'approve', null) $$, '42501', 'Not allowed', 'deciding needs the key');
+select throws_ok($$ select public.wa_decide('no', pg_temp.tn('m'), 'resident', pg_temp.tn('j301'), 'approve', null) $$, '42501', 'Not allowed', 'deciding needs the key');
 select throws_ok($$ select public.wa_approvals('no', pg_temp.tn('m'), 1) $$, '42501', 'Not allowed', 'so does the list');
-select throws_ok($$ select public.wa_approval('no', pg_temp.tn('m'), 'payment', pg_temp.tn('b2')) $$, '42501', 'Not allowed', 'and one item');
+select throws_ok($$ select public.wa_approval('no', pg_temp.tn('m'), 'resident', pg_temp.tn('j301')) $$, '42501', 'Not allowed', 'and one item');
 select throws_ok($$ select public.wa_open_complaints('no', pg_temp.tn('m'), null) $$, '42501', 'Not allowed', 'and complaints');
 select is(auth.uid(), null, 'no access is left behind');
 

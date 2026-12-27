@@ -57,8 +57,6 @@ export default async function SettingsPage({
           area: pg.area ?? '',
           city: pg.city,
           address: pg.address ?? '',
-          upiId: s.upi_id ?? '',
-          payeeName: s.payee_name ?? '',
           billingMode: s.billing_mode,
           dueDay: s.due_day,
           depositMonths: s.deposit_months,

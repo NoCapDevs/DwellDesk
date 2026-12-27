@@ -8,12 +8,23 @@ const ID = '01900000-0000-7000-8000-000000000001';
 const PG = '01900000-0000-7000-8000-000000000002';
 const names = Object.keys(TEMPLATES) as TemplateName[];
 const who = { pg: 'Skyline PG', name: 'Karan Shah', room: '204' };
+const bill = { ...who, kind: 'rent', month: '2026-12-01', date: '2026-12-05', total: 980_000 };
 /** What the database sends for each (`wa_params`). */
 const samples: Record<TemplateName, object> = {
-  cash_approval: { ...who, amount: 600_000, method: 'cash', by: 'Suresh Patil' },
-  proof_approval: { ...who, amount: 950_000, upi_ref: '412345678901', by: null },
+  payment_to_check: bill,
+  cash_wrong: bill,
+  flag_reply: { ...bill, by: 'Suresh Patil', note: 'He gave me the remaining ₹500 in cash.' },
+  payment_flagged: { ...bill, reason: 'short', note: null },
+  cash_claimed: bill,
+  bill_updated: { ...bill, total: 900_000 },
+  cash_to_confirm: { ...bill, by: 'Suresh Patil', amount: 950_000 },
+  cash_rest_due: { ...bill, by: 'Suresh Patil', amount: 400_000, rest: 550_000 },
+  payment_approved: { ...bill, amount: 950_000 },
+  cash_approved: { ...bill, amount: 400_000, left: 550_000 },
+  proof_again: { ...bill, note: 'Pay the missing ₹500 and send that screenshot.' },
   new_tenant: {
     ...who,
+    phone: '+919876543210',
     rent: 1_050_000,
     standard: 1_050_000,
     deposit: 2_100_000,
@@ -21,10 +32,10 @@ const samples: Record<TemplateName, object> = {
   },
   complaint_late: { ...who, note: 'geyser not working.' },
   complaint_new: { ...who, note: 'geyser not working' },
-  cash_sent_back: { ...who, amount: 600_000, reason: 'Amount is wrong' },
-  rent_due: { ...who, amount: 950_000, month: '2026-12-01', date: '2027-01-05' },
-  payment_approved: { ...who, amount: 950_000 },
-  payment_sent_back: { ...who, amount: 950_000, reason: 'Amount is wrong' },
+  rent_due: {
+    ...{ pg: 'Skyline PG', name: 'Karan Shah', month: '2026-12-01', date: '2026-12-05' },
+    ...{ amount: 980_000, paid: 0, fee: 30_000, total: 980_000 },
+  },
   complaint_fixed: { ...who, note: 'geyser not working' },
 };
 const queued = (template: string, params: object) => ({
@@ -37,33 +48,85 @@ const read = (template: TemplateName, params: object = samples[template]) => {
 
 describe('alertMessage', () => {
   it('reads as a plain sentence for every template', () => {
-    expect(names.map((n) => read(n))).toEqual([
-      'Payment to check at Skyline PG: Suresh recorded ₹6,000 cash from Karan Shah, room 204. Approve only after you receive the money.',
-      'Payment to check at Skyline PG: Karan Shah, room 204 says they paid ₹9,500 by UPI, reference 412345678901. Check your bank or UPI app before approving.',
-      'New resident at Skyline PG: Karan Shah, room 204. Rent ₹10,500, standard rent ₹10,500, deposit ₹21,000, moving in 1 Jan. View the details before approving.',
-      'A complaint from room 204 at Skyline PG has been open for more than 48 hours: geyser not working. Open it to see the details.',
-      'New complaint from room 204 at Skyline PG: geyser not working. Update it when the work is done.',
-      'The owner sent back your entry of ₹6,000 from Karan Shah, room 204 at Skyline PG. Reason: Amount is wrong. Open the entry to correct it.',
-      'Hi Karan, your December rent for Skyline PG is ₹9,500, due by 5 Jan. Open the bill to pay and send proof.',
-      'Hi Karan, your payment of ₹9,500 at Skyline PG is approved. Your receipt is ready.',
-      'Hi Karan, your payment of ₹9,500 at Skyline PG was sent back. Reason: Amount is wrong. Open the bill to send it again.',
-      'Hi Karan, your complaint about geyser not working is marked as fixed. Is it working now?',
-    ]);
+    expect(names.map((n) => [n, read(n)])).toMatchInlineSnapshot(`
+      [
+        [
+          "payment_to_check",
+          "A payment is ready to check at Skyline PG: Karan Shah, room 204, December rent ₹9,800. Open it to see what was sent.",
+        ],
+        [
+          "cash_wrong",
+          "Please check: Karan Shah, room 204 at Skyline PG says the cash amount recorded for December rent is wrong. Open it and flag it to your warden.",
+        ],
+        [
+          "flag_reply",
+          "Reply from Suresh about Karan Shah, room 204 at Skyline PG: He gave me the remaining ₹500 in cash. Open the payment to decide.",
+        ],
+        [
+          "new_tenant",
+          "New resident at Skyline PG: Karan Shah, room 204. Moving in 1 Jan. Rent ₹10,500, standard rent ₹10,500, deposit ₹21,000. Phone 98765 43210. View the details and ID before approving.",
+        ],
+        [
+          "complaint_late",
+          "A complaint from room 204 at Skyline PG has been open for more than 48 hours: geyser not working. Open it to see the details.",
+        ],
+        [
+          "complaint_new",
+          "New complaint from room 204 at Skyline PG: geyser not working. Update it when the work is done.",
+        ],
+        [
+          "payment_flagged",
+          "The owner flagged the payment of Karan Shah, room 204 at Skyline PG for December rent: Amount is less than the bill. Speak to them, then reply on the rent desk.",
+        ],
+        [
+          "cash_claimed",
+          "Please check: Karan Shah, room 204 at Skyline PG says they paid cash for December rent. Did you get this cash? Record it on the rent desk.",
+        ],
+        [
+          "rent_due",
+          "Hi Karan, your December rent at Skyline PG is ready. Rent ₹9,500 + late fee ₹300. Total ₹9,800. Due 5 Dec. Pay at the PG desk, then send your proof here.",
+        ],
+        [
+          "bill_updated",
+          "Hi Karan, your bill for December rent at Skyline PG was updated. New total ₹9,000. Open it to see the details.",
+        ],
+        [
+          "cash_to_confirm",
+          "Hi Karan, Suresh recorded ₹9,500 cash from you for December rent at Skyline PG. Is that right? Open the bill to confirm it.",
+        ],
+        [
+          "cash_rest_due",
+          "Hi Karan, Suresh recorded ₹4,000 cash for December rent at Skyline PG. Please pay the remaining ₹5,500 at the PG desk and send the screenshot.",
+        ],
+        [
+          "payment_approved",
+          "Hi Karan, your payment of ₹9,500 for December rent at Skyline PG is approved. Your receipt is ready.",
+        ],
+        [
+          "cash_approved",
+          "Hi Karan, your ₹4,000 cash for December rent at Skyline PG is approved. ₹5,500 is still due: pay it at the PG desk and send the screenshot.",
+        ],
+        [
+          "proof_again",
+          "Hi Karan, please send your payment for December rent at Skyline PG again. The owner says: Pay the missing ₹500 and send that screenshot. What you sent before is kept.",
+        ],
+        [
+          "complaint_fixed",
+          "Hi Karan, your complaint about geyser not working is marked as fixed. Is it working now?",
+        ],
+      ]
+    `);
   });
-  it('a handover says how many residents, and is sent back on the web', () => {
-    const p = {
-      pg: 'A',
-      by: 'Suresh',
-      amount: 2_700_000,
-      count: 3,
-      handover: true,
-      method: 'cash',
-    };
-    expect(read('cash_approval', p)).toContain('₹27,000 cash from 3 residents.');
-    expect(alertMessage(queued('cash_approval', p))?.buttons).toEqual([
-      `approve:handover:${ID}@${PG}`,
-      `back:handover:${ID}@${PG}`,
-    ]);
+  it('rent: no late fee, and part already paid', () => {
+    const p = { ...samples.rent_due, fee: 0, total: 950_000, amount: 950_000 };
+    expect(read('rent_due', p)).toContain('is ready. Rent ₹9,500. Due 5 Dec.');
+    expect(read('rent_due', { ...p, paid: 400_000, amount: 550_000 })).toContain(
+      'Rent ₹9,500. ₹5,500 is left to pay. Due 5 Dec.',
+    );
+  });
+  it('a flag for another reason says what the owner wrote', () => {
+    const p = { ...samples.payment_flagged, reason: 'other', note: 'Paid from whose account?' };
+    expect(read('payment_flagged', p)).toContain(': Paid from whose account?. Speak');
   });
   it('says so when there is no standard rent or deposit', () => {
     const p = { ...samples.new_tenant, standard: null, deposit: null };
@@ -86,9 +149,7 @@ describe('alertMessage', () => {
   });
   it('is null for missing values, a missing code or an unknown template', () => {
     expect(alertMessage(queued('payment_approved', { ...who }))).toBeNull();
-    expect(
-      alertMessage(queued('proof_approval', { ...samples.proof_approval, upi_ref: null })),
-    ).toBeNull();
+    expect(alertMessage(queued('flag_reply', { ...samples.flag_reply, note: null }))).toBeNull();
     expect(alertMessage({ ...queued('rent_due', samples.rent_due), code: null })).toBeNull();
     expect(alertMessage(queued('hello_world', who))).toBeNull();
     expect(alertMessage(queued('toString', who))).toBeNull();
@@ -96,8 +157,10 @@ describe('alertMessage', () => {
 });
 
 describe('every button works', () => {
+  const WARDEN: TemplateName[] = ['payment_flagged', 'cash_claimed', 'complaint_new'];
   const RESIDENT: TemplateName[] = [
-    ...(['rent_due', 'payment_approved', 'payment_sent_back', 'complaint_fixed'] as const),
+    ...(['rent_due', 'bill_updated', 'cash_to_confirm', 'cash_rest_due'] as const),
+    ...(['payment_approved', 'cash_approved', 'proof_again', 'complaint_fixed'] as const),
   ];
   it.each(names)('%s', (name) => {
     const { buttons } = alertMessage(queued(name, samples[name]))!;
@@ -109,7 +172,7 @@ describe('every button works', () => {
           ...{ template: name, about: ID },
           ...(RESIDENT.includes(name)
             ? { state: 'resident', token: 'T' }
-            : { state: 'staff', role: name === 'cash_sent_back' ? 'warden' : 'owner' }),
+            : { state: 'staff', role: WARDEN.includes(name) ? 'warden' : 'owner' }),
         });
         expect(path, 'somewhere of its own').not.toMatch(/^\/(owner|warden|t\/T)$/);
       } else if (name === 'complaint_fixed') {
@@ -119,7 +182,7 @@ describe('every button works', () => {
         const c = { pg: 'A', pgId: PG, role: 'owner' as const, pgs: 1 };
         const plan = planReply(matchButton(buttons[i]!, 'owner', NOBODY), c);
         const does = {
-          ...{ Approve: { kind: 'decide', decision: 'approve' }, 'Send back': { kind: 'why' } },
+          Approve: { kind: 'decide', decision: 'approve' },
           ...{ Flag: { kind: 'decide', decision: 'flag' }, 'Mark fixed': { kind: 'mark' } },
         }[b.text as string];
         expect(does).toBeDefined();
@@ -131,7 +194,7 @@ describe('every button works', () => {
 });
 
 describe('TEMPLATES', () => {
-  it('are the ten in the plan', () => expect(names).toHaveLength(10));
+  it('are the sixteen in the plan', () => expect(names).toHaveLength(16));
   it.each(names)('%s meets Meta’s rules', (name) => {
     const { body, example, buttons } = TEMPLATES[name];
     const used = [...body.matchAll(/\{\{(\d+)\}\}/g)].map((m) => Number(m[1]));
@@ -144,7 +207,7 @@ describe('TEMPLATES', () => {
     const long = Object.fromEntries(
       Object.entries(samples[name]).map(([k, v]) => [
         k,
-        ['pg', 'name', 'room', 'by', 'note', 'reason', 'upi_ref'].includes(k) ? 'x'.repeat(500) : v,
+        ['pg', 'name', 'room', 'by', 'note'].includes(k) ? 'x'.repeat(500) : v,
       ]),
     );
     expect(read(name, long)!.length).toBeLessThanOrEqual(1024);

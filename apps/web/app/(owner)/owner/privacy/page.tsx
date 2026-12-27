@@ -4,7 +4,7 @@ import { formatDate, localDate } from '@dwelldesk/core';
 import { Card } from '@dwelldesk/ui';
 import { deleteDueIds } from './actions';
 import { DeleteIdsForm } from '@/components/Privacy';
-import { loadDueIds, type DueId } from '@/lib/export';
+import { loadDueIds, loadDueScreenshots, type DueId } from '@/lib/export';
 import { requireOwner } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
@@ -19,7 +19,7 @@ function why(d: DueId): string {
 const DOWNLOADS = [
   ['tenants', 'Residents', 'Names, mobiles, rooms, dates, rent'],
   ['bills', 'Bills', 'Every bill, what was paid and what is owed'],
-  ['payments', 'Payments', 'Every payment, cash and UPI'],
+  ['payments', 'Payments', 'Every payment, with the times it was sent and approved'],
 ] as const;
 
 export default async function PrivacyPage() {
@@ -32,8 +32,9 @@ export default async function PrivacyPage() {
     );
   }
   const supabase = await createClient();
-  const [due, { data: settings }] = await Promise.all([
+  const [due, shots, { data: settings }] = await Promise.all([
     loadDueIds(supabase, ctx.current.id),
+    loadDueScreenshots(supabase, ctx.current.id),
     supabase
       .from('property_settings')
       .select('id_retention_days')
@@ -49,18 +50,19 @@ export default async function PrivacyPage() {
           ← PG
         </Link>
         <h1 className="text-2xl font-bold text-ink">Privacy</h1>
-        <p className="text-base text-ink-muted">ID photos and your data.</p>
+        <p className="text-base text-ink-muted">ID photos, payment screenshots and your data.</p>
       </div>
 
       <section aria-labelledby="ids-h" className="space-y-2">
         <h2 id="ids-h" className="text-lg font-bold text-ink">
-          Old ID photos
+          Old ID photos and screenshots
         </h2>
         <p className="text-base">
-          ID photos are deleted {days} days after a resident leaves, and straight away when a
-          booking is cancelled or a photo is replaced. You can change the days in PG settings.
+          ID photos and payment screenshots are deleted {days} days after a resident leaves, and ID
+          photos straight away when a booking is cancelled or a photo is replaced. The payments and
+          their times stay. You can change the days in PG settings.
         </p>
-        {due.count === 0 ? (
+        {due.count + shots === 0 ? (
           <Card>
             <p className="text-base">Nothing to delete right now.</p>
           </Card>
@@ -77,7 +79,12 @@ export default async function PrivacyPage() {
             {due.count > due.first.length && (
               <p className="text-base">and {due.count - due.first.length} more</p>
             )}
-            <DeleteIdsForm count={due.count} action={deleteDueIds} />
+            {shots > 0 && (
+              <p className="text-base">
+                {shots} payment {shots === 1 ? 'screenshot' : 'screenshots'} of residents who left
+              </p>
+            )}
+            <DeleteIdsForm ids={due.count} screenshots={shots} action={deleteDueIds} />
           </Card>
         )}
       </section>

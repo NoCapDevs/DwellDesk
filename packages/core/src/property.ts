@@ -1,4 +1,4 @@
-/** Property setup helpers: room-number ranges, bed labels, UPI IDs. Pure. */
+/** Property setup helpers: room-number ranges, bed labels. Pure. */
 
 export class RoomListError extends Error {
   override readonly name = 'RoomListError';
@@ -61,11 +61,4 @@ export function bedLabels(count: number): string[] {
     throw new RoomListError(`Beds per room must be 1 to ${MAX_BEDS_PER_ROOM}`);
   }
   return Array.from({ length: count }, (_, i) => String.fromCharCode(65 + i));
-}
-
-/** Same rule as the database check on property_settings.upi_id. */
-const UPI_ID = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z][a-zA-Z0-9]{1,63}$/;
-
-export function isValidUpiId(value: string): boolean {
-  return UPI_ID.test(value.trim());
 }

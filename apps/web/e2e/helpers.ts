@@ -83,6 +83,42 @@ export const localSql = (sql: string): string =>
     .toString()
     .trim();
 
+/** The seed owner's PG. */
+export const KORAMANGALA = '44444444-4444-7444-8444-444444444441';
+/** For `localSql`: the rest of the transaction runs as the seed's owner. */
+export const asOwner = `select set_config('request.jwt.claims',
+    '{"sub":"11111111-1111-7111-8111-111111111111","role":"authenticated"}', true);`;
+/** Calls a function as the seed's owner, and returns what it gives. */
+export const ownerCall = (call: string): string =>
+  localSql(`begin; ${asOwner} select 'is ' || (${call})::text; commit;`).match(/^is (.*)$/m)![1]!;
+
+/** A resident of their own for a test, in an empty bed, with no bills. Take them away with `removeStay`. */
+export function addStay(name: string, phoneNumber: string): string {
+  removeStay(phoneNumber);
+  return ownerCall(`public.add_tenant((select bed_id from public.bed_status
+    where property_id = '${KORAMANGALA}' and status = 'vacant' order by bed_id desc limit 1),
+    '${name}', '${phoneNumber}', null, (date_trunc('month', public.today_ist()) - interval '3 months')::date, 950000)`);
+}
+/** Their stay and all that hangs on it. */
+export function removeStay(phoneNumber: string) {
+  localSql(`
+    set session_replication_role = replica;
+    create temp table gone as select t.id, t.tenant_id from public.tenancies t
+      join public.tenants n on n.id = t.tenant_id where n.phone = '${phoneNumber}';
+    delete from public.receipts where payment_id in
+      (select id from public.payments where tenancy_id in (select id from gone));
+    delete from public.wa_view_codes where message_id in
+      (select id from public.wa_messages where tenancy_id in (select id from gone));
+    do $$ declare r record; begin
+      for r in select c.table_name from information_schema.columns c
+        join information_schema.tables t using (table_schema, table_name)
+        where table_schema = 'public' and table_type = 'BASE TABLE' and column_name = 'tenancy_id' loop
+        execute format('delete from public.%I where tenancy_id in (select id from gone)', r.table_name);
+      end loop; end $$;
+    delete from public.tenancies where id in (select id from gone);
+    delete from public.tenants where phone = '${phoneNumber}';`);
+}
+
 export async function noHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,

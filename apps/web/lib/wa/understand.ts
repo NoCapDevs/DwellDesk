@@ -16,7 +16,6 @@ import {
   tapReply,
   waitingReply,
   whoReply,
-  whyReply,
   withMenu,
   type Answer,
   type Asked,
@@ -168,6 +167,7 @@ const asked: z.ZodType<Asked> = z.union([
   z.object({ status: z.literal('draft'), id: z.uuid() }),
   z.object({ status: z.literal('too_much'), max: money }),
   z.object({ status: z.enum(['gone', 'expired', 'already_fixed']) }),
+  z.object({ status: z.literal('refused'), reason: z.string() }),
 ]);
 const ran: z.ZodType<Ran> = z.union([
   z.object({ status: z.enum(['saved', 'already_saved']), ...complaint, at: z.string() }),
@@ -190,7 +190,7 @@ const openComplaints: z.ZodType<OpenComplaints> = z.object({
 
 const itemBase = {
   id: z.uuid(),
-  state: z.enum(['waiting', 'approved', 'sent_back', 'flagged']),
+  state: z.enum(['waiting', 'approved', 'flagged']),
   handled: z
     .object({
       ...{ by: z.string(), me: z.boolean(), at: z.string() },
@@ -198,32 +198,17 @@ const itemBase = {
     })
     .optional(),
 };
-const item: z.ZodType<Item> = z.discriminatedUnion('what', [
-  z.object({
-    ...itemBase,
-    what: z.literal('payment'),
-    ...{ name: z.string(), room: z.string().nullable(), amount: money },
-    method: z.enum(['cash', 'upi', 'deposit']),
-    ...{ upi_ref: z.string().nullable(), paid_on: date, by: z.string().nullable() },
-  }),
-  z.object({
-    ...itemBase,
-    what: z.literal('handover'),
-    ...{ by: z.string(), handed_on: date, count, amount: money },
-    rows: z.array(z.object({ name: z.string(), amount: money })),
-  }),
-  z.object({
-    ...itemBase,
-    what: z.literal('resident'),
-    ...{ name: z.string(), room: z.string().nullable(), tenancy_id: z.uuid(), rent: money },
-    ...{ standard: money.nullable(), deposit: money.nullable(), joining_on: date },
-    by: z.string().nullable(),
-  }),
-]);
+const item: z.ZodType<Item> = z.object({
+  ...itemBase,
+  what: z.literal('resident'),
+  ...{ name: z.string(), room: z.string().nullable(), tenancy_id: z.uuid(), rent: money },
+  ...{ standard: money.nullable(), deposit: money.nullable(), joining_on: date },
+  by: z.string().nullable(),
+});
 const waiting: z.ZodType<Waiting> = z.discriminatedUnion('status', [
   z.object({ status: z.literal('not_owner') }),
   z.object({
-    ...{ status: z.literal('ok'), count, more: z.boolean(), notices: count },
+    ...{ status: z.literal('ok'), count, more: z.boolean(), payments: count, notices: count },
     rows: z.array(item),
   }),
 ]);
@@ -237,8 +222,7 @@ const decided: z.ZodType<Decided> = z.discriminatedUnion('status', [
   z.object({ status: z.literal('handled'), item }),
   z.object({
     status: z.literal('done'),
-    decision: z.enum(['approve', 'back', 'flag']),
-    reason: z.string().nullable(),
+    decision: z.enum(['approve', 'flag']),
     item,
   }),
   z.object({ status: z.literal('refused'), reason: z.string() }),
@@ -432,20 +416,19 @@ export async function answerFor(
       matched,
     };
   }
-  if (plan.kind === 'see' || plan.kind === 'why') {
+  if (plan.kind === 'see') {
     const about = { p_message_id: m.id, p_what: plan.what, p_id: plan.id };
     const data = await rpc(deps, 'wa_approval', about);
-    const say = plan.kind === 'see' ? itemReply : whyReply;
-    return { reply: data === null ? paused : say(seen.parse(data), c, deps.site), matched };
+    return { reply: data === null ? paused : itemReply(seen.parse(data), c, deps.site), matched };
   }
   if (plan.kind === 'decide') {
     const data = await rpc(deps, 'wa_decide', {
       ...{ p_message_id: m.id, p_what: plan.what, p_id: plan.id },
-      ...{ p_decision: plan.decision, p_reason: plan.reason },
+      ...{ p_decision: plan.decision, p_reason: null },
     });
     return {
       reply: data === null ? paused : decidedReply(decided.parse(data), c),
-      matched: { approve: 'approve', back: 'send_back', flag: 'flag' }[plan.decision],
+      matched: plan.decision,
     };
   }
   if (plan.kind === 'run') {
@@ -464,7 +447,7 @@ export async function answerFor(
 }
 /** What needs the PG's "actions" switch: starting one, and every step of one already started. */
 const ACTION_ITEMS = new Set(['record_cash', 'complaint_fixed']);
-const ACTION_PLANS = new Set<Plan['kind']>(['decide', 'why', 'run']);
+const ACTION_PLANS = new Set<Plan['kind']>(['decide', 'run']);
 const MATCHED: Partial<Record<Understood['kind'], string>> = {
   none: '',
   changed: 'change_pg',
@@ -474,5 +457,4 @@ const MATCHED: Partial<Record<Understood['kind'], string>> = {
   fixed: 'complaint_fixed',
   mark: 'complaint_fixed',
   see: 'approvals',
-  why: 'approvals',
 };

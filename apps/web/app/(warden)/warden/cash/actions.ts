@@ -3,51 +3,78 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { parseRupeesInput } from '@dwelldesk/core';
-import { formObject, fromDb, fromZod, ok, type ActionResult } from '@/lib/action';
+import { fail, fromDb, ok, type ActionResult } from '@/lib/action';
 import { requireWarden } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 import { sendAlertsSoon } from '@/lib/wa/soon';
 
-/** Warden records money received; it waits for the owner's OK (domain rule 7). */
-type State = ActionResult<string | undefined> | null;
+/**
+ * The warden records cash and answers flags; only the owner approves (domain rule 7).
+ * Spec: docs/specs/2026-12-27-rent-proof/spec.md
+ */
+const cash = z.string().transform((v, ctx) => {
+  const p = v.trim() === '0' ? 0 : parseRupeesInput(v);
+  if (p === null || p % 100 !== 0) {
+    ctx.addIssue({ code: 'custom', message: 'Enter the cash in whole rupees' });
+    return z.NEVER;
+  }
+  return p;
+});
+const first = (e: z.ZodError, or: string) => fail('invalid_input', e.issues[0]?.message ?? or);
 
-const schema = z
-  .object({
-    tenancyId: z.uuid('Pick a resident'),
-    amount: z.string().transform((v, ctx) => {
-      const p = parseRupeesInput(v);
-      if (p === null) {
-        ctx.addIssue({ code: 'custom', message: 'Enter the amount received' });
-        return z.NEVER;
-      }
-      return p;
-    }),
-    method: z.enum(['cash', 'upi'], 'Choose cash or UPI'),
-    upiRef: z.string().optional().default(''),
-    paidOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a date'),
-    note: z.string().max(200).optional().default(''),
-  })
-  .refine((v) => v.method === 'cash' || /^[A-Za-z0-9]{6,35}$/.test(v.upiRef.replace(/\s/g, '')), {
-    path: ['upiRef'],
-    message: 'Enter the UPI reference number (usually 12 digits)',
-  });
-
-export async function recordCash(_prev: State, form: FormData): Promise<State> {
-  await requireWarden();
-  const parsed = schema.safeParse(formObject(form));
-  if (!parsed.success) return fromZod(parsed.error);
-  const v = parsed.data;
-  const supabase = await createClient();
-  const { error } = await supabase.rpc('record_payment', {
-    p_tenancy_id: v.tenancyId,
-    p_amount: v.amount,
-    p_method: v.method,
-    p_upi_ref: v.method === 'upi' ? v.upiRef : '',
-    p_paid_on: v.paidOn,
-    p_note: v.note,
-  });
-  if (error) return fromDb(error);
+function sent(): ActionResult<string | undefined> {
   sendAlertsSoon();
   revalidatePath('/warden/cash');
-  return ok('Sent to the owner for OK');
+  revalidatePath('/warden/rent');
+  revalidatePath('/warden');
+  return ok(undefined);
+}
+
+/** All the cash they got for this bill; 0 removes the entry. `was`: what the page showed. */
+export async function recordCash(
+  invoiceId: string,
+  amount: string,
+  was: number,
+): Promise<ActionResult<string | undefined>> {
+  await requireWarden();
+  const v = z
+    .object({ invoiceId: z.uuid('Pick a resident'), amount: cash, was: z.number().int() })
+    .safeParse({ invoiceId, amount, was });
+  if (!v.success) return first(v.error, 'Enter the cash you got');
+  const { error } = await (
+    await createClient()
+  ).rpc('warden_record_cash', {
+    p_invoice_id: v.data.invoiceId,
+    p_amount: v.data.amount,
+    p_was: v.data.was,
+  });
+  return error ? fromDb(error) : sent();
+}
+
+/** What the resident said about a flag. `total`: all the cash for the bill, when they took more. */
+export async function replyToFlag(
+  requestId: string,
+  note: string,
+  closed: boolean,
+  total: string | null,
+): Promise<ActionResult<string | undefined>> {
+  await requireWarden();
+  const v = z
+    .object({
+      requestId: z.uuid(),
+      note: z.string().trim().min(1, 'Write what happened').max(500),
+      closed: z.boolean('Choose Closed or Not yet'),
+      total: cash.nullable(),
+    })
+    .safeParse({ requestId, note, closed, total });
+  if (!v.success) return first(v.error, 'Write what happened');
+  const { error } = await (
+    await createClient()
+  ).rpc('warden_reply', {
+    p_request_id: v.data.requestId,
+    p_note: v.data.note,
+    p_closed: v.data.closed,
+    ...(v.data.total === null ? {} : { p_cash: v.data.total }),
+  });
+  return error ? fromDb(error) : sent();
 }

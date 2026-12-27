@@ -27,6 +27,13 @@ function place(assignments: Assignment[]): [string, string] {
 }
 
 const rupees = (p: number | null | undefined) => paiseToRupeesText((p ?? 0) as Paise);
+const AT = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Kolkata',
+  dateStyle: 'short',
+  timeStyle: 'short',
+});
+/** "2026-12-25 16:30", Indian time. */
+const time = (at: string | null) => (at ? AT.format(new Date(at)) : '');
 const nationalPhone = (p: string) => p.replace(/^\+91/, '');
 
 /**
@@ -147,7 +154,7 @@ async function paymentsCsv(supabase: Supabase, propertyId: string): Promise<stri
   const payments = await everyRow(() =>
     supabase
       .from('payments')
-      .select('id, tenancy_id, paid_on, amount, method, upi_ref, status, recorded_role')
+      .select('id, tenancy_id, paid_on, amount, method, status, recorded_role, sent_at, decided_at')
       .eq('property_id', propertyId),
   );
   const who = await whoAndWhere(supabase, propertyId);
@@ -157,9 +164,10 @@ async function paymentsCsv(supabase: Supabase, propertyId: string): Promise<stri
     p.paid_on,
     rupees(p.amount),
     methodLabel(p.method),
-    p.upi_ref,
     PAYMENT_STATUS[p.status] ?? p.status,
     p.recorded_role === 'warden' ? 'Warden' : p.recorded_role === 'tenant' ? 'Resident' : 'Owner',
+    time(p.sent_at),
+    p.status === 'confirmed' ? time(p.decided_at) : '',
   ]);
   return toCsv(
     [
@@ -169,9 +177,10 @@ async function paymentsCsv(supabase: Supabase, propertyId: string): Promise<stri
       'Paid on',
       'Amount',
       'Method',
-      'UPI reference',
       'Status',
       'Entered by',
+      'Sent',
+      'Approved',
     ],
     rows,
   );
@@ -215,4 +224,14 @@ export async function loadDueIds(
     })),
     count: count ?? data.length,
   };
+}
+
+/** How many payment screenshots are due with the ID photos. */
+export async function loadDueScreenshots(supabase: Supabase, propertyId: string): Promise<number> {
+  const { count, error } = await supabase
+    .from('rent_proofs_due')
+    .select('proof_id', { count: 'exact', head: true })
+    .eq('property_id', propertyId);
+  if (error) throw error;
+  return count ?? 0;
 }

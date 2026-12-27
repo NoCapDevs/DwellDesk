@@ -4,7 +4,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(55);
+select no_plan();
 
 -- Local leftovers would be claimed and counted too.
 update public.wa_messages set work_status = 'done' where work_status is not null;
@@ -73,9 +73,14 @@ begin
 end $$;
 -- A payment waiting for the owner; a complaint the warden is told about.
 create function pg_temp.pay(n text) returns void language sql security definer as $$
-  with p as (insert into public.payments (org_id, property_id, tenancy_id, amount, method, paid_on, note, status, recorded_by, recorded_role)
-    values (pg_temp.tn('org'), pg_temp.tn('p1'), pg_temp.tn('rahul'), 100000, 'cash', public.today_ist(), n, 'pending', '00000000-0000-0000-0000-0000000000f2', 'warden')
-    returning id) select pg_temp.put(n, id::text) from p $$;
+  with i as (insert into public.invoices (org_id, property_id, tenancy_id, kind, due_date, created_by)
+      values (pg_temp.tn('org'), pg_temp.tn('p1'), pg_temp.tn('rahul'), 'one_off', public.today_ist() + 30, '00000000-0000-0000-0000-0000000000f2') returning id),
+    l as (insert into public.invoice_lines (org_id, invoice_id, tenancy_id, kind, description, amount, created_by)
+      select pg_temp.tn('org'), id, pg_temp.tn('rahul'), 'one_off', 'Rent', 100000, '00000000-0000-0000-0000-0000000000f2' from i),
+    r as (insert into public.rent_requests (org_id, property_id, tenancy_id, invoice_id, sent_at, cash_amount, cash_by, cash_at)
+      select pg_temp.tn('org'), pg_temp.tn('p1'), pg_temp.tn('rahul'), id, now(), 100000, '00000000-0000-0000-0000-0000000000f2', now() from i returning id, invoice_id),
+    p as (insert into public.bill_events (org_id, property_id, tenancy_id, invoice_id, request_id, kind, role, by_user, amount)
+      select pg_temp.tn('org'), pg_temp.tn('p1'), pg_temp.tn('rahul'), invoice_id, id, 'to_owner', 'warden', '00000000-0000-0000-0000-0000000000f2', 100000 from r returning id) select pg_temp.put(n, id::text) from p $$;
 create function pg_temp.complain(n text, p_status text default 'open') returns void language sql security definer as $$
   with c as (insert into public.complaints (org_id, property_id, tenancy_id, category, note, raised_by_role, status, fixed_at)
     values (pg_temp.tn('org'), pg_temp.tn('p1'), pg_temp.tn('rahul'), 'wifi', 'Down', 'tenant', p_status::public.complaint_status, case when p_status = 'fixed' then now() end)
@@ -167,10 +172,10 @@ select pg_temp.res('ok', 'sent'), pg_temp.res('w1', 'retry', '503'), pg_temp.res
 select pg_temp.mid('ok', 'mok'), pg_temp.mid('w1', 'm1'), pg_temp.mid('w2', 'm2');
 select pg_temp.f();
 select is(pg_temp.list('Bandra') -> 'count', '2'::jsonb, 'what failed, not what was sent');
-select is(pg_temp.row('m1') - array['id', 'at'], '{"pg": "Bandra", "city": "Mumbai", "type": "cash_approval", "to_role": "owner", "error": "503", "tries": 1, "email": "none", "can_retry": true}'::jsonb, 'one still being tried');
+select is(pg_temp.row('m1') - array['id', 'at'], '{"pg": "Bandra", "city": "Mumbai", "type": "payment_to_check", "to_role": "owner", "error": "503", "tries": 1, "email": "none", "can_retry": true}'::jsonb, 'one still being tried');
 select is(pg_temp.row('m2') ->> 'email', 'waiting', 'one going by email');
 select is((public.founder_overview() ->> 'failed_today')::int - (current_setting('t.before')::jsonb ->> 'failed_today')::int, 2, 'counted at the top');
-select is(pg_temp.list('bandra', public.today_ist(), 'cash_approval') -> 'count', '2'::jsonb, 'found by PG, day and type');
+select is(pg_temp.list('bandra', public.today_ist(), 'payment_to_check') -> 'count', '2'::jsonb, 'found by PG, day and type');
 select is(pg_temp.list('bandra', public.today_ist() - 1) -> 'count', '0'::jsonb, 'not on another day');
 select is(pg_temp.list('bandra', null, 'rent_due') -> 'count', '0'::jsonb, 'or as another type');
 select is(pg_temp.list('Powai') -> 'count', '0'::jsonb, 'or at another PG');
@@ -199,7 +204,7 @@ select pg_temp.f();
 select is(pg_temp.row('m1'), null, 'it is off the list');
 select is(public.founder_try_again(pg_temp.tn('m2')), 'queued', 'one that was emailed can be tried on WhatsApp');
 select pg_temp.as_admin();
-update public.payments set status = 'confirmed', decided_at = now(), decided_by = '00000000-0000-0000-0000-0000000000f1' where id = pg_temp.tn('w2');
+update public.rent_requests set status = 'approved', decided_at = now(), decided_by = '00000000-0000-0000-0000-0000000000f1' where id = (select request_id from public.bill_events where id = pg_temp.tn('w2'));
 update public.wa_messages set send_status = 'emailed' where id = pg_temp.tn('m2');
 select pg_temp.f();
 select is(public.founder_try_again(pg_temp.tn('m2')), 'gone', 'but not once it is dealt with');

@@ -5,7 +5,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(19);
+select no_plan();
 
 insert into auth.users (id, phone, aud, role) values
   ('00000000-0000-0000-0000-00000000000a', '919800000001', 'authenticated', 'authenticated'),
@@ -42,10 +42,8 @@ select lives_ok(
             set upi_id = 'sunrisepg@okhdfc', payee_name = 'Sunrise PG', billing_mode = 'calendar',
                 due_day = 5, late_fee_kind = 'flat', late_fee_amount = 20000, late_fee_grace_days = 3
             where property_id = %L $$, current_setting('t.p1')),
-  'owner saves UPI and late-fee settings');
-select throws_ok(
-  format($$ update public.property_settings set upi_id = 'not a upi' where property_id = %L $$, current_setting('t.p1')),
-  '23514', null, 'rejects an invalid UPI ID');
+  'owner saves late-fee settings');
+select is((select upi_id from public.property_settings where property_id = current_setting('t.p1')::uuid), null, 'a UPI ID is not kept');
 select throws_ok(
   format($$ update public.property_settings set late_fee_amount = 15050 where property_id = %L $$, current_setting('t.p1')),
   '23514', null, 'late fee must be whole rupees');
@@ -77,7 +75,7 @@ set local role postgres;
 
 -- ---------- warden (assigned to Koramangala only) ----------
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
-select is((select count(*)::int from public.property_settings), 0, 'warden cannot read UPI / late-fee settings');
+select is((select count(*)::int from public.property_settings), 0, 'warden cannot read late-fee settings');
 select is((select count(*)::int from public.beds), 9, 'warden sees beds of the assigned building');
 select is((select count(*)::int from public.floors where property_id = current_setting('t.p2')::uuid), 0,
   'warden sees no floors of an unassigned building');

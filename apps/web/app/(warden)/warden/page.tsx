@@ -4,6 +4,7 @@ import { addDays } from '@dwelldesk/core';
 import { Card, StatusPill } from '@dwelldesk/ui';
 import { allBeds, countBoard } from '@/lib/bed-board-model';
 import { businessToday, loadBoard } from '@/lib/bed-board';
+import { loadWardenDesk } from '@/lib/rent-desk';
 import { loadRentOwed } from '@/lib/rent-owed';
 import { requireWarden } from '@/lib/session';
 import { loadResidentsWeek } from '@/lib/residents-week';
@@ -36,19 +37,14 @@ export default async function WardenHome() {
   }
   const supabase = await createClient();
   const today = businessToday();
-  const [board, { data: complaints }, { count: waitingCash }, owed] = await Promise.all([
+  const [board, { data: complaints }, desk, owed] = await Promise.all([
     loadBoard(supabase, ctx.current.id),
     supabase
       .from('complaints')
       .select('status, created_at')
       .eq('property_id', ctx.current.id)
       .neq('status', 'fixed'),
-    supabase
-      .from('payments')
-      .select('id', { count: 'exact', head: true })
-      .eq('property_id', ctx.current.id)
-      .eq('recorded_by', ctx.userId)
-      .eq('status', 'pending'),
+    loadWardenDesk(supabase, ctx.current.id),
     loadRentOwed(supabase, ctx.current.id),
   ]);
   const counts = countBoard(board);
@@ -63,7 +59,28 @@ export default async function WardenHome() {
   const open = complaints ?? [];
   const old = open.filter((c) => Date.parse(c.created_at) < Date.now() - 48 * 3_600_000).length;
 
+  const flags = desk.bills.filter((b) => b.flag && b.flag.reply === null).length;
+  const claims = desk.bills.filter((b) => b.claimed && b.cash === 0 && !b.flag).length;
+
   const todos: Todo[] = [];
+  if (flags > 0) {
+    todos.push({
+      title: `${flags} flagged ${flags === 1 ? 'payment' : 'payments'}`,
+      hint: 'Speak to the resident and reply to the owner',
+      href: '/warden/cash#flags',
+      tone: 'bad',
+      pill: 'Flagged',
+    });
+  }
+  if (claims > 0) {
+    todos.push({
+      title: claims === 1 ? 'Did you get this cash?' : `Did you get cash from ${claims} residents?`,
+      hint: 'They say they paid you',
+      href: '/warden/cash#claims',
+      tone: 'attention',
+      pill: 'Check',
+    });
+  }
   if (open.length > 0) {
     todos.push({
       title: `${open.length} open ${open.length === 1 ? 'complaint' : 'complaints'}`,
@@ -101,13 +118,13 @@ export default async function WardenHome() {
       pill: 'Leaving',
     });
   }
-  if ((waitingCash ?? 0) > 0) {
+  if (desk.holding.length > 0) {
     todos.push({
-      title: `${waitingCash} cash ${waitingCash === 1 ? 'entry' : 'entries'} waiting`,
-      hint: 'For the owner’s OK',
-      href: '/warden/cash',
-      tone: 'attention',
-      pill: 'Waiting',
+      title: `Cash from ${desk.holding.length} ${desk.holding.length === 1 ? 'resident' : 'residents'} to hand over`,
+      hint: 'The owner approves it once they have it',
+      href: '/warden/cash#holding',
+      tone: 'info',
+      pill: 'Cash',
     });
   }
 

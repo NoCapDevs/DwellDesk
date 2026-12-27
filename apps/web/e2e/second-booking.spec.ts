@@ -58,10 +58,10 @@ test('two people booked the same bed: both have a room and a joining day', async
 
     const owner = await newPhone(browser, 'owner');
     await owner.goto('/owner/rent');
-    const owes = owner.getByRole('region', { name: 'Who owes' }).getByRole('listitem');
+    const owes = owner.getByRole('region', { name: 'Residents' }).getByRole('listitem');
     await expect(owes.filter({ hasText: 'First Booker' })).toContainText(first);
     await expect(owes.filter({ hasText: 'Second Booker' })).toContainText(second);
-    const waiting = owner.getByRole('region', { name: 'Waiting for your OK' });
+    const waiting = owner.getByRole('region', { name: 'Earlier entries' });
     await expect(waiting.getByText(second)).toBeVisible();
     await noHorizontalScroll(owner);
 

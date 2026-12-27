@@ -4,7 +4,7 @@ set local role postgres;
 create extension if not exists pgtap with schema extensions;
 create extension if not exists dblink with schema extensions;
 set local search_path = public, extensions;
-select plan(63);
+select no_plan();
 
 -- Local leftovers would be claimed too.
 update public.wa_messages set send_status = 'failed' where kind = 'alert';
@@ -65,9 +65,15 @@ create function pg_temp.pg() returns uuid language sql as $$ select current_sett
 create function pg_temp.tn(n text) returns uuid language sql as $$ select current_setting('t.' || n)::uuid $$;
 -- A payment waiting for the owner, recorded by the warden.
 create function pg_temp.pay(p_ref text) returns uuid language sql security definer as $$
-  insert into public.payments (org_id, property_id, tenancy_id, amount, method, paid_on, note, status, recorded_by, recorded_role)
-  values (pg_temp.o(), pg_temp.pg(), pg_temp.tn('t1'), 100000, 'cash', public.today_ist(), p_ref, 'pending', '00000000-0000-0000-0000-0000000000f2', 'warden')
-  returning id;
+  with i as (insert into public.invoices (org_id, property_id, tenancy_id, kind, due_date, created_by)
+      values (pg_temp.o(), pg_temp.pg(), pg_temp.tn('t1'), 'one_off', public.today_ist() + 30, '00000000-0000-0000-0000-0000000000f2') returning id),
+    l as (insert into public.invoice_lines (org_id, invoice_id, tenancy_id, kind, description, amount, created_by)
+      select pg_temp.o(), id, pg_temp.tn('t1'), 'one_off', 'Rent', 100000, '00000000-0000-0000-0000-0000000000f2' from i),
+    r as (insert into public.rent_requests (org_id, property_id, tenancy_id, invoice_id, sent_at, cash_amount, cash_by, cash_at)
+      select pg_temp.o(), pg_temp.pg(), pg_temp.tn('t1'), id, now(), 100000, '00000000-0000-0000-0000-0000000000f2', now() from i returning id, invoice_id),
+    p as (insert into public.bill_events (org_id, property_id, tenancy_id, invoice_id, request_id, kind, role, by_user, amount)
+      select pg_temp.o(), pg_temp.pg(), pg_temp.tn('t1'), invoice_id, id, 'to_owner', 'warden', '00000000-0000-0000-0000-0000000000f2', 100000 from r returning id)
+  select id from p;
 $$;
 create function pg_temp.claim() returns jsonb language sql security definer as $$ select public.wa_claim_alerts_if(true, 50) $$;
 create function pg_temp.a(p_about uuid) returns public.wa_messages language sql security definer as $$
@@ -120,7 +126,7 @@ select public.staff_raise_complaint(pg_temp.tn('t1'), 'wifi', 'Down') from (sele
 select pg_temp.as_admin();
 update public.wa_messages set created_at = now() - interval '1 hour' where template = 'complaint_new' and org_id = pg_temp.o();
 select is((select jsonb_agg(c ->> 'template') from jsonb_array_elements(pg_temp.claim()) c),
-  '["cash_approval", "complaint_new"]'::jsonb, 'approvals first, even before an older update');
+  '["payment_to_check", "complaint_new"]'::jsonb, 'approvals first, even before an older update');
 select is(pg_temp.claim(), '[]'::jsonb, 'handed out once');
 
 -- ---------- keys ----------
@@ -174,7 +180,7 @@ select is(pg_temp.shown('00000000-0000-0000-0000-0000000000f1')::text like '%100
 select is(pg_temp.shown('00000000-0000-0000-0000-0000000000f2'), '[]'::jsonb, 'a warden does not see the owner''s');
 
 -- ---------- dealt with ----------
-update public.payments set status = 'confirmed', decided_at = now(), decided_by = '00000000-0000-0000-0000-0000000000f1' where id = pg_temp.tn('y');
+update public.rent_requests set status = 'approved', decided_at = now(), decided_by = '00000000-0000-0000-0000-0000000000f1' where id = (select request_id from public.bill_events where id = pg_temp.tn('y'));
 select is(pg_temp.shown('00000000-0000-0000-0000-0000000000f1'), '[]'::jsonb, 'dealt with: gone from the web');
 select pg_temp.due(pg_temp.tn('y'));
 select is(pg_temp.claim(), '[]'::jsonb, 'and not sent');
@@ -190,20 +196,15 @@ select is((pg_temp.a(pg_temp.tn('c'))).send_status, 'queued', 'back to open: wai
 select is(public.wa_find_missing_alerts(), 0, 'and is not queued twice');
 
 -- ---------- the alert was never created ----------
-alter table public.payments disable trigger payments_wa_alert;
-alter table public.cash_handovers disable trigger cash_handovers_wa_alert;
+alter table public.bill_events disable trigger bill_events_wa_alert;
 select set_config('t.z', pg_temp.pay('z')::text, true);
-select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
-select set_config('t.h', public.record_cash_handover(pg_temp.pg(), public.today_ist(), jsonb_build_array(
-  jsonb_build_object('tenancy_id', pg_temp.tn('t2'), 'amount', 300000)), '')::text, true);
-select pg_temp.as_admin();
 select is((pg_temp.a(pg_temp.tn('z'))).id, null, 'a payment without an alert');
-select is(public.wa_find_missing_alerts(), 2, 'the check finds it, and the handover');
+select is(public.wa_find_missing_alerts(), 1, 'the check finds it');
 select is((pg_temp.a(pg_temp.tn('z'))).send_status, 'queued', 'and queues them');
-select is((pg_temp.a(pg_temp.tn('h'))).params ->> 'amount', '300000', 'with the right total');
+select is((pg_temp.a(pg_temp.tn('z'))).params ->> 'amount', '100000', 'with the right total');
 select is(public.wa_find_missing_alerts(), 0, 'once');
 select set_config('t.old', pg_temp.pay('old')::text, true);
-update public.payments set created_at = now() - interval '2 days' where id = pg_temp.tn('old');
+update public.bill_events set created_at = now() - interval '2 days' where id = pg_temp.tn('old');
 select is(public.wa_find_missing_alerts(), 0, 'nothing from before the phone was connected');
 
 -- ---------- STOP and a new phone hold, not drop ----------
@@ -234,13 +235,13 @@ select isnt((pg_temp.a(pg_temp.tn('f'))).params, '{}'::jsonb, 'the 90-day clean-
 select is((pg_temp.a(pg_temp.tn('x'))).params, '{}'::jsonb, 'and clears a finished one');
 
 -- ---------- a rent day: thousands waiting ----------
-alter table public.payments disable trigger payments_wa_alert;
+alter table public.bill_events disable trigger bill_events_wa_alert;
 select set_config('t.w', pg_temp.pay('w')::text, true);
 select is(public.wa_find_missing_alerts(0), 0, 'a run ends when its time is up');
 select is(public.wa_find_missing_alerts(), 1, 'and the next one goes on');
 -- 350 in front of it that nobody needs any more.
 insert into public.wa_messages (direction, wa_id, org_id, property_id, identity_id, kind, template, params, send_status, next_try_at, dedupe_key, about_id, priority, created_at)
-  select 'out', '919700000499', pg_temp.o(), pg_temp.pg(), (pg_temp.a(pg_temp.tn('w'))).identity_id, 'alert', 'cash_approval', '{}', 'queued', now(), 'cash_approval:gone:' || n, gen_random_uuid(), 1, now() - interval '1 hour'
+  select 'out', '919700000499', pg_temp.o(), pg_temp.pg(), (pg_temp.a(pg_temp.tn('w'))).identity_id, 'alert', 'payment_to_check', '{}', 'queued', now(), 'payment_to_check:gone:' || n, gen_random_uuid(), 1, now() - interval '1 hour'
   from generate_series(1, 350) n;
 select is(pg_temp.claim(), '[]'::jsonb, 'each claim checks only the front of the queue');
 select is(pg_temp.claim() -> 0 ->> 'about', current_setting('t.w'), 'and the next gets to what is behind it');

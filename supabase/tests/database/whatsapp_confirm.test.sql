@@ -4,7 +4,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(44);
+select no_plan();
 
 -- Local leftovers would be claimed too.
 update public.wa_messages set work_status = 'done' where work_status is not null;
@@ -81,6 +81,28 @@ insert into public.wa_pg_access (org_id, property_id, role, user_id) values
   (pg_temp.tn('org'), pg_temp.tn('p2'), 'owner', '00000000-0000-0000-0000-0000000000f1'),
   (pg_temp.tn('org'), pg_temp.tn('p1'), 'warden', '00000000-0000-0000-0000-0000000000f2');
 
+-- A bill of their own, due next month: cash is always for one bill.
+create function pg_temp.owe(p_tenancy uuid, p_amount bigint) returns uuid language plpgsql security definer as $$
+declare v uuid;
+begin
+  insert into public.invoices (org_id, property_id, tenancy_id, kind, due_date, created_by)
+    select t.org_id, t.property_id, t.id, 'one_off', public.today_ist() + 20, '00000000-0000-0000-0000-0000000000f1' from public.tenancies t where t.id = p_tenancy returning id into v;
+  insert into public.invoice_lines (org_id, invoice_id, tenancy_id, kind, description, amount, created_by)
+    select i.org_id, v, p_tenancy, 'one_off', 'Rent', p_amount, i.created_by from public.invoices i where i.id = v;
+  return v;
+end $$;
+select set_config('t.bill', pg_temp.owe(pg_temp.tn('rahul'), 900000)::text, true), pg_temp.owe(pg_temp.tn('other'), 900000);
+-- What a warden recorded, and what is paid.
+create or replace function pg_temp.pays() returns integer language sql as $$
+  select (select count(*) from public.payments where org_id = pg_temp.tn('org'))::integer
+    + (select count(*) from public.rent_requests where org_id = pg_temp.tn('org') and status = 'open' and cash_amount > 0)::integer;
+$$;
+-- The owner settles it, and there is a new bill.
+create function pg_temp.settle() returns void language plpgsql as $$
+begin
+  update public.rent_requests set status = 'closed', decided_at = now() where org_id = pg_temp.tn('org') and status = 'open';
+end $$;
+
 -- ---------- asking ----------
 select set_config('t.m', pg_temp.msg('w')::text, true);
 select set_config('t.q', pg_temp.ask(pg_temp.tn('m'), pg_temp.tn('rahul'), 600000)::text, true);
@@ -99,10 +121,10 @@ select throws_ok($$ select public.wa_ask_action(pg_temp.k(), pg_temp.msg('w'), '
 select set_config('t.m', pg_temp.msg('w', 'p1')::text, true);
 select is(pg_temp.run(pg_temp.tn('m'), 'a') - 'at',
   '{"status":"saved","action":"record_cash","name":"Rahul Verma","amount":600000,"waiting":true}'::jsonb, 'Confirm saves it');
-select results_eq($$ select amount, method::text, status::text, paid_on, recorded_by, recorded_role, upi_ref, note from public.payments where org_id = pg_temp.tn('org') $$,
-  $$ values (600000::bigint, 'cash', 'pending', public.today_ist(), '00000000-0000-0000-0000-0000000000f2'::uuid, 'warden', null::text, null::text) $$,
-  'as the warden, waiting for the owner');
-select results_eq($$ select actor_id, channel from public.audit_log where org_id = pg_temp.tn('org') and action = 'payment.recorded' $$,
+select results_eq($$ select r.cash_amount, r.cash_by, b.state, b.rest from public.rent_requests r join public.bill_status b on b.request_id = r.id where r.org_id = pg_temp.tn('org') $$,
+  $$ values (600000::bigint, '00000000-0000-0000-0000-0000000000f2'::uuid, 'part_cash', 300000::bigint) $$,
+  'as the warden, on their bill; the rest is still due');
+select results_eq($$ select actor_id, channel from public.audit_log where org_id = pg_temp.tn('org') and action = 'payment.cash_recorded' $$,
   $$ values ('00000000-0000-0000-0000-0000000000f2'::uuid, 'whatsapp') $$, 'the audit log says who, and that it was WhatsApp');
 select is(auth.uid(), null, 'the access used for it is gone');
 select public.write_audit(pg_temp.tn('org'), 'test.after', 'x', null);
@@ -111,7 +133,9 @@ select is(pg_temp.run(pg_temp.tn('m'), 'a') ->> 'status', 'saved', 'a retry of t
 select is(pg_temp.tap('w', 'a'), 'already_saved', 'a second tap says already saved');
 select is(pg_temp.tap('w', 'a', false), 'already_saved', 'Cancel afterwards undoes nothing');
 select is(pg_temp.pays(), 1, 'one payment in all');
-select is(pg_temp.ask(pg_temp.msg('w'), pg_temp.tn('rahul'), 600000) ->> 'repeated', 'true', 'the same cash again is pointed out');
+select is(pg_temp.ask(pg_temp.msg('w'), pg_temp.tn('rahul'), 600000), jsonb_build_object('status', 'refused', 'reason', 'Cash is already recorded on their oldest bill. Change it on the web'), 'the same cash again is refused');
+select pg_temp.settle();
+select is(pg_temp.ask(pg_temp.msg('w'), pg_temp.tn('rahul'), 1000000), jsonb_build_object('status', 'refused', 'reason', 'Only ₹9000 is left on their oldest bill. Record each bill on its own'), 'nor more than the bill');
 
 -- ---------- not confirming ----------
 select pg_temp.asked('b', 'w');
@@ -127,7 +151,8 @@ select set_config('t.m', pg_temp.msg('w', 'p1')::text, true);
 update public.wa_messages set created_at = now() - interval '1 minute' where id = pg_temp.tn('m');
 update public.wa_pending_actions set expires_at = now() where id = pg_temp.tn('d');
 select is(pg_temp.run(pg_temp.tn('m'), 'd') ->> 'status', 'saved', 'tapped in time, handled late: still saved');
-select is(pg_temp.pays(), 2, 'only that one was added');
+select is(pg_temp.pays(), 1, 'only that one was added');
+select pg_temp.settle();
 
 -- ---------- someone else, another PG, no longer there ----------
 select pg_temp.asked('e', 'w');
@@ -139,7 +164,7 @@ select is(pg_temp.tap('o', 'f', true, 'p2'), 'stale', 'not under another PG');
 update public.property_settings set whatsapp_assistant = false where property_id = pg_temp.tn('p1');
 select is(pg_temp.tap('o', 'f'), null, 'switched off: nothing');
 update public.property_settings set whatsapp_assistant = true where property_id = pg_temp.tn('p1');
-select is(pg_temp.pays(), 2, 'still nothing saved');
+select is(pg_temp.pays(), 0, 'still nothing saved');
 -- They have moved to the other PG since: the question keeps its own.
 update public.wa_identities set active_property_id = pg_temp.tn('p2') where user_id = '00000000-0000-0000-0000-0000000000f1';
 select is(pg_temp.run(pg_temp.msg('o', 'p1'), 'f') -> 'waiting', 'false'::jsonb, 'an owner''s entry is confirmed at once');
@@ -149,7 +174,7 @@ select is((select property_id from public.payments where org_id = pg_temp.tn('or
 select set_config('t.m', pg_temp.msg('w')::text, true);
 select is(public.wa_waiting(pg_temp.k(), pg_temp.tn('m')), true, 'a question is open');
 update public.tenancies set status = 'cancelled' where id = pg_temp.tn('rahul');
-select is(pg_temp.run(pg_temp.msg('w', 'p1'), 'e'), '{"status":"refused","reason":"Tenant not found"}'::jsonb, 'refused as on the web, in its words');
+select is(pg_temp.run(pg_temp.msg('w', 'p1'), 'e'), '{"status":"refused","reason":"Bill not found"}'::jsonb, 'refused as on the web, in its words');
 select is(auth.uid(), null, 'no access is left behind after a refusal');
 select is(nullif(current_setting('dwelldesk.channel', true), ''), null, 'nor the channel');
 update public.tenancies set status = 'active' where id = pg_temp.tn('rahul');
@@ -157,7 +182,7 @@ select set_config('t.m', pg_temp.msg('w', 'p1')::text, true);
 delete from public.wa_pg_access where user_id = '00000000-0000-0000-0000-0000000000f2';
 select is(pg_temp.run(pg_temp.tn('m'), 'e'), null, 'a removed warden saves nothing');
 select is(public.wa_waiting(pg_temp.k(), pg_temp.tn('m')), false, 'and has nothing open');
-select is(pg_temp.pays(), 3, 'three payments in the end');
+select is(pg_temp.pays(), 1, 'only the owner''s in the end');
 
 -- ---------- closed to everyone else ----------
 select throws_ok($$ select public.wa_run_action('no', pg_temp.tn('m'), pg_temp.tn('e'), true) $$, '42501', 'Not allowed', 'run needs the key');

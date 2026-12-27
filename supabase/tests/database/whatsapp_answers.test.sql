@@ -110,6 +110,7 @@ select results_eq(
   $$ select tenancy_id, due, oldest_due from public.staff_rent_owed(pg_temp.tn('p1')) order by 1 $$,
   $$ select tenancy_id, due, oldest_due from public.tenancy_balances where property_id = pg_temp.tn('p1') and due > 0 order by 1 $$,
   'the same amounts as the owner''s Rent page');
+select set_config('t.collected', (select collected from public.rent_month(pg_temp.tn('p1'), public.today_ist()))::text, true);
 select set_config('t.total', (select sum(due) from public.tenancy_balances where property_id = pg_temp.tn('p1'))::text, true);
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
 select is((select jsonb_agg(jsonb_build_array(name, room, due, public.today_ist() - oldest_due)) from public.staff_rent_owed(pg_temp.tn('p1'))),
@@ -127,7 +128,7 @@ select is(pg_temp.ask('owner', 'rent_due') ->> 'count', '3', 'three owe; paid ah
 select is(pg_temp.ask('owner', 'rent_due') -> 'rows' -> 0,
   jsonb_build_object('name', 'Late Rao', 'room', '101', 'due', 950000, 'oldest_due', pg_temp.d(-12)), 'the largest first');
 select is(pg_temp.ask('owner', 'today'), jsonb_build_object(
-  'beds', 6, 'filled', 3, 'complaints', 2, 'old_complaints', 1, 'collected', 500000, 'late', 3, 'overdue', 1320000,
+  'beds', 6, 'filled', 3, 'complaints', 2, 'old_complaints', 1, 'collected', current_setting('t.collected')::bigint, 'late', 3, 'overdue', 1320000,
   'payments', 3, 'rates', 0, 'notices', 0, 'residents', 0), 'today, for an owner');
 select is(pg_temp.ask('owner', 'cash_with_warden'),
   '{"wardens": [{"name": "Suresh Patil", "count": 3, "amount": 660000}]}'::jsonb, 'cash alone and handed over, not what was sent back');

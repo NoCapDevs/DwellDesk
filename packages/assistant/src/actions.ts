@@ -41,7 +41,9 @@ export type Asked =
   /** The amount is kept until they choose who paid. */
   | { status: 'draft'; id: string }
   | { status: 'too_much'; max: Paise }
-  | { status: 'gone' | 'expired' | 'already_fixed' };
+  | { status: 'gone' | 'expired' | 'already_fixed' }
+  /** The web's own message, such as "Only ₹5,500 is left on this bill". */
+  | { status: 'refused'; reason: string };
 
 /** What a tap did (`wa_run_action`). */
 export type Ran =
@@ -88,6 +90,8 @@ export function askReply(a: Asked, c: MenuContext, site: string, picked = false)
       return withMenu(head(c, 'It’s already marked fixed. Nothing changed.'), c);
     case 'gone':
       return withMenu(head(c, `Not found. It may have changed since. ${NOTHING}`), c);
+    case 'refused':
+      return withMenu(head(c, `${a.reason.replace(/[.\s]*$/u, '')}. ${NOTHING}`), c);
     case 'too_much':
       return withMenu(
         head(

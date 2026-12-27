@@ -30,7 +30,8 @@ Staging has no PGs or residents in it, so you start fresh. Use made-up names and
 - [ ] **Rooms** → tap an empty bed → **Create joining link**. Open the link on another phone, or in a private window
       with another email, and join.
 - [ ] As the owner: approve the new resident from **Home**.
-- [ ] **Rent** → **Create bills** → record a payment → open its receipt.
+- [ ] **Rent** → **Create bills** → open the resident's page on another phone → send any picture as the
+      screenshot. As the owner, open it on **Rent**, **Approve**, and open the receipt.
 - [ ] **Staff** → add a warden with a third email. Sign in as them: they see rent one by one, never a total.
 
 **If something is wrong:** send Claude a screenshot, and say what you tapped.
@@ -43,10 +44,11 @@ Staging has no PGs or residents in it, so you start fresh. Use made-up names and
       [privacy-notice.ts](../../apps/web/lib/privacy-notice.ts): the lines under `PRIVACY_NOTICE` and `WHATSAPP_BOX`.
 
 > We make DwellDesk, a web app for PG owners. Residents enter their name, mobile number, email and one photo of an ID.
-> We keep the type of ID and the photo, never the number. Only the owner can open it, and each time is recorded.
+> We keep the type of ID and the photo, never the number. They also send a screenshot of each online payment, which can
+> show bank details. Only the owner can open these, and each time is recorded.
 >
-> 1. Please correct the attached privacy notice. It has a new line about WhatsApp.
-> 2. Is 180 days after leaving right for keeping the ID photo?
+> 1. Please correct the attached privacy notice. It has new lines about WhatsApp and payment screenshots.
+> 2. Is 180 days after leaving right for keeping the ID photo and the payment screenshots?
 > 3. When a resident withdraws consent, what must be deleted and what must be kept? Rent records are accounts.
 > 4. Please write a public privacy page for our website, and say how someone asks us to delete their data.
 > 5. We need data processing terms between us and each PG owner.
@@ -75,8 +77,8 @@ It takes the longest, so start now, even though it is needed only for real PGs.
 
 Tell Claude each answer in a sentence.
 
-- [ ] **The web address** of the live site. Meta's ten message templates contain it, and changing it later means
-      getting all ten approved again.
+- [ ] **The web address** of the live site. Meta's sixteen message templates contain it, and changing it later means
+      getting all sixteen approved again.
 - [ ] **Where the background worker runs.** It makes bills, deletes old ID photos and makes PDF receipts by itself.
       Until then owners press the buttons. It needs a small server in India, for example AWS or Google Cloud in Mumbai.
       Ask Claude for a comparison if you have no preference.
@@ -136,7 +138,7 @@ every PG.
 
 - [ ] Do step 6 again for production, with the new SIM, **INR** and a payment method
       ([WhatsApp setup](../setup/whatsapp.md)).
-- [ ] Send the ten templates to Meta (section 5 there). Usually approved within a day.
+- [ ] Send the sixteen templates to Meta (section 5 there). Usually approved within a day.
 - [ ] Choose three trial owners: one with a warden, one without, one with two PGs. Together under 200 residents.
 - [ ] Visit each one with the [founder's guide](founder-first-visit.md), and leave them the
       [one-page guide](whatsapp-owner-warden.pdf).

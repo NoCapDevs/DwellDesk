@@ -94,6 +94,14 @@ const removeIt = `
   set session_replication_role = default;
   delete from auth.users where id in ('${owner}', '${warden}');`;
 
+/** The sum of what "Not paid" lists on the Rent page, in rupees. */
+async function owed(page: Page): Promise<number> {
+  const people = page.getByRole('region', { name: 'Residents' });
+  await people.getByRole('button', { name: /^Not paid/ }).click();
+  const rows = await people.getByRole('listitem').allInnerTexts();
+  return rows.reduce((n, r) => n + Number(/₹([\d,]+)/.exec(r)![1]!.replaceAll(',', '')), 0);
+}
+
 test.beforeAll(() => {
   localSql(longHistory);
 });
@@ -120,34 +128,35 @@ test('a PG with over 1,000 bills, payments and late fees: every figure, bill and
   await test.step('home', async () => {
     await expect(page).toHaveURL(/\/owner$/);
     for (const text of [
-      '2 payments to check',
+      '2 earlier entries to check',
       '8 residents are late',
       '₹65,400 overdue · remind them on WhatsApp',
       '1 bill ready to create',
       '₹15,014',
-      '₹73,400 still to collect',
       '1 complaint open over 2 days',
-      '1060 old ID photos to delete',
+      '1060 ID photos to delete',
     ])
       await expect(page.getByText(text, { exact: true })).toBeVisible();
     await noHorizontalScroll(page);
   });
 
-  const figure = (label: string) =>
-    page.getByText(label, { exact: true }).locator('xpath=preceding-sibling::p');
+  const month = (label: string) =>
+    page.locator('dt', { hasText: label }).locator('xpath=following-sibling::dd');
   await test.step('Rent, the same as WhatsApp', async () => {
     await page.goto('/owner/rent');
-    await expect(figure('Collected this month')).toHaveText('₹15,014');
-    await expect(figure('Still due')).toHaveText('₹73,400');
-    await expect(figure('Late')).toHaveText('₹65,400');
+    await expect(month('Collected')).toHaveText('₹15,014');
+    await expect(page.getByText('₹65,400 is late, from 8 residents.')).toBeVisible();
     await expect(page.getByText('Suresh · 2 entries')).toBeVisible();
     await expect(
       page
-        .getByRole('region', { name: 'Waiting for your OK' })
-        .getByRole('button', { name: 'Confirm' }),
+        .getByRole('region', { name: 'Earlier entries' })
+        .getByRole('button', { name: 'Approve' }),
     ).toHaveCount(2);
-    const owes = page.getByRole('region', { name: 'Who owes' }).getByRole('listitem');
+    const people = page.getByRole('region', { name: 'Residents' });
+    await people.getByRole('button', { name: 'Not paid 9' }).click();
+    const owes = people.getByRole('listitem');
     await expect(owes).toHaveCount(9);
+    expect(await owed(page)).toBe(73_400);
     await expect(owes.filter({ hasText: 'Moved out' })).toHaveCount(3);
     await expect(owes.filter({ hasText: 'Late One' })).toContainText('Room 111 · B');
     await noHorizontalScroll(page);
@@ -167,22 +176,24 @@ test('a PG with over 1,000 bills, payments and late fees: every figure, bill and
   });
 
   await test.step('one resident, from the oldest bill to the newest', async () => {
-    await page.getByText('Paid up (1059)').click();
-    // The bills are read when a resident is opened. The first time, the connection is gone.
-    await page.route('**/owner/rent', (route) => route.abort());
-    await page.getByRole('button', { name: 'Asha Stayer' }).click();
-    const sheet = page.getByRole('dialog', { name: 'Asha Stayer' });
-    await expect(sheet.getByText('The bills didn’t load.')).toBeVisible();
-    await page.unroute('**/owner/rent');
-    await sheet.getByRole('button', { name: 'Try again' }).click();
-    for (const list of ['Bills', 'Payments']) {
-      const part = sheet.getByRole('region', { name: list });
-      await expect(part.getByText(/^₹7,0(0[1-9]|1[0-4])$/)).toHaveCount(14);
+    // Found by name among everyone; their page has every bill and payment.
+    const people = page.getByRole('region', { name: 'Residents' });
+    await people.getByRole('button', { name: /^All / }).click();
+    await people.getByLabel('Search by name or room').fill('Asha Stayer');
+    await people.getByRole('link', { name: /Asha Stayer/ }).click();
+    await expect(page.getByRole('heading', { name: 'Asha Stayer' })).toBeVisible();
+    // On a bill the amount shows twice: its line and its total.
+    for (const [list, times] of [
+      ['Bills', 28],
+      ['Payments', 14],
+    ] as const) {
+      const part = page.getByRole('region', { name: list });
+      await expect(part.getByText(/^₹7,0(0[1-9]|1[0-4])$/)).toHaveCount(times);
       await expect(part.getByText('₹7,014').first()).toBeVisible();
       await expect(part.getByText('₹7,001').first()).toBeVisible();
     }
     await noHorizontalScroll(page);
-    await sheet.getByRole('button', { name: 'Close' }).click();
+    await page.goto('/owner/rent');
   });
 
   await test.step('only what is missing is billed, and no late fee twice', async () => {
@@ -196,9 +207,11 @@ test('a PG with over 1,000 bills, payments and late fees: every figure, bill and
     // The new bill is for a month long ago, so now this resident is late too.
     await expect(page.getByText('1 late fee', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Add late fees' }).click();
-    await expect(figure('Still due')).toHaveText('₹81,800');
+    await expect(page.getByRole('button', { name: 'Add late fees' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /late fees|bills/ })).toHaveCount(0);
-    expect(fees()).toBe('1066 on 1066 bills');
+    await expect.poll(fees).toBe('1066 on 1066 bills');
+    await page.goto('/owner/rent');
+    expect(await owed(page)).toBe(81_800);
   });
 
   await test.step('each download has every row once', async () => {
@@ -211,8 +224,8 @@ test('a PG with over 1,000 bills, payments and late fees: every figure, bill and
     expect(bills.reduce((sum, b) => sum + Number(b.at(-1)), 0)).toBe(81_800);
     const payments = await download(page, 'payments');
     expect(payments).toHaveLength(1086);
-    // The two cash entries have no UPI reference.
-    expect(different(payments.map((p) => p[6]))).toBe(1085);
+    // One a month for each resident.
+    expect(different(payments.map(([name, , , on]) => `${name} ${on}`))).toBe(1086);
   });
 
   await test.step('an open complaint with 120 newer ones after it', async () => {

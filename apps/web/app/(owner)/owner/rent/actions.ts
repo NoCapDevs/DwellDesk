@@ -16,7 +16,12 @@ import { fail, formObject, fromDb, fromZod, ok, type ActionResult } from '@/lib/
 import { businessToday } from '@/lib/bed-board';
 import { inParts } from '@/lib/long-lists';
 import { createDueBills, findDueBills } from '@/lib/rent';
-import { loadResidentMoney, type ResidentMoney } from '@/lib/rent-view';
+import { changeRent } from '@/lib/change-rent';
+import { changeBills, loadChangeStay } from '@/lib/change-rent-data';
+import { loadResidentMoney } from '@/lib/rent-view';
+import { FLAG_REASONS } from '@/lib/rent-words';
+import { sendAlertsSoon } from '@/lib/wa/soon';
+import type { Json } from '@dwelldesk/db';
 import { requireOwner } from '@/lib/session';
 import { createClient } from '@/lib/supabase/server';
 
@@ -39,6 +44,9 @@ function done(message?: string): ActionResult<string | undefined> {
   revalidatePath('/owner/rent');
   revalidatePath('/owner/beds');
   revalidatePath('/owner');
+  revalidatePath('/owner/rent/[invoiceId]', 'page');
+  revalidatePath('/owner/residents/[tenancyId]', 'page');
+  sendAlertsSoon();
   return ok(message);
 }
 
@@ -49,7 +57,7 @@ export async function createBills(_prev: State, _form: FormData): Promise<State>
   const today = businessToday();
   try {
     const due = await findDueBills(supabase, ctx.current.id, today);
-    const n = await createDueBills(supabase, due, today);
+    const n = await createDueBills(supabase, due);
     return done(
       n === 0 ? 'Bills are up to date' : n === 1 ? '1 bill created' : `${n} bills created`,
     );
@@ -57,46 +65,6 @@ export async function createBills(_prev: State, _form: FormData): Promise<State>
     if (e && typeof e === 'object' && 'code' in e) return fromDb(e as Parameters<typeof fromDb>[0]);
     throw e;
   }
-}
-
-/** One resident's bills and payments, read when the owner opens them on Rent. */
-export async function openResident(tenancyId: string): Promise<ActionResult<ResidentMoney>> {
-  const ctx = await requireOwner();
-  if (!ctx.current || !z.uuid().safeParse(tenancyId).success) {
-    return fail('invalid_input', 'Resident not found.');
-  }
-  return ok(await loadResidentMoney(await createClient(), ctx.current.id, tenancyId));
-}
-
-const paymentSchema = z
-  .object({
-    tenancyId: z.uuid(),
-    amount: money('Enter the amount received'),
-    method: z.enum(['cash', 'upi'], 'Choose cash or UPI'),
-    upiRef: z.string().optional().default(''),
-    paidOn: date,
-    note: z.string().max(200).optional().default(''),
-  })
-  .refine((v) => v.method === 'cash' || /^[A-Za-z0-9]{6,35}$/.test(v.upiRef.replace(/\s/g, '')), {
-    path: ['upiRef'],
-    message: 'Enter the UPI reference number (usually 12 digits)',
-  });
-
-export async function recordPayment(_prev: State, form: FormData): Promise<State> {
-  await requireOwner();
-  const parsed = paymentSchema.safeParse(formObject(form));
-  if (!parsed.success) return fromZod(parsed.error);
-  const v = parsed.data;
-  const supabase = await createClient();
-  const { error } = await supabase.rpc('record_payment', {
-    p_tenancy_id: v.tenancyId,
-    p_amount: v.amount,
-    p_method: v.method,
-    p_upi_ref: v.method === 'upi' ? v.upiRef : '',
-    p_paid_on: v.paidOn,
-    p_note: v.note,
-  });
-  return error ? fromDb(error) : done('Payment saved');
 }
 
 const decideSchema = z.object({
@@ -123,7 +91,7 @@ export async function decidePayment(_prev: State, form: FormData): Promise<State
   });
   return error
     ? fromDb(error)
-    : done(v.decision === 'confirm' ? 'Payment confirmed' : 'Marked as not received');
+    : done(v.decision === 'confirm' ? 'Payment approved' : 'Marked as not received');
 }
 
 const chargeSchema = z.object({
@@ -166,6 +134,175 @@ export async function cancelLine(_prev: State, form: FormData): Promise<State> {
 }
 
 // ---------------------------------------------------------------------------
+// What was sent for a bill (spec docs/specs/2026-12-27-rent-proof). Each names the version the
+// owner was looking at: if something changed since, the database asks them to look again.
+// ---------------------------------------------------------------------------
+const seen = z.object({ requestId: z.uuid(), version: z.number().int() });
+export type Seen = z.infer<typeof seen>;
+
+export async function approveRent(
+  on: Seen,
+  left: number,
+  cashOnly: boolean,
+): Promise<ActionResult<string | undefined>> {
+  await requireOwner();
+  const v = seen
+    .extend({ left: z.number().int(), cashOnly: z.boolean() })
+    .safeParse({ ...on, left, cashOnly });
+  if (!v.success) return fromZod(v.error);
+  const { error } = await (
+    await createClient()
+  ).rpc('approve_rent', {
+    p_request_id: v.data.requestId,
+    p_version: v.data.version,
+    p_left: v.data.left,
+    p_cash_only: v.data.cashOnly,
+  });
+  return error ? fromDb(error) : done();
+}
+
+export async function flagRent(
+  on: Seen,
+  reason: string,
+  note: string,
+): Promise<ActionResult<string | undefined>> {
+  await requireOwner();
+  const v = seen
+    .extend({ reason: z.enum(FLAG_REASONS, 'Pick a reason'), note: z.string().trim().max(500) })
+    .safeParse({ ...on, reason, note });
+  if (!v.success) return fail('invalid_input', v.error.issues[0]?.message ?? 'Pick a reason');
+  const { error } = await (
+    await createClient()
+  ).rpc('flag_rent', {
+    p_request_id: v.data.requestId,
+    p_version: v.data.version,
+    p_reason: v.data.reason,
+    p_note: v.data.note,
+  });
+  return error ? fromDb(error) : done();
+}
+
+export async function unflagRent(on: Seen): Promise<ActionResult<string | undefined>> {
+  await requireOwner();
+  const v = seen.safeParse(on);
+  if (!v.success) return fromZod(v.error);
+  const { error } = await (
+    await createClient()
+  ).rpc('unflag_rent', {
+    p_request_id: v.data.requestId,
+    p_version: v.data.version,
+  });
+  return error ? fromDb(error) : done();
+}
+
+export async function askRentAgain(
+  on: Seen,
+  reason: string,
+): Promise<ActionResult<string | undefined>> {
+  await requireOwner();
+  const v = seen
+    .extend({ reason: z.string().trim().min(1, 'Say why, so they know what to send').max(200) })
+    .safeParse({ ...on, reason });
+  if (!v.success) return fail('invalid_input', v.error.issues[0]?.message ?? 'Say why');
+  const { error } = await (
+    await createClient()
+  ).rpc('ask_rent_again', {
+    p_request_id: v.data.requestId,
+    p_version: v.data.version,
+    p_reason: v.data.reason,
+  });
+  return error ? fromDb(error) : done();
+}
+
+/** Written down first (audit); only then may the owner's own session sign 5-minute links. */
+export async function viewProofs(requestId: string): Promise<ActionResult<string[]>> {
+  await requireOwner();
+  if (!z.uuid().safeParse(requestId).success) return fail('invalid_input', 'Payment not found.');
+  const supabase = await createClient();
+  const { data: paths, error } = await supabase.rpc('log_proof_view', { p_request_id: requestId });
+  if (error) return fromDb(error);
+  if (paths.length === 0) return ok([]);
+  const { data, error: signErr } = await supabase.storage
+    .from('proofs')
+    .createSignedUrls(paths, 300);
+  const urls = (data ?? []).flatMap((d) => (d.signedUrl ? [d.signedUrl] : []));
+  if (signErr || urls.length !== paths.length)
+    return fail('internal', 'The screenshot didn’t open. Try again.');
+  return ok(urls);
+}
+
+const cashSchema = z.object({
+  invoiceId: z.uuid(),
+  left: z.coerce.number().int(),
+  amount: wholeRupees('Enter the cash in whole rupees'),
+});
+/** The owner took the cash themself: approved at once. */
+export async function receivedCash(
+  invoiceId: string,
+  left: number,
+  amount: string,
+): Promise<ActionResult<string | undefined>> {
+  await requireOwner();
+  const v = cashSchema.safeParse({ invoiceId, left, amount });
+  if (!v.success) return fail('invalid_input', v.error.issues[0]?.message ?? 'Enter the cash');
+  const { error } = await (
+    await createClient()
+  ).rpc('owner_received_cash', {
+    p_invoice_id: v.data.invoiceId,
+    p_amount: v.data.amount,
+    p_left: v.data.left,
+  });
+  return error ? fromDb(error) : done();
+}
+
+const changeSchema = z.object({
+  tenancyId: z.uuid(),
+  billId: z.uuid().nullable(),
+  /** The bill's total on their screen. */
+  seenTotal: z.number().int(),
+  rent: z.string(),
+  onwards: z.boolean(),
+  removeLateFee: z.boolean(),
+});
+/** Works the bills out again here; the page's own figures are only a preview. */
+export async function changeRentOrFee(
+  input: z.input<typeof changeSchema>,
+): Promise<ActionResult<string | undefined>> {
+  const ctx = await requireOwner();
+  const p = changeSchema.safeParse(input);
+  if (!ctx.current || !p.success) return fail('invalid_input', 'Check the new rent.');
+  const v = p.data;
+  const rent = v.rent.trim() === '' ? null : parseRupeesInput(v.rent);
+  if (v.rent.trim() !== '' && (rent === null || rent % 100 !== 0 || rent <= 0))
+    return fail('invalid_input', 'Enter the new monthly rent in whole rupees.');
+  const supabase = await createClient();
+  const [stay, money] = await Promise.all([
+    loadChangeStay(supabase, v.tenancyId),
+    loadResidentMoney(supabase, ctx.current.id, v.tenancyId),
+  ]);
+  if (!stay) return fail('invalid_input', 'Resident not found.');
+  const change = changeRent({
+    stay,
+    bills: changeBills(money.bills),
+    billId: v.billId,
+    rent,
+    onwards: v.onwards,
+    removeLateFee: v.removeLateFee,
+  });
+  const { error } = await supabase.rpc('change_bill', {
+    p_tenancy_id: v.tenancyId,
+    // The generated types don't know that this may be null: no unpaid bill to look at.
+    p_invoice_id: v.billId as string,
+    p_seen_total: v.seenTotal,
+    p_remove_late_fee: v.removeLateFee,
+    p_bills: change.bills as unknown as Json,
+    ...(rent === null ? {} : { p_rent: rent }),
+    ...(change.from === null ? {} : { p_from: change.from }),
+  });
+  return error ? fromDb(error) : done();
+}
+
+// ---------------------------------------------------------------------------
 // Reminders and tenant links (spec docs/specs/2026-12-13-tenant-page)
 // ---------------------------------------------------------------------------
 export interface Reminder {
@@ -193,8 +330,10 @@ export async function prepareReminders(tenancyIds: string[]): Promise<ActionResu
     ),
     inParts(ids.data, (part) =>
       supabase
-        .from('tenancy_balances')
-        .select('tenancy_id, due, oldest_due')
+        // What waits for approval isn't asked for again. A few bills each, 100 people a time.
+        .from('bill_status')
+        .select('tenancy_id, due, due_date')
+        .gt('due', 0)
         .in('tenancy_id', part),
     ),
   ]).catch((e: PostgrestError) => fromDb(e));
@@ -207,12 +346,13 @@ export async function prepareReminders(tenancyIds: string[]): Promise<ActionResu
   for (const p of people) {
     const { data: token, error } = await supabase.rpc('tenant_link_token', { p_tenancy_id: p.id });
     if (error) return fromDb(error);
-    const b = balances.find((x) => x.tenancy_id === p.id);
+    const bills = balances.filter((x) => x.tenancy_id === p.id);
     const name = p.tenants?.full_name ?? '';
     const first = name.split(/\s+/)[0] ?? name;
     const link = `${origin}/t/${token}`;
-    const due = (b?.due ?? 0) as Paise;
-    const when = b?.oldest_due ? localDate(b.oldest_due) : null;
+    const due = bills.reduce((sum, b) => sum + (b.due ?? 0), 0) as Paise;
+    const oldest = bills.map((b) => b.due_date!).sort()[0];
+    const when = oldest ? localDate(oldest) : null;
     const text =
       due > 0
         ? `Hi ${first}, your rent of ${formatINR(due)} at ${ctx.orgName} ${
@@ -221,7 +361,7 @@ export async function prepareReminders(tenancyIds: string[]): Promise<ActionResu
               : when
                 ? `is due on ${formatDate(when)}`
                 : 'is due'
-          }. Pay by UPI and see your bills here: ${link}`
+          }. Pay at the PG desk, then send your proof here: ${link}`
         : `Hi ${first}, here is your ${ctx.orgName} page for rent and bills: ${link}`;
     out.push({ tenancyId: p.id, name, link, whatsapp: whatsappLink(p.tenants?.phone ?? '', text) });
   }

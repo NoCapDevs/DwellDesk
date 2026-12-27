@@ -27,10 +27,6 @@ const details = z.object({
   pgType: z.enum(PG_TYPES.map((t) => t.value) as [string, ...string[]], {
     error: 'Pick the kind of PG',
   }),
-  upiId: z
-    .string()
-    .trim()
-    .regex(/^[a-zA-Z0-9._-]{2,64}@[a-zA-Z][a-zA-Z0-9]{1,63}$/, 'Enter a UPI ID like name@okaxis'),
 });
 
 export async function saveDetails(_prev: State, form: FormData): Promise<State> {
@@ -39,7 +35,6 @@ export async function saveDetails(_prev: State, form: FormData): Promise<State> 
     name: form.get('name'),
     place: form.get('place'),
     pgType: form.get('pgType') ?? undefined,
-    upiId: form.get('upiId'),
   });
   if (!parsed.success) return fromZod(parsed.error);
   const existing = z.uuid().safeParse(form.get('propertyId'));
@@ -55,7 +50,6 @@ export async function saveDetails(_prev: State, form: FormData): Promise<State> 
     p_name: parsed.data.name,
     p_place: parsed.data.place,
     p_type: parsed.data.pgType as (typeof PG_TYPES)[number]['value'],
-    p_upi: parsed.data.upiId,
   });
   if (error) {
     if (error.code === '23505')

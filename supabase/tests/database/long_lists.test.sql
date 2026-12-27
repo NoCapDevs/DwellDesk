@@ -4,7 +4,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(30);
+select no_plan();
 
 insert into auth.users (id, email, email_confirmed_at, aud, role) values
   ('00000000-0000-0000-0000-0000000000a1', 'owner@long.test',  now(), 'authenticated', 'authenticated'),
@@ -88,12 +88,11 @@ select is(pg_temp.view('p1') -> 'cash', jsonb_build_array(jsonb_build_object('id
   'cash the warden wrote down');
 select is(pg_temp.view('p1') -> 'rules', '{"billing_mode": "calendar", "due_day": 5, "late_fee_kind": "flat", "late_fee_amount": 20000, "late_fee_grace_days": 3, "late_fee_cap": null}'::jsonb, 'the PG''s rules');
 select is(pg_temp.view('p1') -> 'late_bills', jsonb_build_array(
-  jsonb_build_object('id', pg_temp.tn('b1'), 'tenancy_id', pg_temp.tn('late'), 'due_date', pg_temp.d(-40), 'outstanding', 420000, 'fees', 20000),
-  jsonb_build_object('id', pg_temp.tn('b3'), 'tenancy_id', pg_temp.tn('waived'), 'due_date', pg_temp.d(-15), 'outstanding', 400000, 'fees', 20000),
-  jsonb_build_object('id', pg_temp.tn('b2'), 'tenancy_id', pg_temp.tn('late'), 'due_date', pg_temp.d(-10), 'outstanding', 950000, 'fees', 0)),
-  'unpaid late rent, oldest first, with the late fees charged: a waived one too');
+  jsonb_build_object('id', pg_temp.tn('b1'), 'tenancy_id', pg_temp.tn('late'), 'due_date', pg_temp.d(-40), 'outstanding', 420000, 'fees', 20000, 'sent_on', null),
+  jsonb_build_object('id', pg_temp.tn('b2'), 'tenancy_id', pg_temp.tn('late'), 'due_date', pg_temp.d(-10), 'outstanding', 950000, 'fees', 0, 'sent_on', null)),
+  'unpaid late rent, oldest first, with the late fees charged. Not one whose fee was removed: it never comes back');
 select is(pg_temp.person('p1', 'late') - '{terms,beds}'::text[], jsonb_build_object('id', pg_temp.tn('late'), 'status', 'active', 'name', 'Resident late', 'join_date', '2026-01-01', 'bill_from', null,
-  'move_out_date', null, 'due', 2320000, 'advance', 0, 'oldest_due', pg_temp.d(-40), 'billed_from', '["2026-01-01", "2026-02-01", "2026-03-01"]'::jsonb), 'one resident, with the months already billed');
+  'move_out_date', null, 'due', 2320000, 'waiting', 0, 'advance', 0, 'oldest_due', pg_temp.d(-40), 'billed_from', '["2026-01-01", "2026-02-01", "2026-03-01"]'::jsonb), 'one resident, with the months already billed');
 select is((select array[jsonb_array_length(x -> 'terms'), (x -> 'terms' -> 0 ->> 'rent')::int, jsonb_array_length(x -> 'beds')] from pg_temp.person('p1', 'late') x), array[1, 900000, 1], 'with rent and bed');
 select is(pg_temp.person('p1', 'ahead') ->> 'advance', '200000', 'paid ahead');
 select is(pg_temp.person('p1', 'gone') ->> 'due', '70000', 'who left still owes');
@@ -125,8 +124,8 @@ grant select on r to authenticated;
 select pg_temp.as_user('a1');
 select is(pg_temp.view('p2') - '{people,late_bills,rules,cash,collected}'::text[], jsonb_build_object('due', 12 * 800000 + 10 * 20000, 'late', 12 * 800000 + 10 * 20000, 'late_people', 12, 'waiting', 0),
   'the figures of 1,060 residents');
-select is((pg_temp.view('p2') -> 'collected')::bigint, (select coalesce(sum(amount), 0)::bigint from public.payments where property_id = pg_temp.tn('p2') and paid_on >= date_trunc('month', public.today_ist())),
-  'and what they paid this month');
+select is((pg_temp.view('p2') -> 'collected')::bigint, (select coalesce(sum(820000), 0)::bigint from r where paid and due - 5 >= date_trunc('month', public.today_ist())),
+  'and what was paid of this month''s bills');
 select is(jsonb_array_length(pg_temp.view('p2') -> 'people'), 1060, 'every resident is there');
 select is(pg_temp.wrong('p2'), 0::bigint, 'with the right balance');
 select is((select array_agg(n order by n) from r join jsonb_array_elements(pg_temp.view('p2') -> 'late_bills') b on b ->> 'id' = r.bill::text where b -> 'fees' = '0'), array[1049, 1050],

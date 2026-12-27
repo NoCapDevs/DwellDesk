@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bedLabels, isValidUpiId, parseRoomList, RoomListError } from './property';
+import { bedLabels, parseRoomList, RoomListError } from './property';
 
 describe('parseRoomList', () => {
   it('expands ranges', () => {
@@ -43,16 +43,5 @@ describe('bedLabels', () => {
     expect(() => bedLabels(0)).toThrow(RoomListError);
     expect(() => bedLabels(13)).toThrow(RoomListError);
     expect(() => bedLabels(1.5)).toThrow(RoomListError);
-  });
-});
-
-describe('isValidUpiId', () => {
-  it('accepts real-looking UPI IDs and rejects others', () => {
-    expect(isValidUpiId('sunrisepg@okhdfc')).toBe(true);
-    expect(isValidUpiId(' ramesh.k-1@ybl ')).toBe(true);
-    expect(isValidUpiId('9876543210@paytm')).toBe(true);
-    expect(isValidUpiId('no-at-sign')).toBe(false);
-    expect(isValidUpiId('a@b')).toBe(false);
-    expect(isValidUpiId('two@@ybl')).toBe(false);
   });
 });

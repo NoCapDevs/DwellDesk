@@ -41,8 +41,12 @@ test.describe('warden', () => {
   test('sees only their building and no owner screens', async ({ page }) => {
     await page.goto('/warden');
     const nav = page.getByRole('navigation', { name: 'Main' });
-    await expect(nav).not.toContainText('Staff');
-    await expect(nav).not.toContainText('Rent');
+    await expect(nav.getByRole('link')).toHaveText([
+      /^Today/,
+      /^Rooms/,
+      /^Complaints/,
+      /^Rent desk/,
+    ]);
     await expect(page.getByRole('banner')).toContainText('Sunrise Koramangala');
     // Owner URLs bounce back to the warden area ("hide, don't lock").
     for (const url of ['/owner/setup', '/owner/approvals', '/owner/rent']) {

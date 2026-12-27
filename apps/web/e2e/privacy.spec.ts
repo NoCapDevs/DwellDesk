@@ -41,7 +41,7 @@ test('a cancelled booking’s ID is deleted, and the owner downloads their tenan
   // Rent names the room they booked, and the day they join.
   const month = new Date(inAWeek).toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
   await owner.goto('/owner/rent');
-  await expect(owner.getByRole('button', { name: fullName })).toContainText(
+  await expect(owner.getByRole('listitem').filter({ hasText: fullName })).toContainText(
     `Room ${room} · ${label}, joining ${Number(inAWeek.slice(8))} ${month}`,
   );
 
@@ -56,11 +56,11 @@ test('a cancelled booking’s ID is deleted, and the owner downloads their tenan
 
   // The photo is now due; deleting it empties the list.
   await owner.goto('/owner');
-  await owner.getByText(/old ID photos? to delete/).click();
+  await owner.getByText(/ID photos?( and .*)? to delete/).click();
   await expect(owner).toHaveURL(/\/owner\/privacy$/);
   const row = owner.getByRole('listitem').filter({ hasText: fullName });
   await expect(row).toContainText('Booking cancelled');
-  await owner.getByRole('button', { name: /^Delete \d+ ID photos?$/ }).click();
+  await owner.getByRole('button', { name: /^Delete \d+ ID photos?/ }).click();
   await expect(owner.getByText('Nothing to delete right now.')).toBeVisible();
 
   // Download: a CSV with the tenant, and nothing about their ID.

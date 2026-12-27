@@ -18,10 +18,13 @@ Nothing is sent and no PG is switched on in this part. It needs no WhatsApp keys
 | Who | What |
 |---|---|
 | Owners | Everyone who joins through a link now waits for their approval. The resident can still move in. Someone who was flagged earlier shows again, so they can still be approved |
+| Owners | **Rent works in a new way:** residents pay at the desk and send a screenshot, wardens record cash, and the owner approves or flags. Saved UPI IDs are deleted and the pay buttons go. Payments that were already waiting show as **Earlier entries** |
+| Owners | **Download PDF** with a resident's details and ID |
 | Owners | **Undo** on a payment that was confirmed by mistake. The receipt then says Cancelled |
 | Owners | On Rent, a resident's bills and payments show a moment after opening that resident. Someone who has booked shows with their room and the day they join, no longer as "Moved out" |
 | Owners | Privacy: the ID photo of someone who was turned down can now be deleted. If there are any, Home asks as before |
-| Wardens | A Rent page with what each resident owes, one by one, without a total |
+| Wardens | A rent desk: record cash, answer what the owner flagged, and see what each resident owes, one by one, without a total. The cash handover form is gone |
+| Residents | **No more Pay by UPI.** After paying at the desk they send a screenshot, or confirm the cash the warden recorded |
 | Residents | A WhatsApp box on the joining form, not ticked, and a WhatsApp switch on their page. It says their PG doesn't send these yet |
 | Owners and wardens | **WhatsApp** under the person button at the top. It says "Not on for (their PG) yet" |
 
@@ -31,7 +34,7 @@ Nothing is sent and no PG is switched on in this part. It needs no WhatsApp keys
 
 - [ ] Staging was checked on a phone: sign in, a joining link, cash, rent, approve.
 - [ ] GitHub shows green for the commit that goes live.
-- [x] The update was rehearsed with all 21 changes: [see below](#rehearsed-on-27-december-2026). If another change is
+- [x] The update was rehearsed with all 23 changes: [see below](#rehearsed-on-27-december-2026). If another change is
       added, rehearse again.
 - [ ] Production has a backup from today: Supabase › DwellDesk-prod › Database › Backups. The free plan has
       none, so the organisation is on **Pro** first.
@@ -49,7 +52,7 @@ select (select count(*) from public.invoices) as bills,
 
 ### The update
 
-1. **List what will change.** It must be exactly 21 files, `20261220000006` to `20261227000003`:
+1. **List what will change.** It must be exactly 23 files, `20261220000006` to `20261227000005`:
 
    ```powershell
    pnpm exec supabase db push --dry-run --remote=oldrvrlospsdyuancizz
@@ -81,7 +84,7 @@ select (select count(*) from public.invoices) as bills,
 
 ### Rehearsed on 27 December 2026
 
-On our own computer, with production's exact code and database version, all 21 changes and made-up data. One of its PGs
+On our own computer, with production's exact code and database version, all 23 changes and made-up data. One of its PGs
 had 202 residents and 1,891 bills.
 
 | | Result |
@@ -97,9 +100,9 @@ Meta asks for its address. Every PG is still off. Then, with a PG of your own:
 
 - [ ] Switch on its **Answers** on `/founders`. Connect your phone, and get answers to `hi` and `rent due`.
 - [ ] Switch on **Actions**. Record cash with `cash 100 (a name)`, tap Confirm, and find it on the web.
-- [ ] Switch on **Automatic messages** before the templates are approved, and record cash as the warden. The owner
+- [ ] Switch on **Automatic messages** before the templates are approved, and record full cash as the warden, and confirm it as the resident. The owner
       gets an email, which shows that the second mailbox works.
-- [ ] Do the same once they are approved. The owner's phone gets it, with Approve.
+- [ ] Do the same once they are approved. The owner's phone gets it, with View payment.
 
 ## Part C. One step at a time
 

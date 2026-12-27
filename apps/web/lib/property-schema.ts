@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isValidUpiId, rupees, type Paise } from '@dwelldesk/core';
+import { rupees, type Paise } from '@dwelldesk/core';
 
 const wholeNumber = (label: string, min: number, max: number) =>
   z.coerce
@@ -23,12 +23,6 @@ export const propertySchema = z
     area: optionalText(120).optional().default(''),
     city: z.string().trim().min(1, 'Enter the city').max(80),
     address: optionalText(500),
-    upiId: z
-      .string()
-      .trim()
-      .refine((v) => v === '' || isValidUpiId(v), 'Enter a UPI ID like yourname@okhdfc')
-      .transform((v) => (v === '' ? null : v)),
-    payeeName: optionalText(80),
     billingMode: z.enum(['calendar', 'anniversary'], { error: 'Choose how rent months work' }),
     dueDay: wholeNumber('the due day', 1, 31),
     depositMonths: wholeNumber('deposit months', 0, 3).default(2),
@@ -56,8 +50,6 @@ export const propertySchema = z
 export type PropertyInput = z.infer<typeof propertySchema>;
 
 export interface SettingsUpdate {
-  upi_id: string | null;
-  payee_name: string | null;
   billing_mode: 'calendar' | 'anniversary';
   due_day: number;
   deposit_months: number;
@@ -75,8 +67,6 @@ export interface SettingsUpdate {
 export function toSettingsRow(v: PropertyInput): SettingsUpdate {
   const none = v.lateFeeKind === 'none';
   return {
-    upi_id: v.upiId,
-    payee_name: v.payeeName,
     billing_mode: v.billingMode,
     due_day: v.dueDay,
     deposit_months: v.depositMonths,

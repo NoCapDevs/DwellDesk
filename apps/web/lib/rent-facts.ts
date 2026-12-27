@@ -33,7 +33,9 @@ const schema = z.object({
       join_date: day,
       bill_from: day.nullable(),
       move_out_date: day.nullable(),
+      /** Left on their bills, without what waits for approval. */
       due: paise,
+      waiting: paise.default(0 as Paise),
       advance: paise,
       oldest_due: day.nullable(),
       terms: z.array(z.object({ id: z.string(), from: day, rent: paise, add_ons: z.unknown() })),
@@ -52,6 +54,8 @@ const schema = z.object({
       due_date: day,
       outstanding: paise,
       fees: paise,
+      /** The day everything for it was sent: no late fees after that. */
+      sent_on: day.nullable(),
     }),
   ),
   rules: z

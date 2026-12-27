@@ -42,5 +42,5 @@ export const wardenNav: readonly NavItem[] = [
   { href: '/warden', label: 'Today', icon: icon(HOME) },
   { href: '/warden/beds', label: 'Rooms', icon: icon(BEDS) },
   { href: '/warden/complaints', label: 'Complaints', icon: icon(WRENCH) },
-  { href: '/warden/cash', label: 'Cash', icon: icon(CASH) },
+  { href: '/warden/cash', label: 'Rent desk', icon: icon(CASH) },
 ];
