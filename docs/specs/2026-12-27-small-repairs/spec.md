@@ -1,6 +1,6 @@
 # Small repairs: Rent, complaints and old ID photos
 
-**Status: built and tested, 27 December 2026.** Asked for by the owner ("Repair all three").
+**Status: built and on staging, 27 December 2026. Not on production yet.** Asked for by the owner ("Repair all three").
 The owner then asked for the fifth too. Found during the [long lists](../2026-12-27-long-lists/spec.md#not-included-found-on-the-way). The fourth turned up while
 repairing the third.
 
