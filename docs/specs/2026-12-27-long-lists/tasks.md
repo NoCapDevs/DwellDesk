@@ -11,7 +11,7 @@
 - [x] Browser test at 390px with over 1,000 bills, payments, lines, late fees and residents
 - [x] Late fees: over 1,000 already charged, none offered or charged again on a later day (database, unit and browser)
 - [x] Times after, in the spec
-- [ ] All checks
+- [x] All checks
 - [x] `whatsapp-release.md` (last paragraph, number of files), task 14 "Found while preparing", `build-status.md`,
       one line each in `techstack.md` and `CLAUDE.md`
 - [ ] Rehearse the production update again, now with 19 files (by the session that prepared the release)
