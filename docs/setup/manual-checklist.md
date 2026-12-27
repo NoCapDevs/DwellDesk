@@ -1,7 +1,8 @@
 # Manual checklist: everything you do by hand
 
 Every step that needs a person, from the start to the pilot, in order. Tick what's done and
-do the rest top to bottom. Items already ticked were done by Claude and checked.
+do the rest top to bottom. Items already ticked were done by Claude and checked. The short version, with what to do
+first: [your to-do list](../guides/your-to-do.md).
 
 Two Supabase projects, both in Mumbai:
 
