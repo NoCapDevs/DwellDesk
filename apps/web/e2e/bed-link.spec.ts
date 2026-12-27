@@ -76,7 +76,7 @@ test('warden discount → owner flags, then approves', async ({ browser }) => {
   await owner.getByText(`Approve ${name}`).click();
   const card = owner.getByRole('group', { name });
   await expect(owner.getByText(`set a different rent for ${name}`)).toBeVisible();
-  await expect(owner.getByText('instead of your standard ₹9,000')).toBeVisible();
+  await expect(card.getByText('instead of your standard ₹9,000')).toBeVisible();
   await noHorizontalScroll(owner);
   await card.getByRole('button', { name: 'Flag' }).click();
   await expect(owner.getByText(/^Flagged\./)).toBeVisible();

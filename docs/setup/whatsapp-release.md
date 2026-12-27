@@ -17,7 +17,7 @@ Nothing is sent and no PG is switched on in this part. It needs no WhatsApp keys
 
 | Who | What |
 |---|---|
-| Owners | Everyone who joins through a link now waits for their approval. The resident can still move in |
+| Owners | Everyone who joins through a link now waits for their approval. The resident can still move in. Someone who was flagged earlier shows again, so they can still be approved |
 | Owners | **Undo** on a payment that was confirmed by mistake. The receipt then says Cancelled |
 | Owners | On Rent, a resident's bills and payments show a moment after opening that resident |
 | Wardens | A Rent page with what each resident owes, one by one, without a total |
@@ -30,7 +30,8 @@ Nothing is sent and no PG is switched on in this part. It needs no WhatsApp keys
 
 - [ ] Staging was checked on a phone: sign in, a joining link, cash, rent, approve.
 - [ ] GitHub shows green for the commit that goes live.
-- [ ] The update was rehearsed again with all 19 changes. The rehearsal below had 18.
+- [x] The update was rehearsed with all 19 changes: [see below](#rehearsed-on-27-december-2026). If another change is
+      added, rehearse again.
 - [ ] Production has a backup from today: Supabase › DwellDesk-prod › Database › Backups. The free plan has
       none, so the organisation is on **Pro** first.
 - [ ] It's a quiet hour, such as after 9 pm.
@@ -53,11 +54,12 @@ select (select count(*) from public.invoices) as bills,
    pnpm exec supabase db push --dry-run --remote=oldrvrlospsdyuancizz
    ```
 
-2. **Update the database:** the same command without `--dry-run`. In the rehearsal it took 3 seconds.
+2. **Update the database:** the same command without `--dry-run`. In the rehearsal it took 2 seconds.
 3. **Check it**, in the SQL editor:
    - the query above gives the same numbers as before;
    - `select public.wa_check_figures();` says `0 different`.
-4. **Open the live site**, still with the old code, as an owner: Home, Rent, Rooms. There's no hurry to do step 5.
+4. **Open the live site**, still with the old code, as an owner: Home, Rent, Rooms. There's no hurry to do step 5. Until
+   then the old site asks the owner to approve everyone who joins, worded as if their rent were different.
 5. **Update the code:**
 
    ```powershell
@@ -76,15 +78,14 @@ select (select count(*) from public.invoices) as bills,
 | A figure in the database | Repair it with a new migration. Don't undo old ones |
 | Data is damaged | Restore the backup. Everything entered since is lost, so only as a last resort |
 
-### Rehearsed on 26 December 2026
+### Rehearsed on 27 December 2026
 
-On our own computer, with production's exact code and database version, made-up data and the 18 changes there were that
-day. The 19th, `20261227000001` ([long lists](../specs/2026-12-27-long-lists/spec.md)), came a day later: rehearse again
-with it.
+On our own computer, with production's exact code and database version, all 19 changes and made-up data. One of its PGs
+had 202 residents and 1,891 bills.
 
 | | Result |
 |---|---|
-| The database update | 3 seconds. Every bill, balance, bed and row count was the same before and after |
+| The database update | 2 seconds. Every bill, balance, bed and row count was the same before and after |
 | Today's live site on the new database | All its browser tests pass, so step 5 can wait and a rollback works |
 | The new site without any WhatsApp keys | Works. Messages sent to its WhatsApp addresses are refused |
 

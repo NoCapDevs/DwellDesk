@@ -41,12 +41,12 @@ two weeks on trial PGs without a wrong amount. Where each stands:
 
 ## Rehearsal
 
-On our own computer, with production's exact code and database version, made-up data and the 18 changes there were that
-day (26 Dec). [Long lists](../2026-12-27-long-lists/spec.md) added a 19th, so it is rehearsed again before the update.
+On our own computer, with production's exact code and database version and made-up data. On 26 Dec with the 18 changes
+there were then, and on 27 Dec with all 19, after [long lists](../2026-12-27-long-lists/spec.md) had added one. Both times:
 
 | | Result |
 |---|---|
-| Update the database | 3 seconds. Every bill, balance, bed and row count was the same before and after |
+| Update the database | 2 to 3 seconds. Every bill, balance, bed and row count was the same before and after |
 | The old site on the new database | All its browser tests pass. So the code can follow later, and can go back on its own |
 | The new site without WhatsApp keys | Works. Its WhatsApp addresses refuse everything |
 

@@ -1,6 +1,6 @@
 # Long lists: right figures after 1,000 bills
 
-**Status: approved and built on 27 December 2026. Not on staging or production yet.**
+**Status: approved, built and on staging, 27 December 2026. Not on production yet.**
 Found while preparing the WhatsApp release: [task 14](../2026-12-26-wa-task-14-release/spec.md#found-while-preparing).
 It comes before step 5 there (every PG on WhatsApp).
 

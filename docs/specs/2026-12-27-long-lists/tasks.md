@@ -14,4 +14,4 @@
 - [x] All checks
 - [x] `whatsapp-release.md` (last paragraph, number of files), task 14 "Found while preparing", `build-status.md`,
       one line each in `techstack.md` and `CLAUDE.md`
-- [ ] Rehearse the production update again, now with 19 files (by the session that prepared the release)
+- [x] Rehearse the production update again, now with 19 files (27 Dec)
