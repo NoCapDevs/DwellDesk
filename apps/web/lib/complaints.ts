@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { loadBoard } from '@/lib/bed-board';
+import { placesOf } from '@/lib/bed-board-model';
+import { everyRow } from '@/lib/long-lists';
 import { createAnonClient } from '@/lib/supabase/anon';
 import { firstNames, whenIn } from '@/lib/wa/via';
 import type { Supabase } from '@/lib/supabase/server';
@@ -9,6 +11,8 @@ export * from '@/lib/complaint-categories';
 /** Complaints (spec docs/specs/2026-12-13-complaints). */
 export const STATUS_LABEL = { open: 'Open', in_progress: 'Being fixed', fixed: 'Fixed' } as const;
 export type ComplaintStatus = keyof typeof STATUS_LABEL;
+/** The page lists everything that isn't fixed, and this many that were fixed last. */
+export const FIXED_SHOWN = 100;
 
 export interface StaffComplaint {
   id: string;
@@ -27,30 +31,30 @@ export interface StaffComplaint {
 }
 
 export async function loadStaffComplaints(supabase: Supabase, propertyId: string) {
-  const [floors, { data, error }] = await Promise.all([
-    loadBoard(supabase, propertyId),
+  const ofThisPg = () =>
     supabase
       .from('complaints')
       .select(
         'id, tenancy_id, category, note, status, created_at, reopened, complaint_updates(note, created_at, channel, actor_id, actor_role)',
       )
-      .eq('property_id', propertyId)
-      .order('created_at', { ascending: false })
-      .limit(100),
+      .eq('property_id', propertyId);
+  const [floors, open, { data: fixed, error }] = await Promise.all([
+    loadBoard(supabase, propertyId),
+    everyRow(() => ofThisPg().neq('status', 'fixed')),
+    ofThisPg().eq('status', 'fixed').order('fixed_at', { ascending: false }).limit(FIXED_SHOWN),
   ]);
   if (error) throw error;
-  const who = new Map<string, { name: string; place: string }>();
+  const data = [...open, ...fixed];
+  const who = placesOf(floors);
   const tenants: { tenancyId: string; label: string }[] = [];
   for (const f of floors)
     for (const r of f.rooms)
       for (const b of r.beds)
-        if (b.tenancyId && b.tenantName) {
-          who.set(b.tenancyId, { name: b.tenantName, place: `Room ${r.name} · ${b.label}` });
+        if (b.tenancyId && b.tenantName)
           tenants.push({
             tenancyId: b.tenancyId,
             label: `${b.tenantName} · Room ${r.name} ${b.label}`,
           });
-        }
   const names = await firstNames(
     supabase,
     data.flatMap((c) =>
@@ -71,7 +75,7 @@ export async function loadStaffComplaints(supabase: Supabase, propertyId: string
     return {
       id: c.id,
       tenancyId: c.tenancy_id,
-      tenantName: who.get(c.tenancy_id)?.name ?? 'Former resident',
+      tenantName: who.get(c.tenancy_id)?.name || 'Former resident',
       place: who.get(c.tenancy_id)?.place ?? '',
       category: c.category,
       note: c.note,

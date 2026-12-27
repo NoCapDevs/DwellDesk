@@ -14,6 +14,8 @@ const email = `long-${letters(10)}@example.test`;
  * - Four owe this month and were charged their late fee yesterday. "Fee Due" wasn't charged yet.
  * - "Not Late" has three more days to pay. "Month Missing" has no bill for one month long ago.
  * - The warden wrote down cash twice, years ago. The owner never looked at it.
+ * - Asha's tap has dripped for 90 days. 120 complaints came after it, and all were fixed.
+ * - The 1,060 who left each have an old ID photo that is due for deletion.
  */
 const longHistory = `
   insert into auth.users (id, instance_id, email, aud, role, email_confirmed_at, created_at, updated_at, raw_app_meta_data, raw_user_meta_data,
@@ -67,7 +69,16 @@ const longHistory = `
     select '${org}', '${pg}', stay, rent + case when fee_on is null then 0 else 20000 end, 'upi', (400000000000 + row_number() over (order by id))::text, paid_on, 'confirmed', '${owner}', 'owner', '${owner}', paid_on, paid_on
     from bill where paid_on is not null order by paid_on;
   insert into public.payments (org_id, property_id, tenancy_id, amount, method, paid_on, status, recorded_by, recorded_role, created_at)
-    select '${org}', '${pg}', stay, case name when 'Left 1058' then 100000 else 200000 end, 'cash', due, 'pending', '${warden}', 'warden', due from bill where name in ('Left 1058', 'Left 1059');`;
+    select '${org}', '${pg}', stay, case name when 'Left 1058' then 100000 else 200000 end, 'cash', due, 'pending', '${warden}', 'warden', due from bill where name in ('Left 1058', 'Left 1059');
+
+  insert into public.complaints (org_id, property_id, tenancy_id, category, note, raised_by_role, created_at)
+    select '${org}', '${pg}', id, 'plumbing', 'Tap drips', 'warden', now() - interval '90 days' from stay where name = 'Asha Stayer';
+  insert into public.complaints (org_id, property_id, tenancy_id, category, note, status, raised_by_role, created_at, fixed_at)
+    select '${org}', '${pg}', id, 'cleaning', 'Dusty ' || n, 'fixed', 'warden', now() - n * interval '12 hours', now() - n * interval '11 hours' from stay, generate_series(1, 120) n where name = 'Asha Stayer';
+
+  insert into public.id_documents (id, org_id, tenancy_id, doc_type, storage_path, status, uploaded_at)
+    select doc, '${org}', id, 'aadhaar', 'org/${org}/ids/' || doc, 'replaced', first from (select public.uuid_v7() as doc, id, first from stay where name like 'Left %') d;
+  insert into storage.objects (bucket_id, name) select 'ids', storage_path from public.id_documents where org_id = '${org}';`;
 
 /** Takes the whole account away again: other tests look at every PG. */
 const removeIt = `
@@ -79,6 +90,7 @@ const removeIt = `
     end loop;
   end $$;
   delete from public.organizations where id = '${org}';
+  delete from storage.objects where bucket_id = 'ids' and name like 'org/${org}/%';
   set session_replication_role = default;
   delete from auth.users where id in ('${owner}', '${warden}');`;
 
@@ -114,6 +126,8 @@ test('a PG with over 1,000 bills, payments and late fees: every figure, bill and
       '1 bill ready to create',
       '₹15,014',
       '₹73,400 still to collect',
+      '1 complaint open over 2 days',
+      '1060 old ID photos to delete',
     ])
       await expect(page.getByText(text, { exact: true })).toBeVisible();
     await noHorizontalScroll(page);
@@ -198,6 +212,39 @@ test('a PG with over 1,000 bills, payments and late fees: every figure, bill and
     expect(payments).toHaveLength(1086);
     // The two cash entries have no UPI reference.
     expect(different(payments.map((p) => p[6]))).toBe(1085);
+  });
+
+  await test.step('an open complaint with 120 newer ones after it', async () => {
+    await page.goto('/owner/complaints');
+    const tap = page.getByRole('button', { name: /Tap drips/ });
+    await expect(tap).toContainText('Over 2 days');
+    await expect(page.getByText('Fixed (last 100)')).toBeVisible();
+    await noHorizontalScroll(page);
+    // Marked fixed by mistake: it is the last one fixed, so it is still there to reopen.
+    await tap.click();
+    await page.getByRole('button', { name: 'Mark fixed' }).click();
+    await page.getByLabel('What was done?').fill('Washer replaced');
+    await page.getByRole('button', { name: 'Mark fixed' }).click();
+    await expect(page.getByText('No open complaints.')).toBeVisible();
+    await page.getByText('Fixed (last 100)').click();
+    await tap.click();
+    await page.getByRole('button', { name: 'Reopen' }).click();
+    await expect(tap).toContainText('Over 2 days');
+  });
+
+  await test.step('1,060 old ID photos, deleted with one press', async () => {
+    await page.goto('/owner/privacy');
+    await expect(page.getByText('and 60 more')).toBeVisible();
+    await page.getByRole('button', { name: 'Delete 1060 ID photos' }).click();
+    await expect(page.getByText('Nothing to delete right now.')).toBeVisible({ timeout: 30_000 });
+    expect(
+      localSql(
+        `select status, count(*) from public.id_documents where org_id = '${org}' group by 1`,
+      ),
+    ).toBe('deleted|1060');
+    expect(localSql(`select count(*) from storage.objects where name like 'org/${org}/%'`)).toBe(
+      '0',
+    );
   });
   await page.context().close();
 });

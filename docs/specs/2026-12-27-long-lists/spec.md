@@ -99,9 +99,8 @@ These can't pass 1,000 in a real PG, so they stay as they are:
   1,000 beds; our owners have 30 to 200.
 - One row for each person who owes now: the warden's Rent due, and the "owes" mark on Rooms.
 - One resident's own page, receipts and move-out.
-- Old ID photos to delete: see the last section.
 
-These show only the newest on purpose: complaints 100, enquiries 300, handovers 30, a warden's entries 20.
+These show only the newest on purpose: fixed complaints 100, enquiries 300, handovers 30, a warden's entries 20.
 
 ## Speed
 
@@ -155,11 +154,11 @@ Two small things turned up while building:
 
 ## Not included, found on the way
 
-- **An old open complaint can drop off the list.** Home counts every open complaint, but the Complaints page shows only
-  the newest 100 of all.
-- **More than 500 old ID photos can't be cleared.** The files are deleted, but the database refuses to note more than
-  500 at once, so the list never empties. A PG gets there only if nobody deletes for years.
-- **Someone who is booked but hasn't moved in yet** shows on Rent as "Moved out".
-- **The largest PG's 2 seconds** can come down by almost half, by adding up each bill once in the database.
+Three smaller faults that were there before. They were repaired the same day: see
+[small repairs](../2026-12-27-small-repairs/spec.md).
 
-I can repair these separately.
+- An old open complaint could drop off the list.
+- More than 500 old ID photos couldn't be cleared.
+- Someone who had booked but not moved in yet showed on Rent as "Moved out".
+
+Still possible: **the largest PG's 2 seconds** can come down by almost half, by adding up each bill once in the database.

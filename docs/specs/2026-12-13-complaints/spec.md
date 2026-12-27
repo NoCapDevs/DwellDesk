@@ -36,7 +36,8 @@ audit log stays for sensitive actions.
 - **Tenant page:** *Raise a complaint* (category buttons and note) and *Your complaints* (status
   in words; *Still not fixed?* reopen within 3 days).
 - **Warden › Complaints** (new tab): open and in-progress first, oldest first; tap to
-  *Start work* / *Mark fixed* (with what was done); *Log a complaint* for a tenant.
+  *Start work* / *Mark fixed* (with what was done); *Log a complaint* for a tenant. Everything that isn't fixed is
+  listed, then the 100 that were fixed last.
 - **Owner › Complaints** (from Home): the same list. Home shows *N complaints open over 2 days*.
 
 ## Done when

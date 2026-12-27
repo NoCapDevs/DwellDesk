@@ -138,7 +138,7 @@ export default async function OwnerHome() {
     { data: openComplaints },
     { data: notices },
     { data: applications },
-    { data: dueIds },
+    { count: dueIds },
   ] = await Promise.all([
     supabase
       .from('property_settings')
@@ -171,7 +171,11 @@ export default async function OwnerHome() {
       .select('id, id_documents(status)')
       .eq('property_id', ctx.current.id)
       .eq('status', 'pending'),
-    supabase.rpc('id_deletion_due', { p_property_id: ctx.current.id }),
+    supabase.rpc(
+      'id_deletion_due',
+      { p_property_id: ctx.current.id },
+      { count: 'exact', head: true },
+    ),
   ]);
   const [week, rates, { count: newEnquiries }, handovers, wardens, undelivered, askWhatsApp] =
     await Promise.all([
@@ -339,7 +343,7 @@ export default async function OwnerHome() {
     });
   }
 
-  const oldIds = dueIds?.length ?? 0;
+  const oldIds = dueIds ?? 0;
   if (oldIds > 0) {
     todos.push({
       title: `${oldIds} old ID ${oldIds === 1 ? 'photo' : 'photos'} to delete`,

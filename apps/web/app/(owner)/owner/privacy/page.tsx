@@ -60,21 +60,24 @@ export default async function PrivacyPage() {
           ID photos are deleted {days} days after a resident leaves, and straight away when a
           booking is cancelled or a photo is replaced. You can change the days in PG settings.
         </p>
-        {due.length === 0 ? (
+        {due.count === 0 ? (
           <Card>
             <p className="text-base">Nothing to delete right now.</p>
           </Card>
         ) : (
           <Card className="space-y-3">
             <ul className="divide-y divide-line">
-              {due.map((d) => (
+              {due.first.map((d) => (
                 <li key={d.docId} className="py-2">
                   <p className="text-base font-semibold">{d.name}</p>
                   <p className="text-sm text-ink-muted">{why(d)}</p>
                 </li>
               ))}
             </ul>
-            <DeleteIdsForm count={due.length} action={deleteDueIds} />
+            {due.count > due.first.length && (
+              <p className="text-base">and {due.count - due.first.length} more</p>
+            )}
+            <DeleteIdsForm count={due.count} action={deleteDueIds} />
           </Card>
         )}
       </section>

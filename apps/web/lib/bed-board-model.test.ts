@@ -4,6 +4,7 @@ import {
   countBoard,
   currentRent,
   filterBoard,
+  placesOf,
   statusLabel,
   type BoardBed,
   type BoardFloor,
@@ -75,6 +76,44 @@ describe('countBoard', () => {
       leaving: 1,
       blocked: 1,
     });
+  });
+});
+
+describe('placesOf', () => {
+  const joiningOn = localDate('2027-01-20');
+  const board = (...beds: BoardBed[]): BoardFloor[] => [
+    { id: 'f', name: 'F', rooms: [{ id: 'r', name: '101', beds }] },
+  ];
+
+  it('names the bed someone is in, or the one they booked and when they join', () => {
+    const places = placesOf(
+      board(
+        bed('A', 'on_notice', {
+          tenancyId: 'asha',
+          tenantName: 'Asha',
+          nextTenancyId: 'ravi',
+          nextTenantName: 'Ravi',
+          joiningOn,
+        }),
+        bed('B', 'reserved', { nextTenancyId: 'neha', nextTenantName: 'Neha', joiningOn }),
+        bed('C', 'vacant'),
+      ),
+    );
+    expect(Object.fromEntries(places)).toEqual({
+      asha: { name: 'Asha', place: 'Room 101 · A' },
+      ravi: { name: 'Ravi', place: 'Room 101 · A, joining 20 Jan' },
+      neha: { name: 'Neha', place: 'Room 101 · B, joining 20 Jan' },
+    });
+  });
+
+  it('who is changing rooms is still in the old one', () => {
+    const old = bed('A', 'on_notice', { tenancyId: 'asha', tenantName: 'Asha' });
+    const next = { nextTenancyId: 'asha', nextTenantName: 'Asha', joiningOn };
+    for (const floors of [
+      board(old, bed('B', 'reserved', next)),
+      board(bed('0', 'reserved', next), old),
+    ])
+      expect(placesOf(floors).get('asha')?.place).toBe('Room 101 · A');
   });
 });
 

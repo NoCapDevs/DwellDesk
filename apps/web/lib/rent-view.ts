@@ -1,5 +1,6 @@
-import { localDate, type LocalDate, type Paise } from '@dwelldesk/core';
-import { loadBoard } from '@/lib/bed-board';
+import { compare, formatDate, localDate, type LocalDate, type Paise } from '@dwelldesk/core';
+import { businessToday, loadBoard } from '@/lib/bed-board';
+import { placesOf } from '@/lib/bed-board-model';
 import { everyRow } from '@/lib/long-lists';
 import type { PaymentMethod } from '@/lib/payment-label';
 import { receiptNumber } from '@/lib/receipt';
@@ -109,13 +110,16 @@ export async function loadRentView(supabase: Supabase, propertyId: string): Prom
     loadPayments(supabase, { property_id: propertyId, status: 'pending' }),
   ]);
 
-  const places = new Map<string, string>();
-  for (const f of floors)
-    for (const r of f.rooms)
-      for (const b of r.beds)
-        if (b.tenancyId) places.set(b.tenancyId, `Room ${r.name} · ${b.label}`);
-  const placeOf = (tenancyId: string) => places.get(tenancyId) ?? 'Moved out';
-  const names = new Map(facts.people.map((p) => [p.id, p.name]));
+  const today = businessToday();
+  const places = placesOf(floors);
+  const people = new Map(facts.people.map((p) => [p.id, p]));
+  const placeOf = (tenancyId: string) => {
+    const place = places.get(tenancyId)?.place;
+    if (place) return place;
+    // The board names only the first of several people who booked the same bed.
+    const joins = people.get(tenancyId)?.join_date;
+    return joins && compare(joins, today) > 0 ? `Joining ${formatDate(joins)}` : 'Moved out';
+  };
 
   return {
     collectedThisMonth: facts.collected,
@@ -123,7 +127,7 @@ export async function loadRentView(supabase: Supabase, propertyId: string): Prom
     overdue: facts.late,
     pending: waiting.map((p) => ({
       ...p,
-      tenantName: names.get(p.tenancyId) ?? '',
+      tenantName: people.get(p.tenancyId)?.name ?? '',
       place: placeOf(p.tenancyId),
     })),
     tenants: facts.people

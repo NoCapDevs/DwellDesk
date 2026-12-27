@@ -187,7 +187,7 @@ export function buildExport(
   return paymentsCsv(supabase, propertyId);
 }
 
-/** Who and why for each ID file due for deletion. */
+/** Who and why for an ID file due for deletion. */
 export interface DueId {
   docId: string;
   name: string;
@@ -195,13 +195,24 @@ export interface DueId {
   leftOn: string | null;
 }
 
-export async function loadDueIds(supabase: Supabase, propertyId: string): Promise<DueId[]> {
-  const { data, error } = await supabase.rpc('id_deletion_due', { p_property_id: propertyId });
+/** The first 1,000 that are due, and how many there are in all. */
+export async function loadDueIds(
+  supabase: Supabase,
+  propertyId: string,
+): Promise<{ first: DueId[]; count: number }> {
+  const { data, count, error } = await supabase.rpc(
+    'id_deletion_due',
+    { p_property_id: propertyId },
+    { count: 'exact' },
+  );
   if (error) throw error;
-  return (data ?? []).map((d) => ({
-    docId: d.doc_id,
-    name: d.tenant_name,
-    reason: d.reason as DueId['reason'],
-    leftOn: d.left_on,
-  }));
+  return {
+    first: data.map((d) => ({
+      docId: d.doc_id,
+      name: d.tenant_name,
+      reason: d.reason as DueId['reason'],
+      leftOn: d.left_on,
+    })),
+    count: count ?? data.length,
+  };
 }

@@ -8,6 +8,7 @@ import type { ActionResult } from '@/lib/action';
 import {
   CATEGORIES,
   categoryLabel,
+  FIXED_SHOWN,
   STATUS_LABEL,
   type StaffComplaint,
   type TenantComplaint,
@@ -143,7 +144,7 @@ export function ComplaintsBoard({
       {fixed.length > 0 && (
         <details className="rounded-card border border-line bg-surface p-3">
           <summary className="min-h-tap cursor-pointer text-base font-semibold">
-            Fixed ({fixed.length})
+            Fixed ({fixed.length < FIXED_SHOWN ? fixed.length : `last ${FIXED_SHOWN}`})
           </summary>
           <ul className="mt-2">{fixed.map(row)}</ul>
         </details>

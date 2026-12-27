@@ -38,6 +38,13 @@ test('a cancelled booking’s ID is deleted, and the owner downloads their tenan
   await tenant.getByRole('button', { name: 'Join' }).click();
   await expect(tenant.getByRole('heading', { name: /^You’re in/ })).toBeVisible();
 
+  // Rent names the room they booked, and the day they join.
+  const month = new Date(inAWeek).toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
+  await owner.goto('/owner/rent');
+  await expect(owner.getByRole('button', { name: fullName })).toContainText(
+    `Room ${room} · ${label}, joining ${Number(inAWeek.slice(8))} ${month}`,
+  );
+
   // …that is cancelled before they move in.
   await owner.goto('/owner/beds');
   await owner
