@@ -47,6 +47,29 @@ async function residentSignsIn(page: Page, link: string, email: string) {
   await expect(page.getByRole('heading', { name: 'Where do you stay?' })).toBeVisible();
 }
 
+/** Picks a free bed, fills in the form with an ID photo, and sends it. */
+async function sendDetails(page: Page, room: string, bed: string, fullName: string) {
+  await page.getByRole('button', { name: `Room ${room}, bed ${bed}` }).click();
+  await expect(page.getByText(`✓ Room ${room}-${bed}`)).toBeVisible();
+  await noHorizontalScroll(page);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Full name').fill(fullName);
+  await page.getByLabel('Mobile number').fill(`98${digits(8)}`);
+  await page.getByLabel('College or company').fill('Infosys');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Their name').fill('Sunita Joshi');
+  await page.getByLabel('Their mobile').fill(`97${digits(8)}`);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.locator('input[name=idFile]').setInputFiles(await idPhoto(page));
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel(/house rules/).check();
+  await page.getByLabel(/can keep my details/).check();
+  await page.getByRole('button', { name: 'Send to my warden' }).click();
+  await expect(
+    page.getByRole('heading', { name: `Thanks, ${fullName.split(' ')[0]}!` }),
+  ).toBeVisible();
+}
+
 test('residents fill in their own details, staff check them, the owner locks', async ({
   browser,
 }) => {
@@ -57,23 +80,7 @@ test('residents fill in their own details, staff check them, the owner locks', a
   // Resident 1 claims G01-A through the link.
   const neha = await newPhone(browser);
   await residentSignsIn(neha, link, `neha-${letters(6)}@example.test`);
-  await neha.getByRole('button', { name: 'Room G01, bed A' }).click();
-  await expect(neha.getByText('✓ Room G01-A')).toBeVisible();
-  await noHorizontalScroll(neha);
-  await neha.getByRole('button', { name: 'Continue' }).click();
-  await neha.getByLabel('Full name').fill('Neha Joshi');
-  await neha.getByLabel('Mobile number').fill(`98${digits(8)}`);
-  await neha.getByLabel('College or company').fill('Infosys');
-  await neha.getByRole('button', { name: 'Continue' }).click();
-  await neha.getByLabel('Their name').fill('Sunita Joshi');
-  await neha.getByLabel('Their mobile').fill(`97${digits(8)}`);
-  await neha.getByRole('button', { name: 'Continue' }).click();
-  await neha.locator('input[name=idFile]').setInputFiles(await idPhoto(neha));
-  await neha.getByRole('button', { name: 'Continue' }).click();
-  await neha.getByLabel(/house rules/).check();
-  await neha.getByLabel(/can keep my details/).check();
-  await neha.getByRole('button', { name: 'Send to my warden' }).click();
-  await expect(neha.getByRole('heading', { name: 'Thanks, Neha!' })).toBeVisible();
+  await sendDetails(neha, 'G01', 'A', 'Neha Joshi');
   await expect(neha.getByText(/check Room G01-A against the register/)).toBeVisible();
 
   // Resident 2 can't take the same bed.
@@ -104,6 +111,16 @@ test('residents fill in their own details, staff check them, the owner locks', a
   await expect(warden.getByRole('button', { name: 'Room G02-A is not empty' })).toBeVisible();
   await expect(warden.getByRole('button', { name: 'Lock resident list' })).toHaveCount(0);
   await noHorizontalScroll(warden);
+
+  // Kiran asks for another bed but doesn't live here, so the owner deletes their ID photo.
+  await sendDetails(kiran, 'G02', 'B', 'Kiran Rao');
+  await warden.reload();
+  await warden.getByRole('button', { name: 'Not living here' }).click();
+  await expect(warden.getByText('Marked not living here')).toBeVisible();
+  await owner.goto('/owner/privacy');
+  await expect(owner.getByRole('listitem').filter({ hasText: 'Kiran Rao' })).toBeVisible();
+  await owner.getByRole('button', { name: 'Delete 1 ID photo' }).click();
+  await expect(owner.getByText('Nothing to delete right now.')).toBeVisible();
 
   // The owner locks; residents become tenancies.
   await owner.goto('/owner');

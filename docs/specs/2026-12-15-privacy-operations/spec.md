@@ -10,8 +10,9 @@ retention period"); the privacy notice already says "ask your PG".
   30–3650). The privacy notice's "within 180 days" stays true at the default.
 - An ID file is **due for deletion** when:
   1. its tenant has left (move-out settled) and `move_out_date + retention days` has passed;
-  2. the booking was cancelled (never joined); or
-  3. it was replaced by a new photo (the owner asked for a new ID).
+  2. the booking was cancelled (never joined);
+  3. it was replaced by a new photo (the owner asked for a new ID); or
+  4. the person was turned down in the residents' week, so they never had a stay.
 - Until the worker exists, the owner presses the button (same pattern as "Create bills",
   see decisions): owner home shows **"N old ID photos to delete"** → `/owner/privacy` lists
   them (name, why) → **Delete N ID photos**.

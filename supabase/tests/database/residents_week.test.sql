@@ -3,7 +3,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(41);
+select plan(49);
 
 insert into auth.users (id, email, email_confirmed_at, aud, role) values
   ('00000000-0000-0000-0000-0000000000a1', 'own@example.com',   now(), 'authenticated', 'authenticated'),
@@ -108,6 +108,25 @@ set local role postgres;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select is((select count(*)::int from public.id_deletion_due(current_setting('t.p')::uuid)), 1,
   'the rejected claim''s ID is due for deletion');
+select set_config('t.f2', (select storage_path from public.id_documents where claim_id = current_setting('t.c2')::uuid), true);
+select is(public.id_delete_allowed(current_setting('t.f2')), false, 'its file stays until the owner starts the deletion');
+select is((select count(*)::int from public.begin_id_deletion(current_setting('t.p')::uuid)), 1, 'starting it stamps that ID');
+select is(public.id_delete_allowed(current_setting('t.f2')), true, 'then the owner can remove the file');
+select is((select count(*)::int from public.id_documents where public.id_delete_allowed(storage_path)), 1, 'and only that one');
+set local role postgres;
+update public.resident_claims set status = 'waiting' where id = current_setting('t.c2')::uuid;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select is(public.id_delete_allowed(current_setting('t.f2')), false, 'but never of someone who still waits');
+set local role postgres;
+update public.resident_claims set status = 'rejected' where id = current_setting('t.c2')::uuid;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a2');
+select is(public.id_delete_allowed(current_setting('t.f2')), false, 'a warden can''t remove it');
+set local role postgres;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a5');
+select is(public.id_delete_allowed(current_setting('t.f2')), false, 'nor can another account');
+select throws_ok('select * from public.id_documents_due', '42501', null, 'nobody reads the view behind it');
+set local role postgres;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select public.reopen_claim(current_setting('t.c1')::uuid);
 select throws_ok(format($$ select public.lock_residents(%L) $$, current_setting('t.p')), '22023',
   'Check the 1 waiting first', 'can''t lock while anything waits');

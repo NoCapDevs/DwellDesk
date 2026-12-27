@@ -3165,6 +3165,21 @@ export type Database = {
           },
         ];
       };
+      id_documents_due: {
+        Row: {
+          deleting_at: string | null;
+          doc_id: string | null;
+          left_on: string | null;
+          org_id: string | null;
+          property_id: string | null;
+          reason: string | null;
+          storage_path: string | null;
+          tenancy_id: string | null;
+          tenant_name: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       invoice_balances: {
         Row: {
           created_at: string;

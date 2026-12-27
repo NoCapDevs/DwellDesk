@@ -4,7 +4,7 @@ begin;
 set local role postgres;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(25);
+select plan(27);
 
 insert into auth.users (id, email, email_confirmed_at, aud, role) values
   ('00000000-0000-0000-0000-0000000000f1', 'owner.a@p.test', now(), 'authenticated', 'authenticated'),
@@ -106,6 +106,9 @@ select is(pg_temp.files(), 3, 'the owner cannot remove ID files that are not sta
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 select is((select count(*)::int from public.begin_id_deletion(current_setting('t.p1')::uuid)), 2, 'starting a deletion stamps the 2 due files');
+select is((select count(*)::int from public.id_documents d where public.id_delete_allowed(d.storage_path)
+             is distinct from exists (select 1 from public.id_deletion_due(current_setting('t.p1')::uuid) x where x.doc_id = d.id)), 0,
+  'the rule on the files says the same as the list, for every ID');
 delete from storage.objects where bucket_id = 'ids';
 set local role postgres;
 select is(pg_temp.files(), 1, 'then only those 2 files can be removed; the current tenant''s stays');
@@ -142,6 +145,10 @@ select results_eq(
 
 select is((select count(*)::int from public.begin_id_deletion(current_setting('t.p1')::uuid)), 1, 'stamped');
 select is(public.finish_id_deletion(array[current_setting('t.cur')]::uuid[]), 0, 'not marked deleted while the file is still there');
+update public.property_settings set id_retention_days = 180 where property_id = current_setting('t.p1')::uuid;
+select is((select count(*)::int from public.id_documents where public.id_delete_allowed(storage_path)), 0,
+  'nor removed once the owner sets more days, though the deletion was started');
+update public.property_settings set id_retention_days = 30 where property_id = current_setting('t.p1')::uuid;
 set local role postgres;
 update public.id_documents set deleting_at = now() - interval '6 minutes' where id = current_setting('t.cur')::uuid;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
